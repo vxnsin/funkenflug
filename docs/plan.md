@@ -7,7 +7,7 @@
 | Engine | Godot 4.x (aktuelle stabile Version) | Frei, klein, exportiert für Windows, Mac und Linux |
 | Sprache | GDScript | Schnell zu lernen, direkt im Editor |
 | Perspektive | 3D, Ego-Perspektive | Wie in der Minecraft-Version: Räume ablaufen, Dinge anschauen und anklicken |
-| Look | Low-Poly, flache Farben, wenige Texturen | Schnell in Blender zu bauen, läuft überall, sieht einheitlich aus |
+| Look | Pixel-Style wie in der Minecraft-Version | Kleine Texturen (16x16 bis 64x64) ohne Glättung, kantige Modelle, einheitliche Farbpalette. Die alten Texturen aus dem Minecraft-Repo lassen sich teilweise weiterverwenden |
 | Modelle/Maps | Blender, Export als `.glb` | Godot importiert glTF direkt |
 | Missionsdaten | YAML/JSON in `data/` | Texte, Quizfragen und Gefahren ändern ohne Code |
 | Singleplayer zuerst | Multiplayer-Finale später, falls Zeit | Das Finale hat bei Einzelspiel NPC-Rollen, das reicht für die Abgabe |
@@ -35,6 +35,7 @@ Grobe Zeitleiste (heute ist der 17.12.2026): bis Mitte Januar Meilensteine 1–5
 - **Eine .blend pro Thema** in `assets/blender/` (zum Beispiel `moebel.blend`, `loescher.blend`, `map_buero.blend`), Exporte nach `assets/models/` als `.glb`.
 - **Namen:** kleingeschrieben, ohne Umlaute, `kategorie_name.glb` (`moebel_schreibtisch.glb`).
 - **Kollision:** Objekte mit Suffix `-col` (Godot erzeugt daraus automatisch Kollisionskörper) oder `-colonly` für unsichtbare Wände.
+- **Pixel-Look in Godot:** Textur-Filter auf „Nearest“ (Projekteinstellung `default_texture_filter`), Mipmaps aus, optional das 3D-Bild in niedriger Auflösung rendern (SubViewport, z. B. 480x270) und hochskalieren. UVs in Blender pixelgenau auf das Raster legen.
 - **Material:** Wenige Materialien, Farben aus einer gemeinsamen Palette. Für Brandschutzzeichen echte Farben nach ASR A1.3 (Rot Brandschutz, Grün Rettung, Gelb Warnung, Blau Gebot).
 - **Maps:** Pro Raum eine Szene, Interaktionspunkte (Gefahren, Löscher, Türen) als Empties mit Namen, die Godot später durch Szenen ersetzt.
 - **Lizenz:** Alles Eigene unter CC BY 4.0. Fremde Modelle (Kenney, OpenGameArt) nur CC0/CC BY und mit Eintrag in `CREDITS.md`.
@@ -44,7 +45,7 @@ Grobe Zeitleiste (heute ist der 17.12.2026): bis Mitte Januar Meilensteine 1–5
 - `docs/konzept.md`: Handlung, Missionen, Lernziele, Faktencheck (unverändert kopiert, Minecraft-Teile später anpassen)
 - `data/missions.yml` und `data/maps/*.yml`: Missionen, Quizfragen, Gefahrenstellen, Grundrisse als Textraster – dienen als Vorlage fürs Blockout
 - `docs/alt-minecraft-texte-de.yml`: deutsche Spieltexte
-- Modelle und Texturen aus Minecraft werden **nicht** übernommen, die sind für Blockmodelle gebaut. Die baut ihr neu in Blender.
+- Minecraft-Modelle (`.json`) werden **nicht** übernommen, die sind für Blockmodelle gebaut und werden in Blender neu gebaut. Die Pixel-Texturen und die Farbpalette können als Vorlage für den Look dienen (liegen im alten Repo unter `content/textures`).
 
 ## Nächster Schritt für dich
 
