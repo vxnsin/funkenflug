@@ -11,3 +11,4 @@ Regeln für fremde Dateien (ausführlich in [docs/wettbewerb.md](docs/wettbewerb
 
 | Datei | Titel | Urheber*in | Quelle | Lizenz | Änderungen |
 |---|---|---|---|---|---|
+| `assets/models/*.glb`, `assets/blender/props.blend` | Alle Low-Poly-Modelle (Löscher, Türen, Möbel, Schilder, Figuren, Bausteine) | Projektteam (vxnsin), erzeugt mit `tools/blender/generate_models.py` | eigenes Werk | CC BY 4.0 | – |

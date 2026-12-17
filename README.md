@@ -42,3 +42,15 @@ Fremde Assets: Lizenz laut [CREDITS.md](CREDITS.md).
 
 Der Wettbewerb verlangt, den Einsatz von KI offenzulegen. Bei Planung und Code hilft Claude (Anthropic).
 Idee, Konzept, Entscheidungen und Prüfung liegen beim Projektteam.
+
+## Modelle neu erzeugen
+
+Alle Modelle in `assets/models/` kommen aus einem Blender-Skript (Blender 5.x):
+
+```bash
+Blender -b -P tools/blender/generate_models.py
+```
+
+Es schreibt pro Modell eine `.glb` (Ursprung Mitte am Boden, 1 Einheit = 1 m) und `assets/blender/props.blend`.
+Ein einzelnes Modell: `... generate_models.py -- tuer_brandschutz`. Neue Modelle kommen als Funktion mit
+`@model("kategorie_name")` ins Skript.
