@@ -25,7 +25,9 @@ Der Fahrplan steht in [docs/plan.md](docs/plan.md). Das Spielkonzept in [docs/ko
 ## Aufbau
 
 ```
-game/        Godot-Projekt (project.godot, Szenen, Skripte)
+project.godot  Godot-Projekt liegt direkt im Repo-Wurzelordner
+scenes/      Godot-Szenen
+scripts/     GDScript
 assets/      Blender-Dateien, exportierte Modelle (.glb), Texturen, Audio
 data/        Missionen und Map-Grundrisse aus der Minecraft-Version (als Vorlage)
 docs/        Konzept, Plan, Wettbewerbsregeln

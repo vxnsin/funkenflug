@@ -16,7 +16,7 @@ Offen für dich: Soll es auch im Browser laufen (Godot Web-Export)? Das macht di
 
 ## Meilensteine
 
-1. **Setup** – Godot installieren, Projekt in `game/` anlegen, Git LFS einrichten, erste leere Szene läuft.
+1. **Setup** – Godot installieren, Projekt direkt im Repo-Ordner anlegen (damit `res://` auch `assets/` und `data/` sieht), erste leere Szene läuft.
 2. **Spieler und Interaktion** – Ego-Steuerung, Raycast zum Anschauen, Taste/Klick zum Benutzen, Hinweis-UI („E: Melden“).
 3. **Missionssystem** – Missionen aus `data/missions.yml` laden, Fortschritt, Brandschutz-Pass mit Stempeln, Textboxen für Erklärungen.
 4. **Feuer und Rauch** – Feuer als Szene mit Brandklasse (A/B/C/D/F/Elektro), Partikel, Löschen per passendem Löscher, falsche Wahl = Folge + Erklärung.
@@ -50,5 +50,5 @@ Grobe Zeitleiste (heute ist der 17.12.2026): bis Mitte Januar Meilensteine 1–5
 
 1. Godot (4.x, Standard-Version, nicht .NET) von godotengine.org installieren.
 2. Blender von blender.org installieren.
-3. In Godot ein neues Projekt im Ordner `game/` dieses Repos anlegen (Renderer: Forward+ oder Mobile).
+3. In Godot ein neues Projekt direkt im Ordner `lass-nichts-anbrennen-v2` anlegen (Renderer: Forward+ oder Mobile). Der Ordner ist nicht leer, das ist okay.
 4. Sag Bescheid, dann bauen wir Meilenstein 1 und 2 und danach das erste Blender-Modell (Feuerlöscher).
