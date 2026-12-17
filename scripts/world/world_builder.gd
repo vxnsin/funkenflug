@@ -132,6 +132,11 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 	if scale_f != 1.0:
 		inst.scale = Vector3.ONE * scale_f
 	body.add_child(inst)
+	if pos.y == 0.0 and (name.begins_with("fahrzeug_") or name.begins_with("haus_") or name == "prop_fahrrad"):
+		# Fahrzeuge und Häuser stehen sonst leicht über dem Boden: Unterkante auf y = 0 setzen
+		var low := combined_aabb(inst, body).position.y
+		if low > 0.005 and low < 0.6:
+			inst.position.y -= low
 	if collide or prompt != "":
 		var a := combined_aabb(inst, body)
 		if a.size.length() > 0.01:
@@ -141,6 +146,9 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 			cs.shape = bs
 			cs.position = a.get_center()
 			body.add_child(cs)
+	if OS.get_environment("LNA_AUDIT") != "" and parent == null:
+		var wa := combined_aabb(inst, self)
+		print("AUDIT %s pos=%s ymin=%.2f ymax=%.2f x=[%.2f,%.2f] z=[%.2f,%.2f]" % [name, pos, wa.position.y, wa.end.y, wa.position.x, wa.end.x, wa.position.z, wa.end.z])
 	return body
 
 

@@ -38,9 +38,38 @@ func _ready() -> void:
 			"os": _sit_down()
 			"pause": hud.set_paused(true)
 			"talk": _talk_funke(null)
+			"v1": _dbg_cam(Vector3(6.5, 2.9, 5.5), Vector3(-3, 1.0, -3))
+			"v2": _dbg_cam(Vector3(-6.5, 2.9, -5.5), Vector3(3, 1.0, 3))
+			"v3": _dbg_cam(Vector3(6.5, 2.9, -5.5), Vector3(-3, 1.0, 3))
+			"v4": _dbg_cam(Vector3(-6.5, 2.9, 5.5), Vector3(3, 1.0, -3))
+			"v5": _dbg_cam(Vector3(0, 1.6, 0.5), Vector3(-2, 1.4, 6))
+			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
 	hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause" if first else "Willkommen zurück in der Lobby.", 7.0)
+
+
+const WINDOW_X := [-5.0, -1.7, 1.7, 5.0]
+const WIN_W := 1.3
+const WIN_Y0 := 0.86
+const WIN_Y1 := 2.06
+
+
+func _south_wall(m: Material) -> void:
+	## Südwand aus Teilen, damit die Fenster echte Öffnungen haben und nicht in der Wand stecken.
+	var z := HALF_Z + 0.15
+	solid_box(Vector3(14.6, WIN_Y0, 0.3), Vector3(0, WIN_Y0 / 2, z), m)
+	solid_box(Vector3(14.6, HEIGHT - WIN_Y1, 0.3), Vector3(0, WIN_Y1 + (HEIGHT - WIN_Y1) / 2, z), m)
+	var edges: Array[float] = [-7.3]
+	for x: float in WINDOW_X:
+		edges.append(x - WIN_W / 2)
+		edges.append(x + WIN_W / 2)
+	edges.append(7.3)
+	var i := 0
+	while i < edges.size():
+		var w: float = edges[i + 1] - edges[i]
+		solid_box(Vector3(w, WIN_Y1 - WIN_Y0, 0.3), Vector3((edges[i] + edges[i + 1]) / 2.0, (WIN_Y0 + WIN_Y1) / 2.0, z), m)
+		i += 2
 
 
 # ---------------------------------------------------------------- Raum
@@ -53,7 +82,7 @@ func _build_shell() -> void:
 	solid_box(Vector3(14.6, 0.2, 12.6), Vector3(0, -0.1, 0), floor_m)
 	solid_box(Vector3(14.6, 0.1, 12.6), Vector3(0, HEIGHT + 0.05, 0), ceil_m)
 	solid_box(Vector3(14.6, HEIGHT, 0.3), Vector3(0, HEIGHT / 2, -HALF_Z - 0.15), wall_m)
-	solid_box(Vector3(14.6, HEIGHT, 0.3), Vector3(0, HEIGHT / 2, HALF_Z + 0.15), wall_m)
+	_south_wall(wall_m)
 	solid_box(Vector3(0.3, HEIGHT, 12.0), Vector3(-HALF_X - 0.15, HEIGHT / 2, 0), wall_m)
 	# Ostwand mit Türöffnung bei z = 0
 	var gap := 1.1
@@ -81,13 +110,13 @@ func _build_shell() -> void:
 	var i := 0
 	for x in [-4.0, 0.0, 4.0]:
 		for z in [-3.0, 3.0]:
-			prop("moebel_deckenlampe", Vector3(x, HEIGHT, z), S, false)
+			prop("moebel_deckenlampe", Vector3(x, HEIGHT - 0.05, z), S, false)
 			var l := omni(Vector3(x, 2.7, z), 0.95, 8.0)
 			if i == 3:
 				flicker_light = l
 			i += 1
-	prop("moebel_rauchmelder", Vector3(-1.5, HEIGHT + 0.05, 0.5), S, false).rotation.x = PI
-	prop("moebel_sprinkler", Vector3(2.0, HEIGHT, -1.0), S, false)
+	prop("moebel_rauchmelder", Vector3(-1.5, HEIGHT - 0.05, 0.5), S, false)
+	prop("moebel_sprinkler", Vector3(2.0, HEIGHT - 0.09, -1.0), S, false)
 
 
 func _build_furniture() -> void:
@@ -124,16 +153,16 @@ func _build_furniture() -> void:
 	prop("schild_loescher", Vector3(-HALF_X + 0.04, 1.75, 4.0), E, false)
 	prop("schild_feuer_verboten", Vector3(-HALF_X + 0.04, 1.3, 5.3), E, false)
 	# --- Südwand: Fenster, Sofa-Ecke
-	for x in [-5.0, -1.7, 1.7, 5.0]:
-		prop("moebel_fenster", Vector3(x, 0, HALF_Z - 0.04), N, false)
-		var sky := StandardMaterial3D.new()
-		sky.albedo_color = Color("9fd3f0")
-		sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		solid_box(Vector3(1.1, 1.1, 0.04), Vector3(x, 1.43, HALF_Z + 0.02), sky, false)
+	var sky := StandardMaterial3D.new()
+	sky.albedo_color = Color("9fd3f0")
+	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	solid_box(Vector3(14.6, 3.0, 0.04), Vector3(0, 1.6, HALF_Z + 0.27), sky, false)
+	for x: float in WINDOW_X:
+		prop("moebel_fenster", Vector3(x, 0, HALF_Z + 0.10), N, false)
 	prop("deko_teppich", Vector3(-4.2, 0.0, 4.0), S, false, "", 1.0).position.y = 0.0
-	prop("deko_sofa", Vector3(-4.2, 0, 5.3), N, true)
+	prop("deko_sofa", Vector3(-4.2, -0.1, 5.3), N, true)
 	prop("moebel_esstisch", Vector3(-4.2, 0, 3.3), N, true, "", 0.55)
-	prop("deko_kaffeetasse", Vector3(-4.2, 0.74, 3.3), N, false)
+	prop("deko_kaffeetasse", Vector3(-4.2, 0.42, 3.3), N, false)
 	var plant1 := prop("moebel_pflanze", Vector3(-6.3, 0, 5.3), S, true, "", 1.6)
 	var plant2 := prop("moebel_pflanze", Vector3(6.3, 0, 5.3), S, true, "", 1.6)
 	var plant3 := prop("moebel_pflanze", Vector3(-6.3, 0, -5.3), S, true, "", 1.6)
@@ -170,9 +199,9 @@ func _build_furniture() -> void:
 
 
 func _build_people() -> void:
-	funke = prop("figur_frau_funke", Vector3(-1.4, 0, -4.3), S, true, "Mit Frau Funke sprechen", 1.12)
+	funke = prop("figur_frau_funke", Vector3(-1.4, 0, -4.3), S, true, "Mit Frau Funke sprechen", 1.0)
 	funke.interacted.connect(_talk_funke)
-	loeschi = prop("deko_loeschi_maskottchen", Vector3(1.4, 0, -4.3), S, true, "Mit Löschi sprechen", 2.0)
+	loeschi = prop("deko_loeschi_maskottchen", Vector3(1.4, 0, -4.3), S, true, "Mit Löschi sprechen", 1.0)
 	loeschi.interacted.connect(_talk_loeschi)
 
 
@@ -194,6 +223,15 @@ func _spawn_player() -> void:
 	hud.pause_changed.connect(func(paused: bool) -> void:
 		if not paused and not _in_os:
 			player.set_controls(true))
+
+
+func _dbg_cam(from: Vector3, to: Vector3) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 85.0
+	add_child(cam)
+	cam.position = from
+	cam.look_at(to)
+	cam.make_current()
 
 
 # ---------------------------------------------------------------- Interaktionen
@@ -319,7 +357,7 @@ func _animate_npc(n: Node3D, delta: float, phase: float) -> void:
 	if d.length() < 8.0:
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(-d.x, -d.z), minf(delta * 3.0, 1.0))
 	var s := 1.0 + sin(_t * 2.4 + phase) * 0.012
-	n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s)) * (1.12 if n == funke else 1.0)
+	n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 	if n == loeschi:
-		n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s)) * 2.0
+		n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 		n.position.y = absf(sin(_t * 2.0)) * 0.05

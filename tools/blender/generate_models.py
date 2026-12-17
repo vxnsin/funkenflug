@@ -745,12 +745,36 @@ def _(m):
 
 @model("deko_loeschi_maskottchen")
 def _(m):
-    extinguisher(m, "gelb")
-    m.box(0.05, 0.02, 0.05, -0.03, 0.09, 0.30, "weiss")
-    m.box(0.05, 0.02, 0.05, 0.03, 0.09, 0.30, "weiss")
-    m.box(0.02, 0.025, 0.02, -0.03, 0.098, 0.31, "schwarz")
-    m.box(0.02, 0.025, 0.02, 0.03, 0.098, 0.31, "schwarz")
-    m.box(0.07, 0.02, 0.015, 0, 0.09, 0.25, "dunkelrot")
+    # Löschi: kleiner, runder Feuerlöscher mit Gesicht, Armen und Füßen (ca. 0.75 m hoch)
+    for sx in (-1, 1):
+        m.box(0.11, 0.17, 0.06, sx * 0.09, 0.02, 0.0, "schwarz")            # Füße
+        m.box(0.07, 0.07, 0.07, sx * 0.09, 0.0, 0.05, "dunkelgrau")
+    m.cyl(0.19, 0.46, 0, 0, 0.11, "rot", seg=10)                             # Körper
+    m.cyl(0.20, 0.07, 0, 0, 0.30, "gelb", seg=10)                            # gelbes Band
+    m.cyl(0.14, 0.07, 0, 0, 0.57, "rot", seg=10, r2=0.07)                    # Schulter
+    m.cyl(0.05, 0.08, 0, 0, 0.64, "metall", seg=8)                           # Hals
+    m.box(0.16, 0.07, 0.05, 0, 0, 0.71, "schwarz")                           # Ventilkopf
+    m.box(0.03, 0.05, 0.10, 0.10, 0, 0.69, "dunkelgrau")                     # Hebel
+    m.box(0.07, 0.05, 0.03, -0.09, 0, 0.72, "metall")
+    # Schlauch
+    m.box(0.03, 0.03, 0.30, 0.17, 0.05, 0.28, "schwarz")
+    m.box(0.06, 0.06, 0.05, 0.17, 0.08, 0.26, "metall")
+    # Gesicht (Vorderseite = +y)
+    for sx in (-1, 1):
+        m.box(0.10, 0.03, 0.11, sx * 0.075, 0.185, 0.46, "weiss")
+        m.box(0.05, 0.03, 0.06, sx * 0.075 + sx * 0.005, 0.20, 0.47, "schwarz")
+        m.box(0.02, 0.03, 0.02, sx * 0.075 + sx * 0.012, 0.21, 0.51, "weiss")
+        m.box(0.10, 0.03, 0.025, sx * 0.075, 0.19, 0.58, "dunkelrot")       # Augenbrauen
+    m.box(0.12, 0.03, 0.025, 0, 0.19, 0.39, "dunkelrot")                     # Mund
+    m.box(0.03, 0.03, 0.03, -0.075, 0.19, 0.405, "dunkelrot")
+    m.box(0.03, 0.03, 0.03, 0.075, 0.19, 0.405, "dunkelrot")
+    # Arme
+    for sx in (-1, 1):
+        m.box(0.07, 0.07, 0.20, sx * 0.25, 0.02, 0.36, "rot", rot=(0, sx * 0.35, 0))
+        m.box(0.08, 0.08, 0.07, sx * 0.30, 0.02, 0.31, "weiss")             # Handschuh
+    # Helm
+    m.cyl(0.11, 0.05, 0, -0.02, 0.76, "gelb", seg=8, r2=0.07)
+    m.box(0.26, 0.20, 0.03, 0, 0.0, 0.745, "gelb")
 
 
 @model("deko_feuerwehrauto")
@@ -863,7 +887,40 @@ def person(m, shirt, trousers="dunkelgrau", hair="dunkelholz", hat=None):
 
 
 @model("figur_frau_funke")
-def _(m): person(m, "rot", "schwarz", "orange")
+def _(m):
+    # Frau Funke: Brandschutzbeauftragte, rote Bluse, gelbe Warnweste, Dutt, Brille, Klemmbrett
+    for sx in (-1, 1):
+        m.box(0.12, 0.26, 0.07, sx * 0.08, 0.03, 0.0, "schwarz")             # Schuhe
+        m.box(0.11, 0.17, 0.78, sx * 0.08, 0, 0.07, "dunkelgrau")            # Hosenbeine
+    m.box(0.36, 0.20, 0.12, 0, 0, 0.82, "dunkelgrau")                        # Hüfte
+    m.box(0.38, 0.21, 0.58, 0, 0, 0.93, "rot")                               # Bluse
+    m.box(0.39, 0.22, 0.46, 0, 0, 0.95, "gelb")                              # Warnweste
+    m.box(0.10, 0.225, 0.40, -0.10, 0, 0.96, "rot")                          # Weste offen vorn (Bluse sichtbar)
+    m.box(0.39, 0.225, 0.05, 0, 0, 1.12, "weiss")                            # Reflexstreifen
+    m.box(0.39, 0.225, 0.05, 0, 0, 1.28, "weiss")
+    m.box(0.10, 0.02, 0.07, 0.11, 0.115, 1.30, "weiss")                      # Namensschild
+    m.box(0.10, 0.09, 0.06, 0, 0, 1.51, "haut")                              # Hals
+    for sx in (-1, 1):
+        m.box(0.09, 0.11, 0.50, sx * 0.25, 0, 0.98, "rot")                   # Arme
+        m.box(0.09, 0.10, 0.09, sx * 0.25, 0, 0.90, "haut")                  # Hände
+    # Klemmbrett in der linken Hand
+    m.box(0.14, 0.03, 0.19, 0.27, 0.10, 0.90, "hellholz")
+    m.box(0.11, 0.032, 0.15, 0.27, 0.10, 0.92, "weiss")
+    # Kopf
+    m.box(0.22, 0.21, 0.24, 0, 0, 1.56, "haut")
+    m.box(0.24, 0.23, 0.07, 0, -0.01, 1.76, "orange")                        # Haar oben
+    m.box(0.24, 0.07, 0.24, 0, -0.10, 1.56, "orange")                        # Haar hinten
+    for sx in (-1, 1):
+        m.box(0.03, 0.14, 0.20, sx * 0.125, -0.03, 1.57, "orange")           # Seiten
+    m.box(0.12, 0.12, 0.11, 0, -0.13, 1.76, "orange")                        # Dutt
+    # Gesicht (Vorderseite = +y)
+    for sx in (-1, 1):
+        m.box(0.07, 0.015, 0.05, sx * 0.055, 0.112, 1.64, "weiss")
+        m.box(0.03, 0.017, 0.04, sx * 0.055, 0.115, 1.645, "schwarz")
+        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 1.69, "dunkelholz")     # Brille oben
+        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 1.615, "dunkelholz")
+    m.box(0.02, 0.018, 0.01, 0, 0.118, 1.665, "dunkelholz")
+    m.box(0.07, 0.015, 0.015, 0, 0.112, 1.58, "dunkelrot")                   # Mund
 
 
 @model("figur_azubi")

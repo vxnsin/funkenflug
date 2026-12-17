@@ -132,6 +132,8 @@ func _advance() -> void:
 		_active = false
 		_dialog.visible = false
 		Sfx.play("ui_back", 1.0, -6.0)
+		# Kurz warten, sonst löst dasselbe E gleich wieder die Interaktion aus (man hing im Dialog fest)
+		await get_tree().create_timer(0.2).timeout
 		dialog_finished.emit()
 	else:
 		Sfx.play("ui_click", 1.2, -8.0)
