@@ -1,0 +1,269 @@
+class_name WorldBuilder
+extends Node3D
+## Gemeinsame Helfer zum Bauen von Szenen aus den Blender-Modellen: Modelle platzieren, Kollision aus der
+## Modellgröße, Pixel-Materialien, Türen mit Angel, Beschriftungen, Licht.
+
+const MODEL_PATH := "res://assets/models/%s.glb"
+static var _mat_cache: Dictionary = {}
+
+
+# ---------------------------------------------------------------- Hilfen
+static func yaw_for(dir: Vector3) -> float:
+	## Modelle schauen mit der Vorderseite nach -Z (lokal). Liefert den Drehwinkel, damit sie in Richtung dir schauen.
+	return atan2(-dir.x, -dir.z)
+
+
+static func pixel_material(kind: String, tiles_per_m: float = 2.0) -> StandardMaterial3D:
+	var key := "%s_%s" % [kind, tiles_per_m]
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	var base: Color
+	var style := "plain"
+	match kind:
+		"fliese": base = Color("b9bdc4"); style = "fliese"
+		"parkett": base = Color("b98a54"); style = "parkett"
+		"wand": base = Color("ebe4d2")
+		"wand_gelb": base = Color("f0cf7a")
+		"wand_rot": base = Color("a8362e")
+		"sockel": base = Color("4a4f57")
+		"decke": base = Color("f1f1ec"); style = "decke"
+		"teppich": base = Color("2b6cb0"); style = "teppich"
+		"gras": base = Color("4f9d4a"); style = "gras"
+		"asphalt": base = Color("3b3e44"); style = "asphalt"
+		"pflaster": base = Color("9a8f84"); style = "fliese"
+		"beton": base = Color("a3a6ab")
+		"kies": base = Color("b8ad9a"); style = "asphalt"
+		"hell": base = Color("f1f1ec")
+		_: base = Color.WHITE
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	for y in 16:
+		for x in 16:
+			var f := 1.0 + rng.randf_range(-0.04, 0.04)
+			match style:
+				"fliese":
+					if x == 0 or y == 0:
+						f = 0.78
+				"parkett":
+					f = 1.0 + (0.07 if (y / 4) % 2 == 0 else -0.05) + rng.randf_range(-0.03, 0.03)
+					if y % 4 == 0 or (x == 0 and (y / 4) % 2 == 0) or (x == 8 and (y / 4) % 2 == 1):
+						f *= 0.72
+				"decke":
+					if x == 0 or y == 0:
+						f = 0.9
+				"teppich":
+					f = 1.0 + rng.randf_range(-0.1, 0.1)
+					if (x + y) % 4 == 0:
+						f *= 1.12
+				"gras":
+					f = 1.0 + rng.randf_range(-0.13, 0.13)
+					if rng.randf() < 0.08:
+						f *= 1.25
+				"asphalt":
+					f = 1.0 + rng.randf_range(-0.1, 0.1)
+			img.set_pixel(x, y, Color(clampf(base.r * f, 0, 1), clampf(base.g * f, 0, 1), clampf(base.b * f, 0, 1)))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * tiles_per_m
+	m.roughness = 1.0
+	_mat_cache[key] = m
+	return m
+
+
+static func fix_materials(node: Node) -> void:
+	## glTF-Materialien auf Pixel-Look (Nearest) stellen.
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if m:
+					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					m.roughness = 1.0
+					m.metallic = 0.0
+	for c in node.get_children():
+		fix_materials(c)
+
+
+static func combined_aabb(root: Node3D, body: Node3D) -> AABB:
+	## Gesamte Ausdehnung aller Meshes unter root, im lokalen Raum von body.
+	var out := AABB()
+	var first := true
+	var inv := body.global_transform.affine_inverse()
+	var stack: Array[Node] = [root]
+	while stack.size() > 0:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var mi := n as MeshInstance3D
+			var a: AABB = (inv * mi.global_transform) * mi.get_aabb()
+			if first:
+				out = a
+				first = false
+			else:
+				out = out.merge(a)
+		for c in n.get_children():
+			stack.append(c)
+	return out
+
+
+func load_model(name: String) -> Node3D:
+	var path := MODEL_PATH % name
+	if not ResourceLoader.exists(path):
+		push_warning("Modell fehlt: " + path)
+		return Node3D.new()
+	var inst := (load(path) as PackedScene).instantiate() as Node3D
+	fix_materials(inst)
+	return inst
+
+
+## Platziert ein Modell. facing = Richtung, in die die Vorderseite zeigt. Gibt den Körper zurück.
+func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collide: bool = true,
+		prompt: String = "", scale_f: float = 1.0, parent: Node = null) -> Interactable:
+	var body := Interactable.new()
+	body.position = pos
+	body.rotation.y = yaw_for(facing)
+	body.prompt_text = prompt
+	(parent if parent else self).add_child(body)
+	var inst := load_model(name)
+	if scale_f != 1.0:
+		inst.scale = Vector3.ONE * scale_f
+	body.add_child(inst)
+	if collide or prompt != "":
+		var a := combined_aabb(inst, body)
+		if a.size.length() > 0.01:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = a.size.max(Vector3(0.08, 0.08, 0.08))
+			cs.shape = bs
+			cs.position = a.get_center()
+			body.add_child(cs)
+	return body
+
+
+func solid_box(size: Vector3, pos: Vector3, material: Material, collide: bool = true) -> StaticBody3D:
+	var body := Interactable.new()
+	body.position = pos
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = material
+	body.add_child(mi)
+	if collide:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		body.add_child(cs)
+	add_child(body)
+	return body
+
+
+func label3d(text: String, pos: Vector3, facing: Vector3, px: float = 0.01, size: int = 48, color: Color = Color("f1f1ec"), outline: Color = Color("1d1f23")) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.pixel_size = px
+	l.font_size = size
+	l.modulate = color
+	l.outline_modulate = outline
+	l.outline_size = 8
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	l.position = pos
+	l.rotation.y = yaw_for(facing) + PI   # Label3D schaut nach +Z
+	l.double_sided = false
+	add_child(l)
+	return l
+
+
+func omni(pos: Vector3, energy: float = 1.0, rng: float = 7.0, color: Color = Color("fff1d6")) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_energy = energy
+	l.omni_range = rng
+	l.light_color = color
+	l.shadow_enabled = false
+	add_child(l)
+	return l
+
+
+## Tür mit Rahmen und beweglichem Blatt (Angel links). kind: buero, brandschutz, flucht, glas.
+## pos = Mitte des Rahmens am Boden, facing = Richtung der Raumseite (dorthin schwingt sie auf).
+func make_door(kind: String, pos: Vector3, facing: Vector3, width: float, prompt: String = "") -> Interactable:
+	var frame := load_model("tuer_rahmen_" + kind)
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw_for(facing)
+	add_child(root)
+	root.add_child(frame)
+	var leaf := Interactable.new()
+	leaf.position = Vector3(-width / 2.0, 0, 0)
+	leaf.prompt_text = prompt
+	root.add_child(leaf)
+	leaf.add_child(load_model("tuer_blatt_" + kind))
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(width, 2.05, 0.12)
+	cs.shape = bs
+	cs.position = Vector3(width / 2.0, 1.025, 0)
+	leaf.add_child(cs)
+	return leaf
+
+
+func door_rattle(leaf: Node3D) -> void:
+	var tw := create_tween()
+	for a in [0.06, -0.04, 0.03, 0.0]:
+		tw.tween_property(leaf, "rotation:y", a, 0.05)
+	Sfx.play("door_locked")
+
+
+func door_open(leaf: Node3D, open: bool = true) -> void:
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(leaf, "rotation:y", deg_to_rad(105.0) if open else 0.0, 0.55)
+	Sfx.play("door_open" if open else "door_close")
+
+
+func set_indoor_environment(ambient: Color, energy: float = 0.75, fog: bool = false) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("0b0a18")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = ambient
+	env.ambient_light_energy = energy
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+
+func set_outdoor_environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("4a88d8")
+	sky_mat.sky_horizon_color = Color("bfe0f5")
+	sky_mat.ground_horizon_color = Color("bfe0f5")
+	sky_mat.ground_bottom_color = Color("6b9a5a")
+	sky_mat.sun_angle_max = 8.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.fog_enabled = true
+	env.fog_light_color = Color("cfe6f5")
+	env.fog_density = 0.004
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -35, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color("fff4dc")
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 70.0
+	add_child(sun)

@@ -16,7 +16,7 @@ Du fängst als Azubi bei der erfundenen BrandNeu Versand GmbH an und lernst in M
 wo im Büro die Gefahren stecken und welcher Löscher zu welchem Brand gehört. Wer falsch handelt, sieht die
 Folge und bekommt erklärt, warum. Bestraft wird niemand.
 
-Beitrag der Klasse WEC10A zum Kreativwettbewerb „Jugend will sich-er-leben“ 2026/27 (Einsendeschluss 28.02.2027).
+Mein Beitrag zum Kreativwettbewerb „Jugend will sich-er-leben“ 2026/27 (Einsendeschluss 28.02.2027).
 
 ## Plan
 

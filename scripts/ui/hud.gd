@@ -1,0 +1,275 @@
+class_name Hud
+extends CanvasLayer
+## Fadenkreuz, Hinweis ("E: ..."), Dialogfenster mit Schreibmaschinen-Effekt, Meldungen, Pausenmenü.
+
+signal dialog_finished
+signal pause_changed(paused: bool)
+
+var _prompt: Label
+var _cross: Control
+var _dialog: PanelContainer
+var _speaker: Label
+var _text: Label
+var _hint: Label
+var _toast: Label
+var _pause: Control
+var _pause_box: VBoxContainer
+var _lines: Array[String] = []
+var _line_i := 0
+var _shown := 0.0
+var _speed := 45.0
+var _active := false
+var _blip_sound := "dialog_blip"
+var _last_blip := -1
+var _toast_t := 0.0
+var _root: Control
+var blocked: bool = false   # z. B. während FireOS offen ist, dann kein Pausenmenü
+
+
+func _ready() -> void:
+	layer = 5
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.theme = UiTheme.get_theme()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	_cross = Control.new()
+	_cross.set_anchors_preset(Control.PRESET_CENTER)
+	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_cross)
+	_cross.draw.connect(_draw_cross)
+
+	_prompt = UiTheme.label("", 18, UiTheme.C_YELLOW)
+	_prompt.add_theme_color_override("font_outline_color", UiTheme.C_BG)
+	_prompt.add_theme_constant_override("outline_size", 6)
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.set_anchors_preset(Control.PRESET_CENTER)
+	_prompt.position = Vector2(-300, 22)
+	_prompt.size = Vector2(600, 28)
+	_root.add_child(_prompt)
+
+	_toast = UiTheme.label("", 16, UiTheme.C_WHITE)
+	_toast.add_theme_color_override("font_outline_color", UiTheme.C_BG)
+	_toast.add_theme_constant_override("outline_size", 6)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.position = Vector2(130, 24)
+	_toast.size = Vector2(700, 24)
+	_root.add_child(_toast)
+
+	_dialog = PanelContainer.new()
+	_dialog.visible = false
+	_dialog.position = Vector2(100, 370)
+	_dialog.custom_minimum_size = Vector2(760, 140)
+	_dialog.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.1, 0.14, 0.94), UiTheme.C_YELLOW, 3, 10))
+	_root.add_child(_dialog)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	_dialog.add_child(v)
+	_speaker = UiTheme.label("", 18, UiTheme.C_ORANGE)
+	v.add_child(_speaker)
+	_text = UiTheme.label("", 17, UiTheme.C_WHITE)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.custom_minimum_size = Vector2(730, 70)
+	v.add_child(_text)
+	_hint = UiTheme.label("E oder Klick: weiter", 12, UiTheme.C_GREY)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(_hint)
+
+	_build_pause()
+
+
+func _draw_cross() -> void:
+	var c := Color(1, 1, 1, 0.9)
+	_cross.draw_rect(Rect2(-1, -1, 3, 3), c)
+	_cross.draw_rect(Rect2(-5, -1, 2, 3), Color(1, 1, 1, 0.45))
+	_cross.draw_rect(Rect2(4, -1, 2, 3), Color(1, 1, 1, 0.45))
+
+
+func set_prompt(text: String) -> void:
+	_prompt.text = "[E]  " + text if text != "" else ""
+
+
+func toast(text: String, seconds: float = 3.0) -> void:
+	_toast.text = text
+	_toast_t = seconds
+
+
+func show_dialog(speaker: String, lines: Array, blip: String = "dialog_blip") -> void:
+	_lines.clear()
+	for l in lines:
+		_lines.append(str(l))
+	_speaker.text = speaker
+	_blip_sound = blip
+	_line_i = 0
+	_shown = 0.0
+	_active = true
+	_dialog.visible = true
+	_prompt.text = ""
+	_show_line()
+
+
+func is_dialog_open() -> bool:
+	return _active
+
+
+func _show_line() -> void:
+	_text.text = _lines[_line_i]
+	_text.visible_characters = 0
+	_shown = 0.0
+	_last_blip = -1
+	_hint.text = "E oder Klick: weiter" if _line_i < _lines.size() - 1 else "E oder Klick: schließen"
+
+
+func _advance() -> void:
+	if _text.visible_characters < _text.get_total_character_count():
+		_text.visible_characters = -1
+		_shown = 9999.0
+		return
+	_line_i += 1
+	if _line_i >= _lines.size():
+		_active = false
+		_dialog.visible = false
+		Sfx.play("ui_back", 1.0, -6.0)
+		dialog_finished.emit()
+	else:
+		Sfx.play("ui_click", 1.2, -8.0)
+		_show_line()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _active:
+		if event.is_action_pressed("interact") or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_accept"):
+			_advance()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause") and not blocked:
+		set_paused(not get_tree().paused)
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		if _toast_t <= 0.0:
+			_toast.text = ""
+	if _active and _text.visible_characters != -1:
+		_shown += delta * _speed
+		var n := int(_shown)
+		_text.visible_characters = n
+		if n != _last_blip and n % 2 == 0 and n < _text.get_total_character_count():
+			_last_blip = n
+			Sfx.play(_blip_sound, randf_range(0.92, 1.1), -8.0)
+		if n >= _text.get_total_character_count():
+			_text.visible_characters = -1
+
+
+# ---------------------------------------------------------------- Pause
+func _build_pause() -> void:
+	_pause = Control.new()
+	_pause.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.visible = false
+	_root.add_child(_pause)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.08, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.add_child(c)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 14))
+	c.add_child(p)
+	_pause_box = VBoxContainer.new()
+	_pause_box.add_theme_constant_override("separation", 8)
+	_pause_box.custom_minimum_size = Vector2(330, 0)
+	p.add_child(_pause_box)
+	_pause_main()
+
+
+func _pause_header(title: String) -> void:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	_pause_box.add_child(head)
+	var l := TextureRect.new()
+	l.texture = load("res://assets/ui/loeschi.png")
+	l.custom_minimum_size = Vector2(36, 48)
+	l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	l.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	head.add_child(l)
+	var tv := VBoxContainer.new()
+	head.add_child(tv)
+	var t := UiTheme.label(title, 26, UiTheme.C_YELLOW)
+	t.add_theme_color_override("font_outline_color", UiTheme.C_DARK_RED)
+	t.add_theme_constant_override("outline_size", 6)
+	tv.add_child(t)
+	tv.add_child(UiTheme.label("Brandschutz-Pass: %d von 5 Stempeln" % Game.stamp_count(), 12, UiTheme.C_CREAM))
+	var sep := ColorRect.new()
+	sep.color = UiTheme.C_DARK_RED
+	sep.custom_minimum_size = Vector2(0, 3)
+	_pause_box.add_child(sep)
+
+
+func _pause_main() -> void:
+	for ch in _pause_box.get_children():
+		ch.queue_free()
+	_pause_header("PAUSE")
+	var items := [["Weiter", func() -> void: set_paused(false)],
+		["Einstellungen", _pause_settings],
+		["Steuerung", _pause_controls],
+		["Zum Hauptmenü", func() -> void:
+			set_paused(false)
+			Sfx.stop_music()
+			get_tree().change_scene_to_file(Game.MENU_SCENE)],
+		["Spiel beenden", func() -> void: get_tree().quit()]]
+	for it: Array in items:
+		var b := UiTheme.button(it[0], Vector2(300, 36))
+		b.pressed.connect(it[1])
+		_pause_box.add_child(b)
+	_pause_box.add_child(UiTheme.label("Esc: zurück ins Spiel", 12, UiTheme.C_GREY))
+
+
+func _pause_back_button() -> void:
+	var back := UiTheme.button("Zurück", Vector2(300, 34))
+	back.pressed.connect(func() -> void:
+		Sfx.play("ui_back")
+		_pause_main())
+	_pause_box.add_child(back)
+
+
+func _pause_settings() -> void:
+	for ch in _pause_box.get_children():
+		ch.queue_free()
+	_pause_header("EINSTELLUNGEN")
+	var sp := SettingsPanel.new()
+	_pause_box.add_child(sp)
+	_pause_back_button()
+
+
+func _pause_controls() -> void:
+	for ch in _pause_box.get_children():
+		ch.queue_free()
+	_pause_header("STEUERUNG")
+	var rows := [["W A S D", "Laufen"], ["Maus", "Umschauen"], ["E", "Benutzen, Sprechen, Weiter"], ["Shift", "Rennen"],
+		["Strg", "Ducken"], ["Esc", "Pause / PC herunterfahren"]]
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 18)
+	g.add_theme_constant_override("v_separation", 6)
+	for r: Array in rows:
+		g.add_child(UiTheme.label(r[0], 15, UiTheme.C_ORANGE))
+		g.add_child(UiTheme.label(r[1], 15, UiTheme.C_WHITE))
+	_pause_box.add_child(g)
+	_pause_back_button()
+
+
+func set_paused(on: bool) -> void:
+	get_tree().paused = on
+	_pause.visible = on
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+	if on:
+		_pause_main()
+		Sfx.play("window_open")
+	pause_changed.emit(on)

@@ -11,6 +11,8 @@ var _music_a: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _current_music: String = ""
 var _loops: Dictionary = {}
+var music_base_db: float = -9.0
+var sfx_base_db: float = -4.0
 var music_db: float = -9.0
 var sfx_db: float = -4.0
 
@@ -27,6 +29,14 @@ func _ready() -> void:
 	for m in [_music_a, _music_b]:
 		m.volume_db = -80.0
 		add_child(m)
+
+
+func apply_volumes() -> void:
+	music_db = music_base_db + linear_to_db(maxf(Game.music_volume, 0.0001))
+	sfx_db = sfx_base_db + linear_to_db(maxf(Game.sfx_volume, 0.0001))
+	for m in [_music_a, _music_b]:
+		if m and m.playing and m.volume_db > -50.0:
+			m.volume_db = music_db
 
 
 func _load_wav(path: String, loop: bool) -> AudioStream:

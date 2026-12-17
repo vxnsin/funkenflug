@@ -238,21 +238,39 @@ def make_scene(w=240, h=135, seed=11, with_logo=False):
         im.rect(lx - 1, horizon - 15, 4, 2, hexc("fcbf49"))
         im.set(lx - 2, horizon - 13, hexc("5e4a2a"))
         im.set(lx + 3, horizon - 13, hexc("5e4a2a"))
-    # Feuerwehrauto klein am Rand
-    fx, fy = 150, horizon + 2
-    im.rect(fx, fy - 6, 24, 6, hexc("d62828"))
-    im.rect(fx + 16, fy - 10, 8, 4, hexc("d62828"))
-    im.rect(fx + 18, fy - 9, 5, 2, hexc("8ecae6"))
-    im.rect(fx + 2, fy - 4, 12, 1, hexc("f1f1ec"))
-    for wx in (fx + 4, fx + 18):
-        im.disc(wx, fy, 2, hexc("1d1f23"))
-    im.rect(fx + 8, fy - 12, 4, 2, hexc("2b6cb0"))
+    # Brennendes Haus rechts (die Flammen werden im Spiel animiert darübergelegt)
+    bx, bw_, bt = 196, 38, horizon - 34
+    im.rect(bx, bt, bw_, horizon - bt + 4, hexc("241520"))
+    im.rect(bx - 2, bt - 2, bw_ + 4, 3, hexc("3a2230"))
+    for wy in (bt + 5, bt + 15, bt + 25):
+        for wx in (bx + 4, bx + 15, bx + 26):
+            im.rect(wx, wy, 7, 6, hexc("f77f00") if (wx + wy) % 3 else hexc("d62828"))
+            im.rect(wx, wy, 7, 1, hexc("fcbf49"))
+    im.rect(bx + 16, horizon - 8, 6, 12, hexc("0e0d17"))
+    # Feuerwehrauto direkt davor, größer, mit Wasserstrahl aufs Haus
+    fx, fy = 146, horizon + 4
+    im.rect(fx, fy - 8, 32, 8, hexc("d62828"))
+    im.rect(fx + 22, fy - 14, 10, 6, hexc("d62828"))
+    im.rect(fx + 24, fy - 13, 7, 3, hexc("8ecae6"))
+    im.rect(fx + 2, fy - 5, 18, 1, hexc("f1f1ec"))
+    im.rect(fx + 2, fy - 2, 18, 1, hexc("8c1c1c"))
+    for wx in (fx + 6, fx + 25):
+        im.disc(wx, fy, 3, hexc("1d1f23"))
+        im.disc(wx, fy, 1, hexc("55586a"))
+    im.rect(fx + 10, fy - 11, 6, 3, hexc("2b6cb0"))     # Blaulicht
+    im.rect(fx + 10, fy - 10, 6, 1, hexc("8ecae6"))
+    for i in range(0, 34):
+        t = i / 33.0
+        ax = fx + 8 + int(t * 38)
+        ay = fy - 12 - int(4 * t * (1 - t) * 24) + int(t * 8)
+        im.set(ax, ay, hexc("8ecae6"))
+        if i % 3 == 0:
+            im.set(ax, ay + 1, hexc("f1f1ec"))
     if with_logo:
         lg = make_logo()
         im.blit(lg, (w - lg.w) // 2, 16)
         l = loeschi()
         im.blit(l, 14, horizon - 14)
-        im.blit(flame(), w - 28, horizon - 12)
     return im
 
 

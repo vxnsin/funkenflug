@@ -387,13 +387,170 @@ DR_ROCK = [(0, "k"), (0.5, "h"), (1, "s"), (1.5, "h"), (2, "k"), (2.5, "h"), (3,
 DR_CALM = [(0, "k"), (1, "h"), (2, "s"), (3, "h"), (3.5, "h")]
 
 
+# ---------------------------------------------------------------- Nu-Metal-Stück (Drop D, 150 BPM)
+def gtr(f, dur, vol=0.5, mute=True):
+    """Verzerrte Gitarre aus Sägezahn, Rechteck und Oktave. mute=True: kurzer, gedämpfter Anschlag (Palm Mute)."""
+    n = int(dur * SR)
+    out = []
+    p1 = p2 = p3 = 0.0
+    k = 7.5 if mute else 2.2
+    for i in range(n):
+        t = i / SR
+        p1 = (p1 + f / SR) % 1.0
+        p2 = (p2 + f * 1.006 / SR) % 1.0
+        p3 = (p3 + f * 2.0 / SR) % 1.0
+        x = (2 * p1 - 1) * 0.5 + (1.0 if p2 < 0.5 else -1.0) * 0.28 + (2 * p3 - 1) * 0.18
+        env = min(1.0, t / 0.0015) * math.exp(-k * t / max(dur, 0.01)) * min(1.0, (dur - t) / 0.006)
+        out.append(x * env * vol)
+    return out
+
+
+def power(root_hz, dur, vol=0.4, mute=False):
+    return mix(gtr(root_hz, dur, vol, mute), gtr(root_hz * 1.4983, dur, vol * 0.85, mute), gtr(root_hz * 2.0, dur, vol * 0.7, mute))
+
+
+def distort(track, drive=2.6, gain=0.55):
+    return [math.tanh(v * drive) * gain for v in track]
+
+
+D2 = 73.416
+BPM_M = 150
+SL = 60.0 / BPM_M / 4.0   # Länge eines Sechzehntels
+
+
+def semi(base, n):
+    return base * 2 ** (n / 12.0)
+
+
+V1 = [0, None, 0, None, 0, 0, None, 3, None, 0, None, 0, 5, None, 3, None]
+V2 = [0, None, 0, None, 0, 0, None, 7, None, 5, None, 3, 0, None, None, None]
+V3 = [0, 0, None, 0, 3, None, 3, None, 5, 5, None, 5, 7, None, 8, 7]
+BD = [0, None, None, 0, None, None, 0, None, 0, None, None, None, 3, None, 5, None]
+BD2 = [0, None, None, 0, None, None, 0, None, 0, None, 3, None, 5, 5, 7, 8]
+
+
+def pre_pattern(shift):
+    return [shift if (i % 4) != 3 or i == 15 else shift + 12 for i in range(16)]
+
+
+def drum_bar(style, fill=False):
+    out = []
+
+    def hit(kind, slot, vol=1.0):
+        t = slot * SL
+        if kind == "k":
+            at(mix(tone(135, 0.13, "tri", vol=0.85 * vol, slide=-800, decay=7), noise(0.015, 0.35 * vol, 6, 0.9)), t, out)
+        elif kind == "s":
+            at(mix(noise(0.17, 0.62 * vol, 6, 0.6), tone(190, 0.09, "tri", vol=0.4 * vol, decay=5)), t, out)
+        elif kind == "h":
+            at(noise(0.035, 0.2 * vol, 7, 0.95), t, out)
+        elif kind == "c":
+            at(noise(1.1, 0.34 * vol, 3.2, 0.95), t, out)
+        elif kind == "t":
+            at(tone(165 - slot * 3, 0.16, "tri", vol=0.6 * vol, slide=-160, decay=5), t, out)
+    if style == "verse":
+        for s_ in (0, 2, 6, 10):
+            hit("k", s_)
+        for s_ in (4, 12):
+            hit("s", s_)
+        for s_ in range(0, 16, 2):
+            hit("h", s_, 0.8)
+    elif style == "pre":
+        for s_ in range(0, 16, 2):
+            hit("k", s_)
+        for s_ in (4, 12):
+            hit("s", s_)
+        for s_ in (12, 13, 14, 15):
+            hit("s", s_, 0.8)
+        for s_ in range(0, 16, 2):
+            hit("h", s_, 0.7)
+    elif style == "chorus":
+        for s_ in (0, 3, 6, 8, 11, 14):
+            hit("k", s_)
+        for s_ in (4, 12):
+            hit("s", s_)
+        hit("c", 0)
+        hit("c", 8, 0.7)
+        for s_ in range(0, 16, 2):
+            hit("h", s_, 0.5)
+    elif style == "break":
+        for s_ in (0, 3, 6, 8):
+            hit("k", s_)
+        hit("s", 8)
+        hit("c", 0, 0.9)
+        for s_ in (12, 14):
+            hit("k", s_)
+    elif style == "intro":
+        for s_ in (0, 4, 8, 10, 12, 14):
+            hit("k", s_)
+        for s_ in (4, 12):
+            hit("s", s_)
+        hit("c", 0)
+    if fill:
+        for i, s_ in enumerate((12, 13, 14, 15)):
+            hit("t", s_, 0.9)
+            hit("s", s_, 0.45)
+    return out
+
+
 @music("theme_menu")
 def _():
-    # Em - C - G - D, dann Em - C - Am - B7: kämpferisch und hell
-    prog = [("E", "min"), ("C", "maj"), ("G", "maj"), ("D", "maj"), ("E", "min"), ("C", "maj"), ("A", "min"), ("B", "dom7")] * 2
-    a = song(138, prog[:8], LEAD_A, "eighths", "updown", DR_ROCK, lead_duty=0.25, lead_vol=0.26)
-    b = song(138, prog[8:], LEAD_B, "walk", "up", DR_ROCK, lead_duty=0.5, lead_vol=0.24)
-    return a + b
+    # Aufbau: Intro, Strophe, Aufbau, Refrain, Strophe, Aufbau, Refrain, Breakdown (30 Takte, Schleife)
+    sections = []
+    sections += [("intro", [V1, V2], None)]
+    sections += [("verse", [V1, V2, V1, V3], None)]
+    sections += [("pre", [pre_pattern(0), pre_pattern(3), pre_pattern(5), pre_pattern(7)], None)]
+    sections += [("chorus", [8, 11, 15, 10], "chorus")]   # Wurzeln der Powerchords: Bb, D#?, siehe unten
+    sections += [("verse", [V1, V2, V1, V3], None)]
+    sections += [("pre", [pre_pattern(0), pre_pattern(3), pre_pattern(5), pre_pattern(7)], None)]
+    sections += [("chorus", [8, 11, 15, 10], "chorus")]
+    sections += [("break", [BD, BD, BD2, BD2], None)]
+    G, BASS, DR, LEAD = [], [], [], []
+    bar_i = 0
+    chorus_n = 0
+    for kind, bars, extra in sections:
+        for bi, b in enumerate(bars):
+            t0 = bar_i * 16 * SL
+            last = bi == len(bars) - 1
+            if kind == "chorus":
+                root = [0 + 12, -4 + 12, 3 + 12, -2 + 12][bi]       # Dm, Bb, F, C (eine Oktave höher, offen)
+                f = semi(D2, root)
+                at(power(f, SL * 6.0, 0.42), t0, G)
+                at(power(f, SL * 2.0, 0.42, True), t0 + 6 * SL, G)
+                at(power(f, SL * 6.0, 0.42), t0 + 8 * SL, G)
+                at(power(f, SL * 2.0, 0.42, True), t0 + 14 * SL, G)
+                for slot in (0, 8):
+                    at(tone(semi(D2, root - 12 + 12), SL * 7.5, "tri", vol=0.38, decay=1.6), t0 + slot * SL, BASS)
+                # Leadmelodie
+                mel = [[("A4", 0, 8), ("D5", 8, 4), ("C5", 12, 4)], [("D5", 0, 8), ("F5", 8, 4), ("E5", 12, 4)],
+                       [("C5", 0, 6), ("A4", 6, 2), ("C5", 8, 8)], [("G4", 0, 4), ("E5", 4, 4), ("D5", 8, 4), ("C5", 12, 4)]][bi]
+                for n_, st, ln in mel:
+                    at(tone(freq(n_), SL * ln * 0.95, "square", 0.25, 0.2, decay=1.8, vibrato=0.7), t0 + st * SL, LEAD)
+                    at(tone(freq(n_) * 0.5, SL * ln * 0.95, "square", 0.5, 0.09, decay=1.8), t0 + st * SL, LEAD)
+                at(drum_bar("chorus", fill=last), t0, DR)
+            else:
+                if kind == "pre":
+                    pat = b
+                    mute = True
+                else:
+                    pat = b
+                    mute = True
+                for si, nn in enumerate(pat):
+                    if nn is None:
+                        continue
+                    f = semi(D2, nn)
+                    # gleiche Töne hintereinander kurz halten, damit es "chuggt"
+                    at(mix(gtr(f, SL * 0.92, 0.5, mute), gtr(f * 1.4983, SL * 0.92, 0.32, mute)), t0 + si * SL, G)
+                    at(tone(f * 0.5 if nn > 7 else f, SL * 0.9, "tri", vol=0.4, decay=3.0), t0 + si * SL, BASS)
+                style = {"intro": "intro", "verse": "verse", "pre": "pre", "break": "break"}[kind]
+                at(drum_bar(style, fill=last and kind in ("pre", "break", "verse")), t0, DR)
+                if kind == "pre":
+                    # steigende Sechzehntel-Arpeggios als Spannung
+                    for si in range(16):
+                        nn = ["A4", "D5", "F5", "A5"][si % 4]
+                        at(tone(freq(nn), SL * 0.8, "square", 0.125, 0.05 + 0.012 * bi, decay=4), t0 + si * SL, LEAD)
+            bar_i += 1
+    return mix(distort(G, 2.8, 0.62), BASS, DR, LEAD)
 
 
 @music("theme_lobby")

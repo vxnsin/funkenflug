@@ -5,14 +5,26 @@ const SAVE_PATH := "user://savegame.json"
 const LOADING_SCENE := "res://scenes/ui/loading.tscn"
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
+const OUTSIDE_SCENE := "res://scenes/world/outside.tscn"
 
 var mouse_sensitivity: float = 0.0025
 var master_volume: float = 0.8
+var music_volume: float = 0.8
+var sfx_volume: float = 0.9
+var fov: float = 75.0
+var head_bob: bool = true
+var vsync: bool = true
+var show_fps: bool = false
+var fps_limit: int = 0   # 0 = unbegrenzt
+var _fps_layer: CanvasLayer
+var _fps_label: Label
 var fullscreen: bool = false
 var player_name: String = "Azubi"
 ## Stempel im Brandschutz-Pass, einer pro Mission (M1 bis M5).
 var stamps: Array = [false, false, false, false, false]
 var next_scene_path: String = ""
+## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
+var spawn_tag: String = ""
 
 const MISSIONS: Array = [
 	{
@@ -65,8 +77,36 @@ func _register_inputs() -> void:
 			InputMap.action_add_event(action, ev)
 
 
+func _process(_delta: float) -> void:
+	if _fps_label and _fps_layer.visible:
+		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func _ensure_fps_overlay() -> void:
+	if _fps_layer:
+		return
+	_fps_layer = CanvasLayer.new()
+	_fps_layer.layer = 100
+	_fps_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_fps_layer)
+	_fps_label = Label.new()
+	_fps_label.position = Vector2(880, 6)
+	_fps_label.size = Vector2(76, 20)
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fps_label.add_theme_font_size_override("font_size", 14)
+	_fps_label.add_theme_color_override("font_color", Color("fcbf49"))
+	_fps_label.add_theme_color_override("font_outline_color", Color("1d1f23"))
+	_fps_label.add_theme_constant_override("outline_size", 5)
+	_fps_layer.add_child(_fps_label)
+
+
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	Sfx.apply_volumes()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = fps_limit
+	_ensure_fps_overlay()
+	_fps_layer.visible = show_fps
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode:
 		DisplayServer.window_set_mode(mode)
@@ -77,7 +117,8 @@ func save_game() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({
-		"mouse_sensitivity": mouse_sensitivity, "master_volume": master_volume,
+		"mouse_sensitivity": mouse_sensitivity, "master_volume": master_volume, "music_volume": music_volume,
+		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
 		"fullscreen": fullscreen, "player_name": player_name, "stamps": stamps,
 	}))
 
@@ -90,6 +131,13 @@ func load_game() -> void:
 		return
 	mouse_sensitivity = float(data.get("mouse_sensitivity", mouse_sensitivity))
 	master_volume = float(data.get("master_volume", master_volume))
+	music_volume = float(data.get("music_volume", music_volume))
+	sfx_volume = float(data.get("sfx_volume", sfx_volume))
+	fov = float(data.get("fov", fov))
+	head_bob = bool(data.get("head_bob", head_bob))
+	vsync = bool(data.get("vsync", vsync))
+	show_fps = bool(data.get("show_fps", show_fps))
+	fps_limit = int(data.get("fps_limit", fps_limit))
 	fullscreen = bool(data.get("fullscreen", fullscreen))
 	player_name = str(data.get("player_name", player_name))
 	var s: Variant = data.get("stamps", stamps)

@@ -37,6 +37,16 @@ func _ready() -> void:
 	flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(flame)
 
+	# Brennendes Haus rechts neben dem Feuerwehrauto: animierte Flammen auf Dach und in den Fenstern
+	for f: Array in [[Rect2(790, 250, 132, 90), 1.0, 6], [Rect2(800, 330, 112, 76), 0.8, 6], [Rect2(770, 392, 160, 44), 0.7, 4]]:
+		var fl := PixelFlame.new()
+		fl.cell = f[2]
+		fl.strength = f[1]
+		fl.position = (f[0] as Rect2).position
+		fl.size = (f[0] as Rect2).size
+		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(fl)
+
 	_logo = TextureRect.new()
 	_logo.texture = load("res://assets/ui/logo.png")
 	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -132,6 +142,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	# Rauchsäule über dem brennenden Haus
+	for i in 9:
+		var k := fmod(_t * 0.28 + i / 9.0, 1.0)
+		var sz := 12.0 + k * 26.0
+		var px := floorf((850.0 + sin(_t * 0.9 + i * 1.7) * 14.0 + k * 40.0) / 4.0) * 4.0
+		var py := floorf((262.0 - k * 210.0) / 4.0) * 4.0
+		draw_rect(Rect2(px, py, sz, sz), Color(0.16, 0.14, 0.2, 0.55 * (1.0 - k)))
 	# Sterne funkeln im Takt, Mond-Schimmer, Sternschnuppe: alles aus Rechtecken
 	for s in _stars:
 		var tw := 0.5 + 0.5 * sin(_t * 2.2 + s.z)
