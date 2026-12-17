@@ -154,6 +154,16 @@ class Model:
         self.parts = []
 
     def _add(self, bm, m, loc, rot):
+        # Teile minimal aufblasen (je nach Reihenfolge 0 bis 7 mm), damit deckungsgleiche Flächen
+        # verschiedener Teile nicht mehr flackern (Z-Fighting / "ineinander clippen").
+        xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; zs = [v.co.z for v in bm.verts]
+        dims = (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+        ctr = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, (max(zs) + min(zs)) / 2)
+        off = 0.0015 * (len(self.parts) % 6)
+        fac = [1.0 + 2.0 * min(off, d * 0.2) / d if d > 1e-4 else 1.0 for d in dims]
+        bmesh.ops.translate(bm, vec=(-ctr[0], -ctr[1], -ctr[2]), verts=bm.verts)
+        bmesh.ops.scale(bm, vec=tuple(fac), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=ctr, verts=bm.verts)
         mesh = bpy.data.meshes.new(self.name)
         rx, ry, rz = rot
         mtx = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rx, 4, "X")

@@ -45,9 +45,14 @@ func _ready() -> void:
 			"v4": _dbg_cam(Vector3(-6.5, 2.9, 5.5), Vector3(3, 1.0, -3))
 			"v5": _dbg_cam(Vector3(0, 1.6, 0.5), Vector3(-2, 1.4, 6))
 			"name": _talk_funke(null); await get_tree().create_timer(0.3).timeout; hud.dialog_finished.emit()
-			"m1": player.position = Vector3(-1.4, 0.05, -2.4)
+			"m1": player.position = Vector3(-0.25, 0.05, -1.6)
 			"m2": player.position = Vector3(0.0, 0.05, 5.0); player.look_at_point(Vector3(-1.4, 1.5, -4.3))
 			"wb": _dbg_cam(Vector3(-4.6, 1.5, -2.0), Vector3(-7, 1.5, -2.0))
+			"d1": _dbg_cam(Vector3(0.0, 1.75, -0.6), Vector3(0.0, 1.1, -4.0))
+			"d2": _dbg_cam(Vector3(3.2, 1.7, -4.5), Vector3(3.5, 2.0, -6.0))
+			"d3": _dbg_cam(Vector3(-4.5, 1.2, 4.0), Vector3(-7.0, 0.9, 4.0))
+			"d4": _dbg_cam(Vector3(-1.0, 1.7, 3.5), Vector3(-1.7, 1.4, 6.0))
+			"lo": _dbg_cam(Vector3(0.62, 1.35, -2.2), Vector3(0.62, 1.2, -3.3))
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -59,9 +64,9 @@ func _ready() -> void:
 
 
 const WINDOW_X := [-5.0, -1.7, 1.7, 5.0]
-const WIN_W := 1.3
-const WIN_Y0 := 0.86
-const WIN_Y1 := 2.06
+const WIN_W := 1.22
+const WIN_Y0 := 0.90
+const WIN_Y1 := 2.02
 
 
 func _south_wall(m: Material) -> void:
@@ -155,8 +160,7 @@ func _build_furniture() -> void:
 	var plan := prop("schild_fluchtplan", Vector3(-HALF_X + 0.05, 1.3, 1.5), E, false, "Fluchtplan ansehen")
 	plan.interacted.connect(func(_p: Node) -> void:
 		hud.show_dialog("Flucht- und Rettungsplan", ["Der Plan zeigt dir, wo du bist, wo die Fluchtwege verlaufen und wo der Sammelplatz liegt.", "Grüne Zeichen zeigen den Rettungsweg, rote Zeichen Brandschutz-Einrichtungen."]))
-	prop("moebel_feuerloescher_halter", Vector3(-HALF_X + 0.03, 0, 4.0), E, false)
-	var ext := prop("item_feuerloescher_abc", Vector3(-HALF_X + 0.17, 0.55, 4.0), E, true, "Feuerlöscher ansehen")
+	var ext := prop("item_feuerloescher_abc", Vector3(-HALF_X + 0.14, 0.62, 4.0), E, true, "Feuerlöscher ansehen")
 	ext.interacted.connect(func(_p: Node) -> void:
 		hud.show_dialog("Feuerlöscher (ABC)", ["Ein Pulverlöscher für die Brandklassen A, B und C. Er hängt hier gut sichtbar mit Hinweisschild.", "Wichtig: Nach jedem Einsatz melden, auch wenn er nur teilweise benutzt wurde."]))
 	prop("schild_loescher", Vector3(-HALF_X + 0.04, 1.75, 4.0), E, false)
@@ -187,8 +191,13 @@ func _build_furniture() -> void:
 	# --- Mitte: Missionstisch
 	var table := prop("deko_missionstisch", Vector3(0, 0, -3.1), S, true, "Missionstisch benutzen")
 	table.interacted.connect(_table_dialog)
-	prop("deko_pass_stempel", Vector3(0.45, 0.92, -3.1), S, false)
-	prop("deko_brandschutzpass", Vector3(-0.35, 0.92, -3.1), S, false)
+	prop("moebel_monitor", Vector3(-0.25, 0.93, -3.25), N, false)
+	var kb := StandardMaterial3D.new()
+	kb.albedo_color = Color("2a2d33")
+	solid_box(Vector3(0.36, 0.025, 0.12), Vector3(-0.25, 0.945, -3.52), kb, false)
+	solid_box(Vector3(0.30, 0.004, 0.08), Vector3(-0.25, 0.959, -3.52), pixel_material("sockel", 4.0), false)
+	prop("deko_pass_stempel", Vector3(0.28, 0.93, -2.95), S, false)
+	prop("deko_brandschutzpass", Vector3(0.28, 0.93, -3.15), S, false)
 	# --- Ecke Nordost: PC-Arbeitsplatz
 	var desk := prop("moebel_schreibtisch", Vector3(6.35, 0, 3.0), W, true)
 	var screen := prop("moebel_monitor", Vector3(6.5, 0.76, 3.0), W, true, "Am PC arbeiten (FireOS)")
@@ -200,17 +209,17 @@ func _build_furniture() -> void:
 	prop("moebel_steckdosenleiste", Vector3(6.85, 0.0, 2.4), W, false)
 	prop("moebel_aktenschrank", Vector3(6.7, 0, 1.7), W, true)
 	# Pflanze im Missionsbereich und Bilder
-	prop("deko_bilderrahmen", Vector3(-3.0, 1.7, -HALF_Z + 0.05), S, false)
-	prop("deko_wanduhr", Vector3(3.5, 2.1, -HALF_Z + 0.05), S, false)
+	prop("deko_bilderrahmen", Vector3(-3.0, 1.7, -HALF_Z + 0.03), S, false)
+	prop("deko_wanduhr", Vector3(3.5, 2.1, -HALF_Z + 0.03), S, false)
 	prop("moebel_regal", Vector3(3.5, 0, 5.7), N, true)
 	prop("deko_schulbank", Vector3(2.0, 0, 3.4), N, true)
 	prop("deko_schulbank", Vector3(2.0, 0, 4.7), N, true)
 
 
 func _build_people() -> void:
-	funke = prop("figur_frau_funke", Vector3(-1.4, 0, -4.3), S, true, "Mit Frau Funke sprechen", 1.0)
+	funke = prop("figur_frau_funke", Vector3(-0.25, 0, -4.05), S, true, "Mit Frau Funke sprechen", 1.0)
 	funke.interacted.connect(_talk_funke)
-	loeschi = prop("deko_loeschi_maskottchen", Vector3(1.4, 0, -4.3), S, true, "Mit Löschi sprechen", 1.0)
+	loeschi = prop("deko_loeschi_maskottchen", Vector3(0.62, 0.93, -3.25), S, true, "Mit Löschi sprechen", 1.0)
 	loeschi.interacted.connect(_talk_loeschi)
 
 
@@ -245,7 +254,7 @@ func _lock_until_intro() -> void:
 					(c as Interactable).enabled = false
 	_marker = Label3D.new()
 	_marker.text = "!"
-	_marker.pixel_size = 0.006
+	_marker.pixel_size = 0.0035
 	_marker.font_size = 80
 	_marker.modulate = UiTheme.C_YELLOW
 	_marker.outline_modulate = UiTheme.C_DARK_RED
@@ -407,7 +416,7 @@ func _process(delta: float) -> void:
 	if _marker and player and funke:
 		# Je weiter weg der Spieler ist, desto größer das Zeichen; nah dran wird es klein. Immer über dem Kopf.
 		var dist := player.global_position.distance_to(funke.global_position)
-		var k := clampf(dist / 3.0, 0.45, 4.0)
+		var k := clampf(dist / 4.0, 0.5, 3.0)
 		_marker.scale = Vector3.ONE * k
 		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
 	if fan_blade:
@@ -429,5 +438,4 @@ func _animate_npc(n: Node3D, delta: float, phase: float) -> void:
 	var s := 1.0 + sin(_t * 2.4 + phase) * 0.012
 	n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 	if n == loeschi:
-		n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
-		n.position.y = absf(sin(_t * 2.0)) * 0.05
+		n.position.y = 0.93 + absf(sin(_t * 1.6)) * 0.015

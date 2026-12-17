@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://br0fyjy07tes0"
-path="res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.ctex"
+path.s3tc="res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "2921d23e95aed8f367e6dea80db12704"
+"md5": "2333863d0e9e1beaad1cb93bb0ad0fc3"
 }
 
 [deps]
 
 source_file="res://assets/models/figur_frau_funke_tex_weiss.png"
-dest_files=["res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.ctex"]
+dest_files=["res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

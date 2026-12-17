@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rrmfihm38say"
-path="res://.godot/imported/figur_frau_funke_tex_dunkelholz.png-d2a8c75e1296a74c3a38c246ff37fef6.ctex"
+path.s3tc="res://.godot/imported/figur_frau_funke_tex_dunkelholz.png-d2a8c75e1296a74c3a38c246ff37fef6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "9c1a7ac6e67891cf3e6ee4a998991843"
+"md5": "1ce86710f098c3a45757a3657307dffd"
 }
 
 [deps]
 
 source_file="res://assets/models/figur_frau_funke_tex_dunkelholz.png"
-dest_files=["res://.godot/imported/figur_frau_funke_tex_dunkelholz.png-d2a8c75e1296a74c3a38c246ff37fef6.ctex"]
+dest_files=["res://.godot/imported/figur_frau_funke_tex_dunkelholz.png-d2a8c75e1296a74c3a38c246ff37fef6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
