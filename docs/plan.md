@@ -42,7 +42,7 @@ Grobe Zeitleiste (heute ist der 17.12.2026): bis Mitte Januar Meilensteine 1–5
 
 ## Was aus der Minecraft-Version übernommen wird
 
-- `docs/konzept.md`: Handlung, Missionen, Lernziele, Faktencheck (unverändert kopiert, Minecraft-Teile später anpassen)
+- `docs/konzept.md`: Handlung, Missionen, Lernziele, Faktencheck (für Godot überarbeitet)
 - `data/missions.yml` und `data/maps/*.yml`: Missionen, Quizfragen, Gefahrenstellen, Grundrisse als Textraster – dienen als Vorlage fürs Blockout
 - `docs/alt-minecraft-texte-de.yml`: deutsche Spieltexte
 - Minecraft-Modelle (`.json`) werden **nicht** übernommen, die sind für Blockmodelle gebaut und werden in Blender neu gebaut. Die Pixel-Texturen und die Farbpalette können als Vorlage für den Look dienen (liegen im alten Repo unter `content/textures`).

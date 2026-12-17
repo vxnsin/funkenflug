@@ -1,6 +1,38 @@
 # Konzept
 
-Ein Minecraft-Spielmodus (Einzel- und Mehrspieler), in dem man als neue*r Azubi beim fiktiven Online-Händler **„BrandNeu Versand GmbH“** in mehreren Missionen Brandgefahren erkennt, Brände richtig bekämpft und im Ernstfall alle Kolleg*innen sicher zum Sammelplatz bringt. Alle Texturen, Modelle und Texte machen wir selbst, und der Quellcode erscheint offen auf GitHub.
+Ein eigenständiges Desktop-Spiel (Windows, Mac, Linux), gebaut mit **Godot 4**. In der 3D-Ego-Perspektive im Pixel-Look spielt man eine*n neue*n Azubi beim fiktiven Online-Händler **„BrandNeu Versand GmbH“**: In mehreren Missionen erkennt man Brandgefahren, bekämpft Brände richtig und bringt im Ernstfall alle Kolleg*innen sicher zum Sammelplatz. Modelle und Maps entstehen selbst in Blender (Export als `.glb`), Texturen, Texte und Quellcode ebenfalls. Der Quellcode erscheint offen auf GitHub.
+
+> Hinweis: Die erste Version des Projekts war ein Minecraft-Spielmodus ([vxnsin/lass-nichts-anbrennen](https://github.com/vxnsin/lass-nichts-anbrennen)). Sie wird nicht weiterentwickelt. Handlung, Missionen und Lernziele stammen von dort, die Umsetzung ist neu. Den technischen Fahrplan beschreibt [plan.md](plan.md).
+
+## Spielprinzip und Steuerung
+
+- **Einzelspiel zuerst.** Alle Missionen sind allein spielbar. Ein Mehrspieler-Modus ist nur ein optionales Extra (siehe „Wenn Zeit bleibt“).
+- **Ego-Perspektive:** Man läuft durch die Räume, schaut sich um und untersucht Dinge. Das Fadenkreuz in der Bildmitte markiert, worauf man zielt.
+- **Interaktion:** Zielt man auf etwas Benutzbares, erscheint ein Hinweis wie „E: Melden“ oder „E: Aufheben“. Mit **E** wird benutzt, mit **linker Maustaste** gelöscht, gemeldet oder ausgewählt.
+
+| Eingabe | Aktion |
+|---|---|
+| W A S D | Laufen |
+| Maus | Umsehen |
+| Shift | Rennen |
+| Strg / C | Ducken (wichtig bei Rauch) |
+| E | Benutzen, Aufheben, Tür öffnen, Gefahr melden |
+| Linke Maustaste | Löscher sprühen, Auswahl bestätigen |
+| Mausrad / 1–5 | Gegenstand im Schnellzugriff wechseln |
+| Tab | Brandschutz-Pass und aktuelle Aufgaben |
+| Esc | Pause und Menü |
+
+- **Gegenstände:** Man trägt höchstens einen Gegenstand in der Hand (z. B. Löscher, Löschdecke, Handscanner). Es gibt kein Inventar-Management, nur einen kleinen Schnellzugriff.
+- **Fehler werden erklärt, nicht bestraft.** Wer falsch handelt, sieht die Folge (z. B. Stichflamme) und bekommt danach kurz erklärt, warum. Jede Mission lässt sich wiederholen.
+
+## Look und Oberfläche
+
+- **Pixel-Style:** Kleine Texturen (16x16 bis 64x64) ohne Glättung, kantige Modelle, eine gemeinsame Farbpalette. Das 3D-Bild wird in niedriger Auflösung gerendert und hochskaliert. Brandschutzzeichen haben die echten Farben nach ASR A1.3 (Rot, Grün, Gelb, Blau).
+- **HUD:** Fadenkreuz, Interaktionshinweis, Missionsaufgabe oben links, Timer (wo es ein Zeitlimit gibt), Anzeige des Gegenstands in der Hand. Keine Lebensanzeige, bei Rauch nur eine Warnung am Bildrand.
+- **Textboxen:** Frau Funke und Löschi erklären in Dialogfeldern am unteren Rand, Infotafeln öffnen sich beim Anschauen als Lesefenster.
+- **Brandschutz-Pass:** Menü mit einem Stempel pro abgeschlossener Mission. Der Fortschritt wird lokal gespeichert.
+- **Menü:** Start, Missionsauswahl, Einstellungen (Lautstärke, Mausempfindlichkeit, Sprache), Credits (aus `CREDITS.md`).
+- **Daten:** Missionen, Quizfragen, Gefahrenlisten und Texte liegen in `data/` (YAML), damit man sie ohne Code ändern kann. Räume sind Godot-Szenen, die aus Blender-Maps (`.glb`) entstehen.
 
 ## Lernziele
 
@@ -25,18 +57,19 @@ Jede Mission deckt Module des offiziellen Unterrichtskonzepts ab. So lässt sich
 Grundprinzip: **Fehler werden erklärt, nicht bestraft.** Wer falsch handelt, sieht die Folge (z. B. Stichflamme) und bekommt danach kurz erklärt, warum.
 
 ### Hub – Berufsschule & Firmengelände (Tutorial)
-- Spawn im Klassenzimmer, Missions-Tafel mit Brandschutz-Pass
+- Start im Klassenzimmer, Missions-Tafel mit Brandschutz-Pass
 - Tutorial: Flucht- und Rettungsplan lesen, Sammelplatz finden, grüne Rettungszeichen von roten Brandschutzzeichen unterscheiden
 - Infotafeln: „Warum Brandschutz?“, Brandschutzordnung Teil A/B/C kurz erklärt
-- Portale/NPCs zu den Missionen
+- Türen und Figuren, über die man zu den Missionen kommt (E zum Auswählen)
+- Steuerung wird hier Schritt für Schritt eingeführt
 
 ### M1 – Das Branddreieck (Labor/Werkstatt)
-- Puzzle: Drei Brände, jedes Mal muss eine Seite des Branddreiecks entfernt werden (Brennstoff, Sauerstoff, Zündquelle/Wärme)
+- Puzzle: Drei Brände, jedes Mal muss eine Seite des Branddreiecks entfernt werden (Brennstoff, Sauerstoff, Zündquelle/Wärme). Per E das passende Objekt bedienen
 - Beispiele: Deckel auf Metallbehälter (Sauerstoff), Gasventil zu (Brennstoff), Lötkolben aus und weglegen (Zündquelle)
 - Abschluss: Mini-Quiz mit 3 Fragen
 
 ### M2 – Gefahren-Detektiv im Büro (Suchspiel)
-- Zeitlimit (z. B. 5 Min.), 10 versteckte Gefahren finden und per Rechtsklick „melden“:
+- Zeitlimit (z. B. 5 Min.), 10 versteckte Gefahren finden und per **E** „melden“:
   - Mehrfachsteckdosen hintereinander gesteckt
   - Kabel mit beschädigter Isolierung
   - Brandschutztür mit Holzkeil offengehalten
@@ -68,18 +101,19 @@ Grundprinzip: **Fehler werden erklärt, nicht bestraft.** Wer falsch handelt, si
   - Elektrogerät (keine eigene Brandklasse, Löscher mit Spannungsangabe, z. B. CO₂)
 - Teil C: **Handhabung**. Sicherung ziehen, mit Windrichtung, Flächenbrand von vorn nach hinten, Tropfbrand von oben nach unten, Wandbrand von unten nach oben. Stoßweise löschen, mehrere Löscher gleichzeitig statt nacheinander, auf Wiederentzündung achten. Benutzte Löscher nicht zurückhängen, sondern melden.
 
-### M5 – Ernstfall im Logistikzentrum (Multiplayer-Finale, 2–6 Spieler*innen)
-- Großbrand mit Rauchausbreitung. Rauch nimmt Sicht und verursacht Schaden, geduckt laufen hilft.
-- Rollen (bei Einzelspieler übernehmen NPCs):
+### M5 – Ernstfall im Logistikzentrum (Finale)
+- Großbrand mit Rauchausbreitung. Rauch nimmt Sicht (Bildeffekt) und setzt eine Zeitwarnung in Gang, geduckt laufen (Strg/C) hilft.
+- Rollen. Im Einzelspiel wechselt man nacheinander durch alle Aufgaben, die anderen Rollen übernehmen computergesteuerte Kolleg*innen:
   - **Brandschutzhelfer*in**: Löschversuch nur ohne Eigengefährdung
   - **Evakuierungshelfer*in**: Räume kontrollieren, Türen schließen, Personen mit eingeschränkter Mobilität helfen
   - **Ersthelfer*in**: Person mit brennender Kleidung → Löschdecke/am Boden wälzen, Notruf, Verbrennung versorgen
   - **Notruf**: Dialog mit den W-Fragen (Wo? Was? Wie viele? Wer meldet? Auf Rückfragen warten)
 - Pflichtschritte: Ruhe bewahren → Druckknopfmelder → Notruf 112 → andere warnen → **kein Aufzug** → grünen Fluchtwegschildern folgen → Sammelplatz → Vollzähligkeit melden
-- Ende: Feuerwehr-NPC kommt an, Auswertung pro Team, Brandschutz-Pass wird zum **Abschlusszertifikat**
+- Ende: Feuerwehr kommt an, Auswertung (Zeit, Pflichtschritte, Fehler), Brandschutz-Pass wird zum **Abschlusszertifikat**
 
 ### Wenn Zeit bleibt
-- **Quiz-Arena** (Multiplayer, Klasse gegen Klasse) mit Fragen aus einer YAML-Datei
+- **Mehrspieler-Finale** (optional, 2–6 Spieler*innen im LAN): Die Rollen von M5 übernehmen echte Spieler*innen
+- **Quiz-Arena** (Klasse gegen Klasse) mit Fragen aus einer YAML-Datei
 - Highscore-Tafel im Hub
 - Englische Übersetzung
 

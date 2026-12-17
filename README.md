@@ -29,7 +29,7 @@ project.godot  Godot-Projekt liegt direkt im Repo-Wurzelordner
 scenes/      Godot-Szenen
 scripts/     GDScript
 assets/      Blender-Dateien, exportierte Modelle (.glb), Texturen, Audio
-data/        Missionen und Map-Grundrisse aus der Minecraft-Version (als Vorlage)
+data/        Missionen, Quizfragen und Map-Grundrisse (YAML, teils noch aus der Minecraft-Version)
 docs/        Konzept, Plan, Wettbewerbsregeln
 ```
 
