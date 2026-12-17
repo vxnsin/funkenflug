@@ -1,0 +1,42 @@
+<p align="center">
+  <img src="docs/assets/wordmark.svg" alt="Lass nichts anbrennen" width="420">
+</p>
+
+<p align="center">
+  Ein eigenständiges Spiel, in dem man Brandschutz spielend lernt. Gebaut mit Godot, Modelle und Maps aus Blender.
+</p>
+
+---
+
+> **Status: Planung.** Das hier ist der Nachfolger von
+> [lass-nichts-anbrennen](https://github.com/vxnsin/lass-nichts-anbrennen), der Minecraft-Version.
+> Die Minecraft-Version wird nicht weiterentwickelt. Konzept, Missionen und Texte übernehmen wir von dort.
+
+Du fängst als Azubi bei der erfundenen BrandNeu Versand GmbH an und lernst in Missionen, wie Brände entstehen,
+wo im Büro die Gefahren stecken und welcher Löscher zu welchem Brand gehört. Wer falsch handelt, sieht die
+Folge und bekommt erklärt, warum. Bestraft wird niemand.
+
+Beitrag der Klasse WEC10A zum Kreativwettbewerb „Jugend will sich-er-leben“ 2026/27 (Einsendeschluss 28.02.2027).
+
+## Plan
+
+Der Fahrplan steht in [docs/plan.md](docs/plan.md). Das Spielkonzept in [docs/konzept.md](docs/konzept.md).
+
+## Aufbau
+
+```
+game/        Godot-Projekt (project.godot, Szenen, Skripte)
+assets/      Blender-Dateien, exportierte Modelle (.glb), Texturen, Audio
+data/        Missionen und Map-Grundrisse aus der Minecraft-Version (als Vorlage)
+docs/        Konzept, Plan, Wettbewerbsregeln
+```
+
+## Lizenz
+
+Code: [MIT](LICENSE). Eigene Modelle, Texturen, Sounds und Texte: [CC BY 4.0](LICENSE-ASSETS).
+Fremde Assets: Lizenz laut [CREDITS.md](CREDITS.md).
+
+## KI-Nutzung
+
+Der Wettbewerb verlangt, den Einsatz von KI offenzulegen. Bei Planung und Code hilft Claude (Anthropic).
+Idee, Konzept, Entscheidungen und Prüfung liegen beim Projektteam.

@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+.import/
+*.translation
+export_presets.cfg
+export/
+builds/
+
+# Blender
+*.blend1
+*.blend2
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
