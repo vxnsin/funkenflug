@@ -47,6 +47,7 @@ func _ready() -> void:
 			"name": _talk_funke(null); await get_tree().create_timer(0.3).timeout; hud.dialog_finished.emit()
 			"m1": player.position = Vector3(-1.4, 0.05, -2.4)
 			"m2": player.position = Vector3(0.0, 0.05, 5.0); player.look_at_point(Vector3(-1.4, 1.5, -4.3))
+			"wb": _dbg_cam(Vector3(-4.6, 1.5, -2.0), Vector3(-7, 1.5, -2.0))
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -149,8 +150,8 @@ func _build_furniture() -> void:
 		hud.show_dialog("Erste-Hilfe-Kasten", ["Der Verbandkasten hängt gut sichtbar und frei zugänglich. Der Standort ist mit dem grünen Kreuz gekennzeichnet."]))
 	# --- Westwand: Whiteboard, Fluchtplan, Löscher
 	prop("moebel_whiteboard", Vector3(-HALF_X + 0.05, 0, -2.0), E, false)
-	label3d("Willkommen bei der\nBrandNeu Versand GmbH", Vector3(-HALF_X + 0.11, 1.75, -2.0), E, 0.0075, 52, Color("1d1f23"), Color(0, 0, 0, 0))
-	label3d("Heute: Missionen M1 bis M5", Vector3(-HALF_X + 0.11, 1.28, -2.0), E, 0.006, 48, Color("d62828"), Color(0, 0, 0, 0))
+	label3d("Willkommen!", Vector3(-HALF_X + 0.11, 1.68, -2.0), E, 0.0042, 48, Color("1d1f23"), Color(0, 0, 0, 0))
+	label3d("Missionen M1 bis M5", Vector3(-HALF_X + 0.11, 1.38, -2.0), E, 0.003, 44, Color("d62828"), Color(0, 0, 0, 0))
 	var plan := prop("schild_fluchtplan", Vector3(-HALF_X + 0.05, 1.3, 1.5), E, false, "Fluchtplan ansehen")
 	plan.interacted.connect(func(_p: Node) -> void:
 		hud.show_dialog("Flucht- und Rettungsplan", ["Der Plan zeigt dir, wo du bist, wo die Fluchtwege verlaufen und wo der Sammelplatz liegt.", "Grüne Zeichen zeigen den Rettungsweg, rote Zeichen Brandschutz-Einrichtungen."]))
@@ -244,7 +245,7 @@ func _lock_until_intro() -> void:
 					(c as Interactable).enabled = false
 	_marker = Label3D.new()
 	_marker.text = "!"
-	_marker.pixel_size = 0.004
+	_marker.pixel_size = 0.006
 	_marker.font_size = 80
 	_marker.modulate = UiTheme.C_YELLOW
 	_marker.outline_modulate = UiTheme.C_DARK_RED
@@ -406,7 +407,7 @@ func _process(delta: float) -> void:
 	if _marker and player and funke:
 		# Je weiter weg der Spieler ist, desto größer das Zeichen; nah dran wird es klein. Immer über dem Kopf.
 		var dist := player.global_position.distance_to(funke.global_position)
-		var k := clampf(dist / 5.0, 0.5, 3.0)
+		var k := clampf(dist / 3.0, 0.45, 4.0)
 		_marker.scale = Vector3.ONE * k
 		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
 	if fan_blade:
