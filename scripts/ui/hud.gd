@@ -168,7 +168,7 @@ func _show_line() -> void:
 
 
 func _advance() -> void:
-	if _text.visible_characters < _text.get_total_character_count():
+	if _text.visible_characters != -1 and _text.visible_characters < _text.get_total_character_count():
 		_text.visible_characters = -1
 		_shown = 9999.0
 		return

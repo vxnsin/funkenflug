@@ -64,6 +64,7 @@ func _ready() -> void:
 			"sit": _sit_on_sofa()
 			"dark": _toggle_lights()
 			"w3": _dbg_cam(Vector3(-1.6, 1.6, -2.0), Vector3(-0.25, 1.3, -4.0))
+			"flow": _dbg_flow()
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -421,6 +422,35 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _sitting and event.is_action_pressed("interact"):
 		_stand_up_sofa()
 		get_viewport().set_input_as_handled()
+
+
+func _press(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().create_timer(0.05).timeout
+	e = InputEventAction.new()
+	e.action = action
+	e.pressed = false
+	Input.parse_input_event(e)
+
+
+func _dbg_flow() -> void:
+	player.position = Vector3(-0.25, 0.05, -1.8)
+	player.look_at_point(Vector3(-0.25, 1.2, -4.0))
+	await get_tree().create_timer(0.5).timeout
+	print("FLOW target=", player.ray.get_collider(), " controls=", player.controls_enabled)
+	_talk_funke(null)
+	await get_tree().create_timer(0.3).timeout
+	print("FLOW after interact: dialog=", hud.is_dialog_open(), " controls=", player.controls_enabled)
+	for i in 14:
+		await get_tree().create_timer(1.0).timeout
+		await _press("interact")
+		await get_tree().create_timer(0.4).timeout
+		print("FLOW step ", i, " dialog=", hud.is_dialog_open(), " controls=", player.controls_enabled, " intro=", Game.intro_done)
+		if Game.intro_done == false and not hud.is_dialog_open() and not player.controls_enabled:
+			hud.name_entered.emit("Tester")
 
 
 func _dbg_cam(from: Vector3, to: Vector3) -> void:
