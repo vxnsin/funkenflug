@@ -15,11 +15,4 @@ builds/
 .idea/
 .vscode/
 
-# .NET / C#
-bin/
-obj/
-*.sln.DotSettings.user
-.godot-mcp/
-.ai-game-dev/
-.mcp.json
 tools/godot-mcp/
