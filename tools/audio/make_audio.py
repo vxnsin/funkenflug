@@ -550,7 +550,20 @@ def _():
                         nn = ["A4", "D5", "F5", "A5"][si % 4]
                         at(tone(freq(nn), SL * 0.8, "square", 0.125, 0.05 + 0.012 * bi, decay=4), t0 + si * SL, LEAD)
             bar_i += 1
-    return mix(distort(G, 2.8, 0.62), BASS, DR, LEAD)
+    out = mix(distort(G, 2.8, 0.62), BASS, DR, LEAD)
+    # Nahtlose Schleife: alles, was über das Ende hinausklingt (Becken, Akkorde), kommt an den Anfang zurück
+    # (sonst wird das Stück am Ende hart abgeschnitten und der Neustart klingt "mitten drin").
+    loop_len = int(bar_i * 16 * SL * SR)
+    tail = out[loop_len:]
+    out = out[:loop_len]
+    for i, v in enumerate(tail):
+        if i < len(out):
+            out[i] += v
+    fade = int(0.004 * SR)
+    for i in range(fade):          # winzige Ein-/Ausblendung gegen Klicks an der Naht
+        out[i] *= i / fade
+        out[-1 - i] *= i / fade
+    return out
 
 
 @music("theme_lobby")
