@@ -1632,28 +1632,34 @@ def _(m):
     m.box(0.39, 0.225, 0.05, 0, 0, 1.12, "weiss")                            # Reflexstreifen
     m.box(0.39, 0.225, 0.05, 0, 0, 1.28, "weiss")
     m.box(0.10, 0.02, 0.07, 0.11, 0.115, 1.30, "weiss")                      # Namensschild
-    m.box(0.10, 0.09, 0.06, 0, 0, 1.51, "haut")                              # Hals
     for sx in (-1, 1):
         m.box(0.09, 0.11, 0.50, sx * 0.25, 0, 0.98, "rot")                   # Arme
         m.box(0.09, 0.10, 0.09, sx * 0.25, 0, 0.90, "haut")                  # Hände
     # Klemmbrett in der linken Hand
     m.box(0.14, 0.03, 0.19, 0.27, 0.10, 0.90, "hellholz")
     m.box(0.11, 0.032, 0.15, 0.27, 0.10, 0.92, "weiss")
-    # Kopf
-    m.box(0.22, 0.21, 0.24, 0, 0, 1.56, "haut")
-    m.box(0.24, 0.23, 0.07, 0, -0.01, 1.76, "orange")                        # Haar oben
-    m.box(0.24, 0.07, 0.24, 0, -0.10, 1.56, "orange")                        # Haar hinten
+
+
+@model("figur_frau_funke_kopf")
+def _(m):
+    # Kopf mit Hals, Ursprung am Halsansatz (1.5 m), damit er sich einzeln bewegen lässt
+    m.box(0.10, 0.09, 0.06, 0, 0, 0.010, "haut")                              # Hals
+    m.box(0.22, 0.21, 0.24, 0, 0, 0.060, "haut")
+    m.box(0.24, 0.23, 0.07, 0, -0.01, 0.260, "orange")                        # Haar oben
+    m.box(0.24, 0.07, 0.24, 0, -0.10, 0.060, "orange")                        # Haar hinten
     for sx in (-1, 1):
-        m.box(0.03, 0.14, 0.20, sx * 0.125, -0.03, 1.57, "orange")           # Seiten
-    m.box(0.12, 0.12, 0.11, 0, -0.13, 1.76, "orange")                        # Dutt
+        m.box(0.03, 0.14, 0.20, sx * 0.125, -0.03, 0.070, "orange")           # Seiten
+    m.box(0.12, 0.12, 0.11, 0, -0.13, 0.260, "orange")                        # Dutt
     # Gesicht (Vorderseite = +y)
     for sx in (-1, 1):
-        m.box(0.07, 0.015, 0.05, sx * 0.055, 0.112, 1.64, "weiss")
-        m.box(0.03, 0.017, 0.04, sx * 0.055, 0.115, 1.645, "schwarz")
-        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 1.69, "dunkelholz")     # Brille oben
-        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 1.615, "dunkelholz")
-    m.box(0.02, 0.018, 0.01, 0, 0.118, 1.665, "dunkelholz")
-    m.box(0.07, 0.015, 0.015, 0, 0.112, 1.58, "dunkelrot")                   # Mund
+        m.box(0.07, 0.015, 0.05, sx * 0.055, 0.112, 0.140, "weiss")
+        m.box(0.03, 0.017, 0.04, sx * 0.055, 0.115, 0.145, "schwarz")
+        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 0.190, "dunkelholz")     # Brille oben
+        m.box(0.085, 0.018, 0.01, sx * 0.055, 0.118, 0.115, "dunkelholz")
+    m.box(0.02, 0.018, 0.01, 0, 0.118, 0.165, "dunkelholz")
+    m.box(0.07, 0.015, 0.015, 0, 0.112, 0.080, "dunkelrot")                   # Mund
+
+
 
 
 @model("figur_azubi")

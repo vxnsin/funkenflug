@@ -63,6 +63,7 @@ func _ready() -> void:
 			"w2": player.position = Vector3(-0.25, 0.05, -1.0); player.look_at_point(Vector3(-0.25, 1.2, -4.0))
 			"sit": _sit_on_sofa()
 			"dark": _toggle_lights()
+			"w3": _dbg_cam(Vector3(-1.6, 1.6, -2.0), Vector3(-0.25, 1.3, -4.0))
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -230,6 +231,9 @@ func _build_furniture() -> void:
 func _build_people() -> void:
 	funke = prop("figur_frau_funke", Vector3(-0.25, 0, -4.05), S, true, "Mit Frau Funke sprechen", 1.0)
 	funke.interacted.connect(_talk_funke)
+	_funke_head = load_model("figur_frau_funke_kopf")
+	_funke_head.position = Vector3(0, 1.5, 0)
+	funke.add_child(_funke_head)
 	loeschi = prop("deko_loeschi_maskottchen", Vector3(0.62, 0.93, -3.25), S, true, "Mit Löschi sprechen", 1.0)
 	loeschi.interacted.connect(_talk_loeschi)
 
@@ -571,6 +575,7 @@ func _process(delta: float) -> void:
 	_animate_npc(loeschi, delta, 1.3)
 
 
+var _funke_head: Node3D
 var _funke_look := 0.0     # 0 = arbeitet am PC, 1 = schaut den Spieler an
 var _key_timer := 0.0
 
@@ -587,12 +592,18 @@ func _animate_funke(delta: float) -> void:
 	var work_yaw := yaw_for(S)
 	var look_yaw := atan2(-d.x, -d.z)
 	funke.rotation.y = lerp_angle(work_yaw, look_yaw, k)
-	# Beim Arbeiten nach vorn zum Bildschirm gebeugt, mit leichtem Tipp-Wackeln und kurzen Pausen
+	# Körper bleibt aufrecht, nur der Kopf bewegt sich: beim Arbeiten schaut sie nach unten auf den
+	# Bildschirm (mit Nicken und Hin-und-her-Lesen), beim Ansprechen hebt sie den Kopf und schaut dich an.
 	var typing := 1.0 - k
 	var burst := 0.5 + 0.5 * sin(_t * 1.7)
 	var tap := sin(_t * 17.0) * 0.012 * burst * typing
-	funke.rotation.x = 0.13 * typing + tap + sin(_t * 2.2) * 0.006
-	funke.position.y = absf(sin(_t * 17.0)) * 0.006 * burst * typing
+	funke.rotation.x = 0.0
+	funke.position.y = absf(sin(_t * 17.0)) * 0.004 * burst * typing
+	var glance := smoothstep(0.55, 0.9, sin(_t * 0.45))   # ab und zu kurz zum Spieler hochschauen
+	var pitch := -0.34 * typing * (1.0 - glance * 0.7) + tap * 3.0 + sin(_t * 1.1) * 0.02
+	var yaw := sin(_t * 0.9) * 0.16 * typing
+	if _funke_head:
+		_funke_head.rotation = Vector3(pitch + clampf(d.y * -0.05, -0.15, 0.15) * k, yaw, 0.0)
 	if typing > 0.9 and d.length() < 9.0:
 		_key_timer -= delta
 		if _key_timer <= 0.0:
