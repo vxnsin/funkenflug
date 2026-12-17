@@ -20,6 +20,7 @@ var _fps_layer: CanvasLayer
 var _fps_label: Label
 var fullscreen: bool = false
 var player_name: String = "Azubi"
+var intro_done: bool = false   # Frau Funke hat sich vorgestellt und nach dem Namen gefragt
 ## Stempel im Brandschutz-Pass, einer pro Mission (M1 bis M5).
 var stamps: Array = [false, false, false, false, false]
 var next_scene_path: String = ""
@@ -119,7 +120,7 @@ func save_game() -> void:
 	f.store_string(JSON.stringify({
 		"mouse_sensitivity": mouse_sensitivity, "master_volume": master_volume, "music_volume": music_volume,
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
-		"fullscreen": fullscreen, "player_name": player_name, "stamps": stamps,
+		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "stamps": stamps,
 	}))
 
 
@@ -140,6 +141,7 @@ func load_game() -> void:
 	fps_limit = int(data.get("fps_limit", fps_limit))
 	fullscreen = bool(data.get("fullscreen", fullscreen))
 	player_name = str(data.get("player_name", player_name))
+	intro_done = bool(data.get("intro_done", intro_done))
 	var s: Variant = data.get("stamps", stamps)
 	if typeof(s) == TYPE_ARRAY and (s as Array).size() == 5:
 		stamps = s

@@ -140,26 +140,84 @@ func _icon(a: Dictionary) -> Control:
 	return b
 
 
+const BOOT_LINES := [
+	"FireOS BIOS v1.12  (c) BrandNeu Versand GmbH",
+	"Speichertest ........ 640 KB OK",
+	"Rauchmelder-Modul ... bereit",
+	"Sprinkler-Treiber ... geladen",
+	"Fluchtweg-Dienst .... aktiv",
+	"Brandschutz-Pass .... gefunden",
+	"Starte Desktop ...",
+]
+
+
 func _build_boot() -> void:
 	_boot = ColorRect.new()
 	(_boot as ColorRect).color = Color("0b0a12")
 	_boot.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_boot)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_boot.add_child(c)
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.add_child(v)
-	var t := UiTheme.label("FireOS", 48, UiTheme.C_ORANGE)
+	# Flammen wachsen unten mit dem Fortschritt
+	var fl := PixelFlame.new()
+	fl.cell = 8
+	fl.strength = 0.0
+	fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boot.add_child(fl)
+	fl.position = Vector2(0, 360)
+	fl.size = Vector2(960, 180)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/loeschi.png")
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	logo.custom_minimum_size = Vector2(72, 96)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.position = Vector2(444, 50)
+	logo.size = Vector2(72, 96)
+	logo.modulate.a = 0.0
+	_boot.add_child(logo)
+	var t := UiTheme.label("FireOS", 56, UiTheme.C_ORANGE)
+	t.add_theme_color_override("font_outline_color", UiTheme.C_DARK_RED)
+	t.add_theme_constant_override("outline_size", 10)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	var l := UiTheme.label("wird gestartet ...", 16, UiTheme.C_GREY)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	t.position = Vector2(0, 150)
+	t.size = Vector2(960, 70)
+	t.modulate.a = 0.0
+	_boot.add_child(t)
+	var log := Label.new()
+	log.position = Vector2(60, 250)
+	log.size = Vector2(500, 150)
+	log.add_theme_font_size_override("font_size", 14)
+	log.add_theme_color_override("font_color", Color("5fd37a"))
+	_boot.add_child(log)
+	# Fortschrittsbalken aus Blöcken
+	var bar_bg := ColorRect.new()
+	bar_bg.color = Color("23252b")
+	bar_bg.position = Vector2(280, 440)
+	bar_bg.size = Vector2(400, 22)
+	_boot.add_child(bar_bg)
+	var blocks: Array[ColorRect] = []
+	for i in 20:
+		var b := ColorRect.new()
+		b.color = UiTheme.C_ORANGE
+		b.position = Vector2(284 + i * 19.6, 444)
+		b.size = Vector2(16, 14)
+		b.visible = false
+		_boot.add_child(b)
+		blocks.append(b)
 	var tw := create_tween()
-	tw.tween_interval(1.3)
-	tw.tween_property(_boot, "modulate:a", 0.0, 0.35)
+	tw.tween_property(logo, "modulate:a", 1.0, 0.3)
+	tw.parallel().tween_property(t, "modulate:a", 1.0, 0.3)
+	var total := 2.6
+	tw.parallel().tween_method(func(k: float) -> void:
+		var n := int(k * 20.0)
+		for i in blocks.size():
+			if i < n and not blocks[i].visible:
+				blocks[i].visible = true
+				Sfx.play("key_tick", 0.8 + k * 0.8, -12.0)
+		fl.strength = k * 0.5
+		var shown := int(k * (BOOT_LINES.size() + 0.99))
+		log.text = "\n".join(BOOT_LINES.slice(0, mini(shown, BOOT_LINES.size()))), 0.0, 1.0, total)
+	tw.tween_interval(0.25)
+	tw.tween_property(_boot, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func() -> void:
 		_boot.queue_free()
 		_booted = true

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Fadenkreuz, Hinweis ("E: ..."), Dialogfenster mit Schreibmaschinen-Effekt, Meldungen, Pausenmenü.
 
 signal dialog_finished
+signal name_entered(player_name: String)
 signal pause_changed(paused: bool)
 
 var _prompt: Label
@@ -108,6 +109,50 @@ func show_dialog(speaker: String, lines: Array, blip: String = "dialog_blip") ->
 	_dialog.visible = true
 	_prompt.text = ""
 	_show_line()
+
+
+func ask_name(default_name: String = "") -> void:
+	## Kleines Eingabefenster für den Spielernamen. Ergebnis kommt über das Signal name_entered.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.08, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 16))
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.custom_minimum_size = Vector2(360, 0)
+	p.add_child(v)
+	v.add_child(UiTheme.label("Wie heißt du?", 24, UiTheme.C_YELLOW))
+	v.add_child(UiTheme.label("Frau Funke trägt es in deinen Brandschutz-Pass ein.", 13, UiTheme.C_CREAM))
+	var edit := LineEdit.new()
+	edit.max_length = 16
+	edit.placeholder_text = "Dein Name"
+	edit.text = default_name
+	edit.add_theme_font_size_override("font_size", 20)
+	v.add_child(edit)
+	var ok := UiTheme.button("Das bin ich!", Vector2(0, 38))
+	v.add_child(ok)
+	var submit := func() -> void:
+		var n := edit.text.strip_edges()
+		if n == "":
+			Sfx.play("ui_error")
+			return
+		Sfx.play("ui_confirm")
+		layer.queue_free()
+		name_entered.emit(n)
+	ok.pressed.connect(submit)
+	edit.text_submitted.connect(func(_t: String) -> void: submit.call())
+	edit.grab_focus()
+	Sfx.play("window_open")
 
 
 func is_dialog_open() -> bool:

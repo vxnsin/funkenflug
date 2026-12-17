@@ -135,7 +135,7 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 	if pos.y == 0.0 and (name.begins_with("fahrzeug_") or name.begins_with("haus_") or name == "prop_fahrrad"):
 		# Fahrzeuge und Häuser stehen sonst leicht über dem Boden: Unterkante auf y = 0 setzen
 		var low := combined_aabb(inst, body).position.y
-		if low > 0.005 and low < 0.6:
+		if (low > 0.005 and low < 0.6) or (name.begins_with("fahrzeug_") and low < -0.005 and low > -0.6):
 			inst.position.y -= low
 	if collide or prompt != "":
 		var a := combined_aabb(inst, body)

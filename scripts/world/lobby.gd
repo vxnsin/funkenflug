@@ -22,6 +22,7 @@ var _t := 0.0
 var _in_os := false
 var _seat_cam: Camera3D
 var _exit_busy := false
+var _marker: Label3D
 
 
 func _ready() -> void:
@@ -43,10 +44,15 @@ func _ready() -> void:
 			"v3": _dbg_cam(Vector3(6.5, 2.9, -5.5), Vector3(-3, 1.0, 3))
 			"v4": _dbg_cam(Vector3(-6.5, 2.9, 5.5), Vector3(3, 1.0, -3))
 			"v5": _dbg_cam(Vector3(0, 1.6, 0.5), Vector3(-2, 1.4, 6))
+			"name": _talk_funke(null); await get_tree().create_timer(0.3).timeout; hud.dialog_finished.emit()
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
-	hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause" if first else "Willkommen zurück in der Lobby.", 7.0)
+	if Game.intro_done:
+		hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause" if first else "Willkommen zurück, %s." % Game.player_name, 6.0)
+	else:
+		_lock_until_intro()
+		hud.toast("Geh zu Frau Funke und sprich sie mit E an.", 9.0)
 
 
 const WINDOW_X := [-5.0, -1.7, 1.7, 5.0]
@@ -225,6 +231,42 @@ func _spawn_player() -> void:
 			player.set_controls(true))
 
 
+func _lock_until_intro() -> void:
+	## Bis Frau Funke sich vorgestellt hat, ist alles andere gesperrt.
+	for n in get_children():
+		if n is Interactable and n != funke and (n as Interactable).prompt_text != "":
+			(n as Interactable).enabled = false
+		elif n is Node3D and not (n is Interactable):
+			for c in n.get_children():
+				if c is Interactable and (c as Interactable).prompt_text != "":
+					(c as Interactable).enabled = false
+	_marker = Label3D.new()
+	_marker.text = "!"
+	_marker.pixel_size = 0.02
+	_marker.font_size = 80
+	_marker.modulate = UiTheme.C_YELLOW
+	_marker.outline_modulate = UiTheme.C_DARK_RED
+	_marker.outline_size = 14
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_marker.no_depth_test = true
+	_marker.position = Vector3(0, 2.25, 0)
+	funke.add_child(_marker)
+
+
+func _unlock_all() -> void:
+	if _marker:
+		_marker.queue_free()
+		_marker = null
+	for n in get_children():
+		if n is Interactable:
+			(n as Interactable).enabled = true
+		elif n is Node3D:
+			for c in n.get_children():
+				if c is Interactable:
+					(c as Interactable).enabled = true
+
+
 func _dbg_cam(from: Vector3, to: Vector3) -> void:
 	var cam := Camera3D.new()
 	cam.fov = 85.0
@@ -241,14 +283,33 @@ func _say(who: String, lines: Array, blip: String = "dialog_blip") -> void:
 
 
 func _talk_funke(_p: Node) -> void:
+	if not Game.intro_done:
+		_say("Frau Funke", ["Hallo und willkommen bei der BrandNeu Versand GmbH! Ich bin Frau Funke, unsere Brandschutzbeauftragte.",
+			"Du bist neu im Team? Dann lernst du bei mir, wie man Brände verhindert, erkennt und richtig bekämpft.",
+			"Bevor wir loslegen: Wie heißt du eigentlich?"], "dialog_blip_high")
+		hud.dialog_finished.connect(_ask_name, CONNECT_ONE_SHOT)
+		return
 	var n := Game.stamp_count()
 	if n == 0:
-		_say("Frau Funke", ["Willkommen bei der BrandNeu Versand GmbH! Ich bin Frau Funke, unsere Brandschutzbeauftragte.",
-			"Du bist neu im Team, also lernst du bei mir, wie man Brände verhindert, erkennt und richtig bekämpft.",
-			"Hinter den Türen warten deine Missionen. Fehler sind hier erlaubt. Ich erkläre dir danach immer, warum.",
-			"Am Computer in der Ecke findest du dein FireOS: Missionen, Brandschutz-Pass und die Brandschutzordnung. Schau dort mal rein!"], "dialog_blip_high")
+		_say("Frau Funke", ["%s, schau dir die Missionen hinter den Türen an der Nordwand an. Am Computer in der Ecke findest du außerdem FireOS." % Game.player_name], "dialog_blip_high")
+	elif n < 5:
+		_say("Frau Funke", ["Du hast schon %d von 5 Stempeln im Brandschutz-Pass, %s. Weiter so!" % [n, Game.player_name]], "dialog_blip_high")
 	else:
-		_say("Frau Funke", ["Du hast schon %d von 5 Stempeln im Brandschutz-Pass. Weiter so!" % n], "dialog_blip_high")
+		_say("Frau Funke", ["Alle fünf Stempel! Ich bin stolz auf dich, %s. Du bist jetzt offiziell Brandschutzprofi." % Game.player_name], "dialog_blip_high")
+
+
+func _ask_name() -> void:
+	player.set_controls(false)
+	hud.name_entered.connect(func(nm: String) -> void:
+		Game.player_name = nm
+		Game.intro_done = true
+		Game.save_game()
+		_unlock_all()
+		_say("Frau Funke", ["%s, ein schöner Name! Ich trage ihn gleich in deinen Brandschutz-Pass ein." % nm,
+			"Hinter den fünf Türen an der Nordwand warten deine Missionen. Fehler sind hier erlaubt, ich erkläre dir danach immer, warum.",
+			"Am Computer in der Ecke findest du FireOS mit Missionen, Pass und Brandschutzordnung. Und Löschi hilft dir auch gern weiter.",
+			"Dann mal los, %s!" % nm], "dialog_blip_high"), CONNECT_ONE_SHOT)
+	hud.ask_name(Game.player_name if Game.player_name != "Azubi" else "")
 
 
 func _talk_loeschi(_p: Node) -> void:
@@ -258,7 +319,7 @@ func _talk_loeschi(_p: Node) -> void:
 		"Fettbrände niemals mit Wasser löschen! Deckel drauf oder Löschdecke benutzen.",
 		"Fluchtwege sind heilig. Hier darf nie etwas im Weg stehen.",
 	]
-	_say("Löschi", ["Hallo, ich bin Löschi!", tips[randi() % tips.size()]], "dialog_blip_low")
+	_say("Löschi", ["Hallo %s, ich bin Löschi!" % Game.player_name, tips[randi() % tips.size()]], "dialog_blip_low")
 
 
 func _table_dialog(_p: Node) -> void:
