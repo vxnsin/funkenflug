@@ -23,6 +23,11 @@ var _in_os := false
 var _seat_cam: Camera3D
 var _exit_busy := false
 var _marker: Label3D
+var _lights_on := true
+var _fan_on := true
+var _sitting := false
+var _lamps: Array[OmniLight3D] = []
+var _env: Environment
 
 
 func _ready() -> void:
@@ -31,6 +36,7 @@ func _ready() -> void:
 	_build_furniture()
 	_build_people()
 	_spawn_player()
+	_add_interactions()
 	Sfx.play_music("theme_lobby", 1.5)
 	var dbg := OS.get_environment("LNA_DEBUG")
 	if dbg != "":
@@ -53,6 +59,10 @@ func _ready() -> void:
 			"d3": _dbg_cam(Vector3(-4.5, 1.2, 4.0), Vector3(-7.0, 0.9, 4.0))
 			"d4": _dbg_cam(Vector3(-1.0, 1.7, 3.5), Vector3(-1.7, 1.4, 6.0))
 			"lo": _dbg_cam(Vector3(0.62, 1.35, -2.2), Vector3(0.62, 1.2, -3.3))
+			"w1": player.position = Vector3(-0.25, 0.05, 2.0); player.look_at_point(Vector3(-0.25, 1.2, -4.0))
+			"w2": player.position = Vector3(-0.25, 0.05, -1.0); player.look_at_point(Vector3(-0.25, 1.2, -4.0))
+			"sit": _sit_on_sofa()
+			"dark": _toggle_lights()
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -126,6 +136,7 @@ func _build_shell() -> void:
 		for z in [-3.0, 3.0]:
 			prop("moebel_deckenlampe", Vector3(x, HEIGHT - 0.05, z), S, false)
 			var l := omni(Vector3(x, 2.7, z), 0.95, 8.0)
+			_lamps.append(l)
 			if i == 3:
 				flicker_light = l
 			i += 1
@@ -279,6 +290,135 @@ func _unlock_all() -> void:
 					(c as Interactable).enabled = true
 
 
+# ---------------------------------------------------------------- Mehr zum Anfassen
+func _squash(n: Node3D, amount: float = 0.12) -> void:
+	var base := n.scale
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector3(base.x * (1.0 + amount), base.y * (1.0 - amount), base.z * (1.0 + amount)), 0.08)
+	tw.tween_property(n, "scale", base, 0.25)
+
+
+func _add_interactions() -> void:
+	for n in models_named("moebel_kaffeemaschine"):
+		make_interactive(n, "Kaffee kochen", func(_p: Node) -> void:
+			_squash(n)
+			Sfx.play("pickup")
+			Sfx.play("interact", 0.7)
+			hud.toast("Ein frischer Kaffee für %s! Kaffeemaschinen nach Feierabend immer ausschalten." % Game.player_name, 4.0))
+	for n in models_named("moebel_wasserspender"):
+		make_interactive(n, "Wasser trinken", func(_p: Node) -> void:
+			_squash(n, 0.05)
+			Sfx.play("spray", 1.6, -10.0)
+			hud.toast("Glug glug. Wasser löscht übrigens nur Brandklasse A, bei Fett oder Strom nie!", 4.5))
+	for n in models_named("moebel_ventilator_stand"):
+		make_interactive(n, "Ventilator an/aus", func(_p: Node) -> void:
+			_fan_on = not _fan_on
+			Sfx.play("interact", 1.0 if _fan_on else 0.7)
+			hud.toast("Ventilator %s." % ("an" if _fan_on else "aus"), 2.0))
+	for n in models_named("moebel_pflanze"):
+		make_interactive(n, "Pflanze gießen", func(_p: Node) -> void:
+			Sfx.play("spray", 1.8, -12.0)
+			var tw := create_tween()
+			for a in [0.12, -0.1, 0.07, -0.04, 0.0]:
+				tw.tween_property(n, "rotation:z", a, 0.09)
+			hud.toast("Die Pflanze freut sich. Pflanzen und Töpfe gehören nie in den Fluchtweg.", 4.0))
+	for n in models_named("moebel_papierkorb"):
+		make_interactive(n, "Papierkorb ansehen", func(_p: Node) -> void:
+			_squash(n, 0.08)
+			Sfx.play("interact", 0.8)
+			_say("Papierkorb", ["Papier brennt gut, deshalb gehören nie heiße Asche, Zigarettenreste oder Batterien in den Papierkorb."]))
+	for n in models_named("deko_wanduhr"):
+		make_interactive(n, "Uhr ansehen", func(_p: Node) -> void:
+			var t := Time.get_time_dict_from_system()
+			_say("Wanduhr", ["Es ist %02d:%02d Uhr." % [t["hour"], t["minute"]],
+				"Im Brandfall zählt jede Minute: Die Feuerwehr braucht im Schnitt acht bis zehn Minuten. Deshalb gilt: sofort melden!"]))
+	for n in models_named("moebel_regal"):
+		make_interactive(n, "Regal ansehen", func(_p: Node) -> void:
+			Sfx.play("interact", 0.9)
+			_say("Regal", ["Lagere nichts direkt unter Sprinklern oder Rauchmeldern. Dazwischen müssen mindestens 50 Zentimeter Platz bleiben."]))
+	for n in models_named("moebel_aktenschrank"):
+		make_interactive(n, "Aktenschrank öffnen", func(_p: Node) -> void:
+			Sfx.play("door_open", 1.4, -8.0)
+			_squash(n, 0.04)
+			_say("Aktenschrank", ["Viel Papier ist viel Brandlast. Deshalb heben wir nur auf, was wir wirklich brauchen, und der Gang davor bleibt frei."]))
+	for n in models_named("deko_schulbank"):
+		make_interactive(n, "Schulbank ansehen", func(_p: Node) -> void:
+			Sfx.play("interact", 1.2)
+			hud.toast("Hier finden später die Unterweisungen statt. Einmal im Jahr ist Pflicht!", 4.0))
+	for n in models_named("moebel_whiteboard"):
+		make_interactive(n, "Whiteboard lesen", func(_p: Node) -> void:
+			var tips := ["Tipp des Tages: Fluchtwege und Notausgänge immer frei halten.", "Tipp des Tages: Brandschutztüren nie mit einem Keil offen halten.",
+				"Tipp des Tages: Kennst du den Standort deines nächsten Feuerlöschers?", "Tipp des Tages: Brand melden, in Sicherheit bringen, dann erst löschen."]
+			Sfx.play("interact", 1.1)
+			_say("Whiteboard", [tips[randi() % tips.size()]]))
+	for n in models_named("item_feuerloescher_abc"):
+		n.interacted.disconnect(n.interacted.get_connections()[0]["callable"])
+		n.prompt_text = "Feuerlöscher abnehmen"
+		n.interacted.connect(func(_p: Node) -> void:
+			Sfx.play("pickup")
+			_squash(n, 0.1)
+			_say("Feuerlöscher (ABC)", ["So löschst du richtig: 1. Sicherungsstift ziehen. 2. Düse auf den Brandherd richten. 3. Hebel drücken. 4. Flammen von vorn nach hinten ablöschen.",
+				"Und: Immer mit dem Rücken zum Fluchtweg, und nur löschen, wenn du dich nicht gefährdest. Ich hänge ihn wieder auf."]))
+	# Löschi: hüpft vor Freude
+	loeschi.interacted.connect(func(_p: Node) -> void:
+		var tw := create_tween()
+		tw.tween_property(loeschi, "position:y", 0.93 + 0.35, 0.18).set_ease(Tween.EASE_OUT)
+		tw.tween_property(loeschi, "position:y", 0.93, 0.18).set_ease(Tween.EASE_IN)
+		Sfx.play("pickup", 1.4))
+	# Lichtschalter neben dem Ausgang
+	var sw_mat := StandardMaterial3D.new()
+	sw_mat.albedo_color = Color("f1f1ec")
+	var plate := solid_box(Vector3(0.03, 0.12, 0.08), Vector3(HALF_X - 0.02, 1.2, -1.2), sw_mat, true) as Interactable
+	make_interactive(plate, "Licht an/aus", func(_p: Node) -> void: _toggle_lights())
+	# Sofa: hinsetzen
+	for n in models_named("deko_sofa"):
+		make_interactive(n, "Hinsetzen", func(_p: Node) -> void: _sit_on_sofa())
+
+
+func _toggle_lights() -> void:
+	_lights_on = not _lights_on
+	Sfx.play("interact", 1.3 if _lights_on else 0.6)
+	for l in _lamps:
+		l.light_energy = 0.95 if _lights_on else 0.0
+	var we: WorldEnvironment = null
+	for c in get_children():
+		if c is WorldEnvironment:
+			we = c
+	if we:
+		we.environment.ambient_light_energy = 0.7 if _lights_on else 0.12
+	hud.toast("Licht %s." % ("an" if _lights_on else "aus"), 1.5)
+
+
+func _sit_on_sofa() -> void:
+	if _sitting:
+		return
+	_sitting = true
+	player.set_controls(false)
+	hud.set_prompt("")
+	var start := player.position
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "position", Vector3(-4.2, 0.05, 4.85), 0.6)
+	tw.parallel().tween_property(player, "rotation:y", yaw_for(N), 0.6)
+	tw.parallel().tween_property(player.head, "position:y", player.head.position.y - 0.55, 0.6)
+	tw.tween_callback(func() -> void:
+		hud.toast("Du sitzt auf dem Sofa. E drücken zum Aufstehen.", 4.0)
+		set_meta("sofa_start", start))
+
+
+func _stand_up_sofa() -> void:
+	_sitting = false
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "position", Vector3(-4.2, 0.05, 3.6), 0.5)
+	tw.parallel().tween_property(player.head, "position:y", player.head.position.y + 0.55, 0.5)
+	tw.tween_callback(func() -> void: player.set_controls(true))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _sitting and event.is_action_pressed("interact"):
+		_stand_up_sofa()
+		get_viewport().set_input_as_handled()
+
+
 func _dbg_cam(from: Vector3, to: Vector3) -> void:
 	var cam := Camera3D.new()
 	cam.fov = 85.0
@@ -420,13 +560,45 @@ func _process(delta: float) -> void:
 		_marker.scale = Vector3.ONE * k
 		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
 	if fan_blade:
-		fan_blade.rotation.z += delta * 14.0
+		if _fan_on:
+			fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():
 		plants[i].rotation.z = sin(_t * 1.3 + i * 1.7) * 0.022
 	if flicker_light:
-		flicker_light.light_energy = 0.95 - (0.45 if sin(_t * 31.0) * sin(_t * 7.3) > 0.82 else 0.0)
-	_animate_npc(funke, delta, 0.0)
+		if _lights_on:
+			flicker_light.light_energy = 0.95 - (0.45 if sin(_t * 31.0) * sin(_t * 7.3) > 0.82 else 0.0)
+	_animate_funke(delta)
 	_animate_npc(loeschi, delta, 1.3)
+
+
+var _funke_look := 0.0     # 0 = arbeitet am PC, 1 = schaut den Spieler an
+var _key_timer := 0.0
+
+
+func _animate_funke(delta: float) -> void:
+	## Frau Funke tippt am Computer. Kommt der Spieler näher, dreht sie sich um und schaut ihn an;
+	## geht er weg, wendet sie sich wieder dem Bildschirm zu.
+	if funke == null or player == null:
+		return
+	var d := player.global_position - funke.global_position
+	var near := d.length() < 3.4 or hud.is_dialog_open()
+	_funke_look = move_toward(_funke_look, 1.0 if near else 0.0, delta * (2.5 if near else 1.4))
+	var k := smoothstep(0.0, 1.0, _funke_look)
+	var work_yaw := yaw_for(S)
+	var look_yaw := atan2(-d.x, -d.z)
+	funke.rotation.y = lerp_angle(work_yaw, look_yaw, k)
+	# Beim Arbeiten nach vorn zum Bildschirm gebeugt, mit leichtem Tipp-Wackeln und kurzen Pausen
+	var typing := 1.0 - k
+	var burst := 0.5 + 0.5 * sin(_t * 1.7)
+	var tap := sin(_t * 17.0) * 0.012 * burst * typing
+	funke.rotation.x = 0.13 * typing + tap + sin(_t * 2.2) * 0.006
+	funke.position.y = absf(sin(_t * 17.0)) * 0.006 * burst * typing
+	if typing > 0.9 and d.length() < 9.0:
+		_key_timer -= delta
+		if _key_timer <= 0.0:
+			_key_timer = randf_range(0.07, 0.22) if burst > 0.35 else randf_range(0.5, 1.2)
+			if burst > 0.35:
+				Sfx.play("key_tick", randf_range(0.9, 1.3), -22.0 - clampf(d.length() * 1.2, 0.0, 12.0))
 
 
 func _animate_npc(n: Node3D, delta: float, phase: float) -> void:

@@ -127,6 +127,7 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 	body.position = pos
 	body.rotation.y = yaw_for(facing)
 	body.prompt_text = prompt
+	body.set_meta("model", name)
 	(parent if parent else self).add_child(body)
 	var inst := load_model(name)
 	if scale_f != 1.0:
@@ -150,6 +151,33 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 		var wa := combined_aabb(inst, self)
 		print("AUDIT %s pos=%s ymin=%.2f ymax=%.2f x=[%.2f,%.2f] z=[%.2f,%.2f]" % [name, pos, wa.position.y, wa.end.y, wa.position.x, wa.end.x, wa.position.z, wa.end.z])
 	return body
+
+
+func make_interactive(body: Interactable, prompt: String, cb: Callable) -> void:
+	## Macht ein Modell benutzbar: Hinweistext, Kollisionsform (falls noch keine da ist) und Aktion.
+	body.prompt_text = prompt
+	var has_shape := false
+	for c in body.get_children():
+		if c is CollisionShape3D:
+			has_shape = true
+	if not has_shape:
+		var a := combined_aabb(body, body)
+		if a.size.length() > 0.01:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = a.size.max(Vector3(0.12, 0.12, 0.12))
+			cs.shape = bs
+			cs.position = a.get_center()
+			body.add_child(cs)
+	body.interacted.connect(func(p: Node) -> void: cb.call(p))
+
+
+func models_named(model: String) -> Array[Interactable]:
+	var out: Array[Interactable] = []
+	for n in get_children():
+		if n is Interactable and n.has_meta("model") and n.get_meta("model") == model:
+			out.append(n)
+	return out
 
 
 func solid_box(size: Vector3, pos: Vector3, material: Material, collide: bool = true) -> StaticBody3D:
