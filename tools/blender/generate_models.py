@@ -1,125 +1,17 @@
-"""Erzeugt alle Low-Poly-Pixel-Modelle für "Lass nichts anbrennen".
+"""Erzeugt alle Innenraum-Modelle für "Lass nichts anbrennen" (Pixel-Look, 32 px/m).
 
 Aufruf (aus dem Repo-Wurzelordner):
-    Blender -b -P tools/blender/generate_models.py
+    Blender -b -P tools/blender/generate_models.py [-- name1 name2 ...]
 
-Schreibt:
-    assets/models/<kategorie>_<name>.glb   eines pro Modell (Ursprung = Mitte am Boden, 1 Einheit = 1 m)
-    assets/blender/props.blend             alle Modelle im Raster zum Ansehen
-    assets/blender/preview.png             Übersichtsbild
-
-Alle Modelle sind aus einfachen Quadern/Zylindern mit glatten Palettenfarben gebaut, damit sie zum
-Pixel-Look passen. Jedes Modell hat genau ein Mesh mit mehreren Materialien.
+Schreibt assets/models/<kategorie>_<name>.glb und assets/blender/props.blend.
+Ursprung = Mitte am Boden, 1 Einheit = 1 m, Blickrichtung/Vorderseite = +Y (wird in Godot zu -Z).
 """
 import math
 import os
 import sys
 
-import bmesh
-import bpy
-from mathutils import Matrix, Vector
-
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT = os.path.join(ROOT, "assets", "models")
-BLEND = os.path.join(ROOT, "assets", "blender")
-os.makedirs(OUT, exist_ok=True)
-os.makedirs(BLEND, exist_ok=True)
-
-# ---------------------------------------------------------------- Palette
-PAL = {
-    "rot": "d62828", "dunkelrot": "8c1c1c", "orange": "f77f00", "gelb": "fcbf49", "gruen": "2a9d4f",
-    "dunkelgruen": "1d6b35", "blau": "2b6cb0", "hellblau": "8ecae6", "weiss": "f1f1ec", "hellgrau": "c4c7cc",
-    "grau": "8d9199", "dunkelgrau": "4a4f57", "schwarz": "1d1f23", "holz": "b07a45", "dunkelholz": "7a4f2a",
-    "hellholz": "d9a86a", "karton": "c49a5b", "creme": "f2e3b8", "haut": "e8b890", "metall": "aeb4bb",
-    "silber": "d5d9de", "glas": "9fd3e6", "blatt": "3f9b4a", "erde": "6b4a2f", "wand": "ebe4d2",
-    "pink": "e07aa0", "lila": "7b5ea7", "chrom": "e4e8ec",
-}
-_mats = {}
-
-
-def mat(name):
-    if name in _mats:
-        return _mats[name]
-    h = PAL[name]
-    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    c = [(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c]
-    m = bpy.data.materials.new("pal_" + name)
-    m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (c[0], c[1], c[2], 1)
-    b.inputs["Roughness"].default_value = 1.0
-    m.diffuse_color = (c[0], c[1], c[2], 1)
-    _mats[name] = m
-    return m
-
-
-# ---------------------------------------------------------------- Bausteine
-class Model:
-    """Sammelt Teile und fügt sie am Ende zu einem Mesh zusammen."""
-
-    def __init__(self, name):
-        self.name = name
-        self.parts = []
-
-    def _add(self, bm, m, loc, rot):
-        mesh = bpy.data.meshes.new(self.name)
-        rx, ry, rz = rot
-        mtx = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rx, 4, "X")
-        bmesh.ops.transform(bm, matrix=mtx, verts=bm.verts)
-        bm.to_mesh(mesh)
-        bm.free()
-        obj = bpy.data.objects.new(self.name, mesh)
-        mesh.materials.append(mat(m))
-        bpy.context.scene.collection.objects.link(obj)
-        self.parts.append(obj)
-
-    def box(self, w, d, h, x, y, z, m, rot=(0, 0, 0)):
-        """Quader, (x,y) = Mitte, z = Unterkante."""
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
-        bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
-        self._add(bm, m, (x, y, z), rot)
-
-    def cyl(self, r, h, x, y, z, m, seg=8, r2=None, rot=(0, 0, 0)):
-        """Zylinder/Kegelstumpf, z = Unterkante."""
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg,
-                              radius1=r, radius2=r if r2 is None else r2, depth=h)
-        bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
-        self._add(bm, m, (x, y, z), rot)
-
-    def hcyl(self, r, length, x, y, z, m, seg=8, axis="x"):
-        """Liegender Zylinder, (x,y,z) = Mitte."""
-        rot = (0, math.pi / 2, 0) if axis == "x" else (math.pi / 2, 0, 0)
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r, depth=length)
-        self._add(bm, m, (x, y, z), rot)
-
-    def finish(self):
-        for o in bpy.context.view_layer.objects:
-            o.select_set(False)
-        for o in self.parts:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = self.parts[0]
-        bpy.ops.object.join()
-        obj = bpy.context.view_layer.objects.active
-        obj.name = self.name
-        obj.data.name = self.name
-        # saubere Kanten wie bei Pixel-Modellen
-        for p in obj.data.polygons:
-            p.use_smooth = False
-        return obj
-
-
-MODELS = {}
-
-
-def model(name):
-    def deco(fn):
-        MODELS[name] = fn
-        return fn
-    return deco
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixlib import MODELS, model, run  # noqa: E402
 
 
 # ---------------------------------------------------------------- Feuerlöscher
@@ -185,52 +77,71 @@ def _(m):
     m.box(0.05, 0.03, 0.30, 0.3, 0.13, 0.78, "chrom")
 
 
-# ---------------------------------------------------------------- Türen
-def door_frame(m, w, h, frame="dunkelgrau", depth=0.14):
+# ---------------------------------------------------------------- Türen (Rahmen und Blatt getrennt, Blatt dreht sich um die Angel)
+# Rahmen: Ursprung Mitte am Boden. Blatt: Ursprung an der Angel (x=0), Blatt reicht nach +x.
+DOORS = {
+    # name: (Breite, Höhe, Rahmenmaterial)
+    "buero": (0.9, 2.05, "hellholz"),
+    "brandschutz": (0.95, 2.05, "dunkelgrau"),
+    "flucht": (1.0, 2.05, "dunkelgruen"),
+    "glas": (0.9, 2.1, "dunkelgrau"),
+}
+
+
+def _frame(m, w, h, mt, depth=0.14):
     t = 0.07
-    m.box(t, depth, h, -w / 2 - t / 2, 0, 0, frame)
-    m.box(t, depth, h, w / 2 + t / 2, 0, 0, frame)
-    m.box(w + 2 * t, depth, t, 0, 0, h, frame)
+    m.box(t, depth, h, -w / 2 - t / 2, 0, 0, mt)
+    m.box(t, depth, h, w / 2 + t / 2, 0, 0, mt)
+    m.box(w + 2 * t, depth, t, 0, 0, h, mt)
+    m.box(w + 0.02, depth * 0.9, 0.02, 0, 0, 0.0, "dunkelgrau")  # Schwelle
 
 
-@model("tuer_buero")
+for _n, (_w, _h, _f) in DOORS.items():
+    MODELS["tuer_rahmen_" + _n] = (lambda w, h, f: (lambda m: _frame(m, w, h, f)))(_w, _h, _f)
+
+
+@model("tuer_blatt_buero")
 def _(m):
-    door_frame(m, 0.9, 2.05, "hellholz")
-    m.box(0.9, 0.05, 2.05, 0, 0, 0, "holz")
-    m.box(0.30, 0.056, 0.60, 0, 0, 1.1, "dunkelholz")
-    m.box(0.02, 0.08, 0.02, 0.37, 0, 1.0, "chrom")
-    m.box(0.12, 0.02, 0.02, 0.32, 0.045, 1.0, "chrom")
+    w, h = DOORS["buero"][:2]
+    m.box(w, 0.05, h, w / 2, 0, 0, "holz")
+    m.box(0.30, 0.056, 0.60, w / 2, 0, 1.1, "dunkelholz")
+    m.box(0.30, 0.056, 0.60, w / 2, 0, 0.25, "dunkelholz")
+    m.box(0.02, 0.08, 0.02, w - 0.08, 0, 1.0, "chrom")
+    m.box(0.12, 0.02, 0.02, w - 0.13, 0.045, 1.0, "chrom")
+    m.box(0.03, 0.06, 0.12, 0.0, 0, 0.3, "chrom")
+    m.box(0.03, 0.06, 0.12, 0.0, 0, 1.6, "chrom")
 
 
-@model("tuer_brandschutz")
+@model("tuer_blatt_brandschutz")
 def _(m):
-    door_frame(m, 0.95, 2.05, "dunkelgrau")
-    m.box(0.95, 0.07, 2.05, 0, 0, 0, "hellgrau")
-    m.box(0.30, 0.075, 0.14, 0.0, 0, 1.55, "rot")
-    m.box(0.24, 0.078, 0.02, 0.0, 0, 1.60, "weiss")
-    m.box(0.12, 0.02, 0.02, 0.37, 0.05, 1.0, "schwarz")
-    m.box(0.02, 0.1, 0.02, 0.37, 0.02, 1.0, "schwarz")
-    # Türschließer
-    m.box(0.30, 0.04, 0.06, 0.15, -0.06, 2.0, "dunkelgrau")
-    m.box(0.20, 0.02, 0.02, 0.28, -0.07, 2.03, "silber")
+    w, h = DOORS["brandschutz"][:2]
+    m.box(w, 0.07, h, w / 2, 0, 0, "hellgrau")
+    m.box(0.30, 0.075, 0.14, w / 2, 0, 1.55, "rot")
+    m.box(0.24, 0.078, 0.02, w / 2, 0, 1.60, "weiss")
+    m.box(0.12, 0.02, 0.02, w - 0.13, 0.05, 1.0, "schwarz")
+    m.box(0.02, 0.1, 0.02, w - 0.08, 0.02, 1.0, "schwarz")
+    m.box(0.30, 0.04, 0.06, w * 0.6, -0.06, 2.0, "dunkelgrau")  # Türschließer
+    m.box(0.20, 0.02, 0.02, w * 0.6 + 0.12, -0.07, 2.03, "silber")
+    m.box(0.04, 0.08, 0.10, 0.0, 0, 0.3, "dunkelgrau")
+    m.box(0.04, 0.08, 0.10, 0.0, 0, 1.7, "dunkelgrau")
 
 
-@model("tuer_flucht")
+@model("tuer_blatt_flucht")
 def _(m):
-    door_frame(m, 1.0, 2.05, "dunkelgruen")
-    m.box(1.0, 0.07, 2.05, 0, 0, 0, "gruen")
-    m.box(0.78, 0.02, 0.05, 0, 0.045, 1.0, "chrom")  # Panikstange
-    m.box(0.30, 0.075, 0.30, 0, 0, 1.6, "gruen")
-    m.box(0.22, 0.078, 0.22, 0, 0, 1.64, "weiss")
+    w, h = DOORS["flucht"][:2]
+    m.box(w, 0.07, h, w / 2, 0, 0, "gruen")
+    m.box(w - 0.22, 0.02, 0.05, w / 2, 0.045, 1.0, "chrom")  # Panikstange
+    m.box(0.30, 0.075, 0.30, w / 2, 0, 1.6, "dunkelgruen")
+    m.box(0.22, 0.078, 0.22, w / 2, 0, 1.64, "weiss")
+    m.box(0.04, 0.08, 0.10, 0.0, 0, 0.3, "dunkelgruen")
 
 
-@model("tuer_doppel_glas")
+@model("tuer_blatt_glas")
 def _(m):
-    door_frame(m, 1.8, 2.1, "dunkelgrau")
-    for s in (-1, 1):
-        m.box(0.88, 0.05, 2.1, s * 0.45, 0, 0, "grau")
-        m.box(0.70, 0.052, 1.40, s * 0.45, 0, 0.45, "glas")
-        m.box(0.02, 0.08, 0.40, s * 0.05, 0, 0.9, "chrom")
+    w, h = DOORS["glas"][:2]
+    m.box(w, 0.05, h, w / 2, 0, 0, "grau")
+    m.box(w - 0.18, 0.052, 1.40, w / 2, 0, 0.45, "glas")
+    m.box(0.02, 0.08, 0.40, w - 0.08, 0, 0.9, "chrom")
 
 
 @model("tuer_keil")
@@ -247,6 +158,24 @@ def _(m):
     m.box(0.06, 0.10, 1.16, 0.57, 0, 0.9, "weiss")
     m.box(0.04, 0.08, 1.1, 0, 0, 0.93, "weiss")
     m.box(1.1, 0.02, 1.1, 0, 0, 0.93, "glas")
+    m.box(1.3, 0.14, 0.04, 0, 0.03, 0.86, "weiss")   # Fensterbank
+
+
+@model("moebel_ventilator_stand")
+def _(m):
+    m.cyl(0.14, 0.03, 0, 0, 0, "dunkelgrau", seg=10)
+    m.cyl(0.02, 0.85, 0, 0, 0.03, "metall", seg=6)
+    m.box(0.12, 0.14, 0.14, 0, 0, 0.88, "dunkelgrau")
+    m.hcyl(0.15, 0.015, 0, 0.09, 0.95, "metall", seg=12, axis="y")
+
+
+@model("moebel_ventilator_blatt")
+def _(m):
+    # Rotor mit Ursprung in der Mitte, dreht sich um die Y-Achse (Blender) = Blickrichtung
+    for i in range(4):
+        a = i * math.pi / 2
+        m.box(0.12, 0.012, 0.13, math.cos(a) * 0.075, 0, math.sin(a) * 0.075 - 0.0, "hellblau", rot=(0, a + 0.4, 0))
+    m.hcyl(0.025, 0.04, 0, 0, 0.0, "schwarz", seg=8, axis="y")
 
 
 # ---------------------------------------------------------------- Büro
@@ -1002,46 +931,5 @@ def _(m):
     m.cyl(0.05, 0.2, 0.0, 0, 0.0, "weiss", seg=6, r2=0.0)
 
 
-# ---------------------------------------------------------------- Lauf
-def clear_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete()
-    for blk in (bpy.data.meshes, bpy.data.materials):
-        for b in list(blk):
-            blk.remove(b)
-    _mats.clear()
 
-
-def export(obj, name):
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    loc = obj.location.copy()
-    obj.location = (0, 0, 0)
-    bpy.ops.export_scene.gltf(
-        filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True,
-        export_apply=True, export_yup=True, export_materials="EXPORT", export_cameras=False, export_lights=False,
-    )
-    obj.location = loc
-
-
-def main():
-    only = [a for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else []
-    clear_scene()
-    names = [n for n in MODELS if not only or n in only]
-    built = []
-    for n in names:
-        m = Model(n)
-        MODELS[n](m)
-        built.append((n, m.finish()))
-    # Raster fürs Ansehen
-    cols = 10
-    for i, (n, obj) in enumerate(built):
-        export(obj, n)
-        obj.location = ((i % cols) * 3.2, -(i // cols) * 3.2, 0)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND, "props.blend"))
-    print("FERTIG:", len(built), "Modelle")
-
-
-main()
+run("props.blend")

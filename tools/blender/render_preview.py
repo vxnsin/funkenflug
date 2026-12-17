@@ -19,7 +19,7 @@ cam.data.ortho_scale = max(w, h / math.sin(tilt)) * 1.02
 cam.data.clip_end = 500
 sc.camera = cam
 sc.render.engine = "BLENDER_WORKBENCH"
-sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "MATERIAL"
+sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "TEXTURE"
 sc.display.shading.show_shadows = True
 sc.render.resolution_x = 3200; sc.render.resolution_y = int(3200 * (h / math.sin(tilt)) / w) if w else 2000
 sc.render.resolution_y = min(sc.render.resolution_y, 3200)
