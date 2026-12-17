@@ -45,6 +45,8 @@ func _ready() -> void:
 			"v4": _dbg_cam(Vector3(-6.5, 2.9, 5.5), Vector3(3, 1.0, -3))
 			"v5": _dbg_cam(Vector3(0, 1.6, 0.5), Vector3(-2, 1.4, 6))
 			"name": _talk_funke(null); await get_tree().create_timer(0.3).timeout; hud.dialog_finished.emit()
+			"m1": player.position = Vector3(-1.4, 0.05, -2.4)
+			"m2": player.position = Vector3(0.0, 0.05, 5.0); player.look_at_point(Vector3(-1.4, 1.5, -4.3))
 			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
 	Game.spawn_tag = ""
@@ -242,7 +244,7 @@ func _lock_until_intro() -> void:
 					(c as Interactable).enabled = false
 	_marker = Label3D.new()
 	_marker.text = "!"
-	_marker.pixel_size = 0.02
+	_marker.pixel_size = 0.004
 	_marker.font_size = 80
 	_marker.modulate = UiTheme.C_YELLOW
 	_marker.outline_modulate = UiTheme.C_DARK_RED
@@ -250,7 +252,7 @@ func _lock_until_intro() -> void:
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_marker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_marker.no_depth_test = true
-	_marker.position = Vector3(0, 2.25, 0)
+	_marker.position = Vector3(0, 2.3, 0)
 	funke.add_child(_marker)
 
 
@@ -401,6 +403,12 @@ func _stand_up() -> void:
 # ---------------------------------------------------------------- Animationen
 func _process(delta: float) -> void:
 	_t += delta
+	if _marker and player and funke:
+		# Je weiter weg der Spieler ist, desto größer das Zeichen; nah dran wird es klein. Immer über dem Kopf.
+		var dist := player.global_position.distance_to(funke.global_position)
+		var k := clampf(dist / 5.0, 0.5, 3.0)
+		_marker.scale = Vector3.ONE * k
+		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
 	if fan_blade:
 		fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():
