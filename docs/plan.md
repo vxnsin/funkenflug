@@ -4,7 +4,7 @@
 
 | Thema | Vorschlag | Warum |
 |---|---|---|
-| Engine | Godot 4.x (aktuelle stabile Version) | Frei, klein, exportiert für Windows/Mac/Linux und Web |
+| Engine | Godot 4.x (aktuelle stabile Version) | Frei, klein, exportiert für Windows, Mac und Linux |
 | Sprache | GDScript | Schnell zu lernen, direkt im Editor |
 | Perspektive | 3D, Ego-Perspektive | Wie in der Minecraft-Version: Räume ablaufen, Dinge anschauen und anklicken |
 | Look | Low-Poly, flache Farben, wenige Texturen | Schnell in Blender zu bauen, läuft überall, sieht einheitlich aus |
@@ -12,7 +12,7 @@
 | Missionsdaten | YAML/JSON in `data/` | Texte, Quizfragen und Gefahren ändern ohne Code |
 | Singleplayer zuerst | Multiplayer-Finale später, falls Zeit | Das Finale hat bei Einzelspiel NPC-Rollen, das reicht für die Abgabe |
 
-Offen für dich: Soll es auch im Browser laufen (Godot Web-Export)? Das macht die Vorführung in der Klasse einfacher, weil niemand etwas installieren muss.
+Plattform: nur Desktop (Windows/Mac/Linux), kein Web-Export. Das gilt als entschieden.
 
 ## Meilensteine
 
@@ -24,7 +24,7 @@ Offen für dich: Soll es auch im Browser laufen (Godot Web-Export)? Das macht di
 6. **Blender-Kunst** – Möbel, Löscher, Schilder, Maps modellieren und ersetzen die Quader.
 7. **Missionen** – in der Reihenfolge M1 Branddreieck, M2 Gefahren-Detektiv, M4 Fettbrand und Löscher, M3 Akku-Alarm, M5 Finale.
 8. **Politur** – Sounds, Musik (nur eigene oder JWSL), Menü, Deutsch/Englisch, Faktencheck durch Lehrkraft.
-9. **Abgabe** – Export, Trailer ≤ 2 Minuten, Beitragsbeschreibung mit `CREDITS.md`. Einsendeschluss 28.02.2027.
+9. **Abgabe** – Desktop-Export, Trailer ≤ 2 Minuten, Beitragsbeschreibung mit `CREDITS.md`. Einsendeschluss 28.02.2027.
 
 Grobe Zeitleiste (heute ist der 17.12.2026): bis Mitte Januar Meilensteine 1–5, bis Mitte Februar 6–8, letzte Woche Abgabe.
 
