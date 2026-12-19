@@ -6,6 +6,11 @@ const LOADING_SCENE := "res://scenes/ui/loading.tscn"
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
 const OUTSIDE_SCENE := "res://scenes/world/outside.tscn"
+const MISSION_SCENES: Array = [
+	"res://scenes/missions/m1_branddreieck.tscn", "res://scenes/missions/m2_gefahrensuche.tscn",
+	"res://scenes/missions/m3_akku_alarm.tscn", "res://scenes/missions/m4_fettbrand.tscn",
+	"res://scenes/missions/m5_ernstfall.tscn",
+]
 
 var mouse_sensitivity: float = 0.0025
 var master_volume: float = 0.8

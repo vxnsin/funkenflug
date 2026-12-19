@@ -242,7 +242,11 @@ func _build_people() -> void:
 func _spawn_player() -> void:
 	player = Player.new()
 	add_child(player)
-	if Game.spawn_tag == "from_outside":
+	if Game.spawn_tag.begins_with("from_mission_"):
+		var mi := int(Game.spawn_tag.substr(13))
+		player.position = Vector3(-5.0 + mi * 2.5, 0.05, -HALF_Z + 1.6)
+		player.rotation.y = yaw_for(S)
+	elif Game.spawn_tag == "from_outside":
 		player.position = Vector3(HALF_X - 1.4, 0.05, 0.0)
 		player.rotation.y = yaw_for(W)
 	else:
@@ -514,10 +518,28 @@ func _table_dialog(_p: Node) -> void:
 
 
 func _mission_door(i: int, leaf: Interactable) -> void:
-	door_rattle(leaf)
 	var m: Dictionary = Game.MISSIONS[i]
-	_say("%s · %s" % [m["id"], m["titel"]], ["Ort: %s." % m["ort"], m["text"],
-		"Diese Mission ist noch in Arbeit und öffnet sich bald. Schau später wieder vorbei!"])
+	var scene_path: String = Game.MISSION_SCENES[i]
+	if not ResourceLoader.exists(scene_path):
+		door_rattle(leaf)
+		_say("%s · %s" % [m["id"], m["titel"]], ["Ort: %s." % m["ort"], m["text"], "Diese Mission ist noch in Arbeit."])
+		return
+	var done: bool = Game.stamps[i]
+	_say("%s · %s" % [m["id"], m["titel"]], ["Ort: %s." % m["ort"], m["text"], "Dein Stempel: %s." % ("schon im Pass" if done else "noch offen"), "Bereit, %s?" % Game.player_name],
+		"dialog_blip")
+	hud.dialog_finished.connect(func() -> void:
+		player.set_controls(false)
+		hud.choose_box("%s betreten?" % m["id"], ["Ja, los!", "Noch nicht"], func(a: int) -> void:
+			if a != 0:
+				player.set_controls(true)
+				return
+			_exit_busy = true
+			door_open(leaf, true)
+			var tw := create_tween()
+			tw.tween_interval(0.7)
+			tw.tween_callback(func() -> void:
+				Game.spawn_tag = "mission"
+				Game.goto_scene_with_loading(scene_path))), CONNECT_ONE_SHOT)
 
 
 func _go_outside() -> void:

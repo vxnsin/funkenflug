@@ -155,6 +155,36 @@ func ask_name(default_name: String = "") -> void:
 	Sfx.play("window_open")
 
 
+func choose_box(heading: String, options: Array, cb: Callable) -> void:
+	## Kleines Auswahlfenster (Antwortknöpfe), cb bekommt die Nummer der Antwort.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.08, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 16))
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(340, 0)
+	p.add_child(v)
+	v.add_child(UiTheme.label(heading, 22, UiTheme.C_YELLOW))
+	for i in options.size():
+		var b := UiTheme.button(str(options[i]), Vector2(0, 38))
+		b.pressed.connect(func() -> void:
+			layer.queue_free()
+			cb.call(i))
+		v.add_child(b)
+	Sfx.play("window_open")
+
+
 func is_dialog_open() -> bool:
 	return _active
 

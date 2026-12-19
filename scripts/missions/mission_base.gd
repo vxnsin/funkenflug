@@ -1,0 +1,689 @@
+class_name MissionBase
+extends WorldBuilder
+## Gemeinsame Grundlage aller Missionen: Raum, Spieler, Kopfzeile mit Aufgaben und Zeit, Dialoge,
+## Auswahlfenster, Quiz, Feuer mit Löschregeln, Ergebnis mit Stempel.
+
+const N := Vector3(0, 0, -1)
+const S := Vector3(0, 0, 1)
+const W := Vector3(-1, 0, 0)
+const E := Vector3(1, 0, 0)
+
+const HELD_NAMES := {
+	"wasser": "Wasserlöscher", "schaum": "Schaumlöscher", "co2": "CO2-Löscher", "abc": "ABC-Pulverlöscher",
+	"fett": "Fettbrandlöscher", "decke": "Löschdecke", "deckel": "Metalldeckel", "eimer": "Eimer Wasser",
+}
+const HELD_MODELS := {
+	"wasser": "item_feuerloescher_wasser", "schaum": "item_feuerloescher_schaum", "co2": "item_feuerloescher_co2",
+	"abc": "item_feuerloescher_abc", "fett": "item_feuerloescher_fett", "decke": "item_loeschdecke",
+}
+## Welche Löschmittel passen zu welcher Brandklasse? "ok" = löscht, sonst die Erklärung, warum nicht.
+const RULES := {
+	"A": {
+		"wasser": "ok", "schaum": "ok", "abc": "ok", "decke": "ok", "deckel": "ok",
+		"co2": "CO2 verfliegt schnell. Bei einem Glutbrand wie Papier flammt es gleich wieder auf. Besser: Wasser, Schaum oder ABC-Pulver.",
+		"fett": "Ein Fettbrandlöscher ist nur für brennendes Speiseöl und Speisefett gemacht, hier ist er die falsche Wahl.",
+	},
+	"B": {
+		"schaum": "ok", "abc": "ok", "co2": "ok",
+		"wasser": "Wasser verteilt die brennende Flüssigkeit nur weiter. Nimm Schaum, ABC-Pulver oder CO2.",
+		"decke": "Eine Löschdecke ist für kleine Brände an Menschen und im Haushalt. Bei brennenden Flüssigkeiten nimmst du Schaum, ABC-Pulver oder CO2.",
+		"fett": "Der Fettbrandlöscher ist nur für Speisefett und Speiseöl. Hier passt Schaum, ABC-Pulver oder CO2.",
+		"deckel": "Der Deckel ist zu klein für so viel brennende Flüssigkeit.",
+	},
+	"C": {
+		"abc": "ok",
+		"wasser": "Solange Gas nachströmt, brennt es weiter. Erst die Gaszufuhr schließen!",
+		"schaum": "Gasbrände löscht man nur, wenn die Gaszufuhr geschlossen ist.",
+		"co2": "Gasbrände löscht man nur, wenn die Gaszufuhr geschlossen ist.",
+		"decke": "Gasbrände löscht man nur, wenn die Gaszufuhr geschlossen ist.",
+		"fett": "Gasbrände löscht man nur, wenn die Gaszufuhr geschlossen ist.",
+		"deckel": "Gasbrände löscht man nur, wenn die Gaszufuhr geschlossen ist.",
+	},
+	"E": {
+		"co2": "ok", "abc": "ok",
+		"wasser": "STROMSCHLAG! Wasser leitet Strom. Bei Elektrobränden nimmst du CO2 oder ABC-Pulver, am besten zuerst den Stecker ziehen.",
+		"schaum": "Schaum enthält Wasser und leitet Strom. Nimm CO2 oder ABC-Pulver.",
+		"decke": "Eine Löschdecke ist für Elektrogeräte unter Spannung keine gute Wahl. Nimm CO2 oder ABC-Pulver.",
+		"fett": "Der Fettbrandlöscher ist nur für Speisefett und Speiseöl.",
+		"deckel": "Der Deckel passt nicht auf ein Elektrogerät.",
+	},
+	"F": {
+		"fett": "ok", "decke": "ok", "deckel": "ok",
+		"wasser": "FETTEXPLOSION! Wasser verdampft sofort und reißt brennendes Fett als Feuerball mit. Niemals Wasser auf Fettbrand.",
+		"schaum": "Schaum (mit Wasser) kann das heiße Fett aufspritzen lassen. Nimm Deckel, Löschdecke oder einen Fettbrandlöscher.",
+		"abc": "Pulver löscht kurz, aber das heiße Fett entzündet sich wieder und es bleibt eine große Sauerei. Nimm besser Deckel, Löschdecke oder Fettbrandlöscher.",
+		"co2": "CO2 kühlt kaum und wirbelt das Fett auf. Nimm Deckel, Löschdecke oder Fettbrandlöscher.",
+	},
+}
+
+var index: int = 0
+var title: String = ""
+var time_limit: float = 300.0
+var time_left: float = 300.0
+var HX: float = 6.0
+var HZ: float = 5.0
+var H: float = 3.2
+var floor_kind: String = "fliese"
+var wall_kind: String = "wand"
+var running: bool = false
+var finished: bool = false
+var strikes: int = 0
+var player: Player
+var hud: Hud
+var held: String = ""
+var fires: Array = []
+var exit_leaf: Interactable
+
+var _ui: CanvasLayer
+var _ui_root: Control
+var _lbl_title: Label
+var _lbl_tasks: Label
+var _lbl_time: Label
+var _lbl_held: Label
+var _flash_rect: ColorRect
+var _tasks: Array = []   # [{"t": Text, "d": bool}]
+var _busy: int = 0
+var _fire_snd: AudioStreamPlayer
+var _choose_n: int = 0
+var _choose_pick: Callable
+var _t: float = 0.0
+var _leaving: bool = false
+var _exit_hook: Callable
+
+
+# ---------------------------------------------------------------- zum Überschreiben
+func _setup() -> void:
+	pass
+
+
+func _build() -> void:
+	pass
+
+
+func _intro() -> Array:
+	return ["Frau Funke", ["Los geht's!"]]
+
+
+func _on_start() -> void:
+	pass
+
+
+func _on_time_out() -> void:
+	finish(false, "Die Zeit ist abgelaufen", ["Leider hast du es nicht rechtzeitig geschafft. Versuch es noch einmal, du kennst jetzt die Aufgabe."])
+
+
+func _on_fire_interact(fire: Dictionary) -> void:
+	try_extinguish(fire)
+
+
+func _on_fire_out(_fire: Dictionary) -> void:
+	pass
+
+
+func _tick(_delta: float) -> void:
+	pass
+
+
+func _debug_auto() -> void:
+	pass
+
+
+# ---------------------------------------------------------------- Aufbau
+func _ready() -> void:
+	_setup()
+	time_left = time_limit
+	set_indoor_environment(Color("fff0dc"), 0.7)
+	_build_room()
+	_build()
+	_spawn_player()
+	_build_ui()
+	Sfx.play_music("theme_lobby", 1.0)
+	var dbg := OS.get_environment("LNA_DEBUG")
+	if dbg.begins_with("cam:"):
+		var p := dbg.substr(4).split(",")
+		await get_tree().create_timer(0.5).timeout
+		_dbg_cam(Vector3(float(p[0]), float(p[1]), float(p[2])), Vector3(float(p[3]), float(p[4]), float(p[5])))
+		return
+	if dbg == "auto":
+		await get_tree().create_timer(0.5).timeout
+		running = true
+		_on_start()
+		_debug_auto()
+		_dbg_drive()
+		return
+	var intro := _intro()
+	_say(str(intro[0]), intro[1] as Array)
+	hud.dialog_finished.connect(func() -> void:
+		running = true
+		_on_start(), CONNECT_ONE_SHOT)
+
+
+func _dbg_drive() -> void:
+	## Testhilfe: klickt sich durch Dialoge und Auswahlfenster, bis die Mission zu Ende ist.
+	for i in 600:
+		await get_tree().create_timer(0.1).timeout
+		if finished:
+			break
+		if _choose_n > 0:
+			_choose_pick.call(_dbg_answer)
+		elif hud.is_dialog_open():
+			hud._active = false
+			hud.dialog_finished.emit()
+	print("AUTO finished=%s strikes=%d time_left=%d" % [finished, strikes, int(time_left)])
+	await get_tree().create_timer(0.8).timeout
+	get_tree().quit()
+
+
+var _dbg_answer: int = 0
+
+
+func _dbg_cam(from: Vector3, to: Vector3) -> void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = from
+	cam.look_at(to)
+	cam.make_current()
+	player.set_controls(false)
+	_ui_root.visible = false
+	hud.visible = false
+
+
+func _build_room() -> void:
+	var fm := pixel_material(floor_kind)
+	var wm := pixel_material(wall_kind)
+	var cm := pixel_material("decke")
+	var bm := pixel_material("sockel")
+	var ac := pixel_material("wand_rot")
+	var w2 := HX * 2.0 + 0.6
+	solid_box(Vector3(w2, 0.2, HZ * 2.0 + 0.6), Vector3(0, -0.1, 0), fm)
+	solid_box(Vector3(w2, 0.1, HZ * 2.0 + 0.6), Vector3(0, H + 0.05, 0), cm)
+	solid_box(Vector3(w2, H, 0.3), Vector3(0, H / 2.0, -HZ - 0.15), wm)
+	solid_box(Vector3(0.3, H, HZ * 2.0), Vector3(-HX - 0.15, H / 2.0, 0), wm)
+	solid_box(Vector3(0.3, H, HZ * 2.0), Vector3(HX + 0.15, H / 2.0, 0), wm)
+	# Südwand mit Tür in der Mitte
+	var gap := 1.1
+	var seg := HX - gap / 2.0
+	solid_box(Vector3(seg + 0.3, H, 0.3), Vector3(-(gap / 2.0 + seg / 2.0) - 0.15, H / 2.0, HZ + 0.15), wm)
+	solid_box(Vector3(seg + 0.3, H, 0.3), Vector3((gap / 2.0 + seg / 2.0) + 0.15, H / 2.0, HZ + 0.15), wm)
+	solid_box(Vector3(gap, H - 2.2, 0.3), Vector3(0, 2.2 + (H - 2.2) / 2.0, HZ + 0.15), wm)
+	for z in [-HZ + 0.05]:
+		solid_box(Vector3(HX * 2.0, 0.14, 0.08), Vector3(0, 0.07, z), bm, false)
+		solid_box(Vector3(HX * 2.0, 0.12, 0.04), Vector3(0, 1.05, z), ac, false)
+	exit_leaf = make_door("flucht", Vector3(0, 0, HZ - 0.08), N, 1.0, "Mission verlassen (zurück zur Lobby)")
+	exit_leaf.interacted.connect(func(_p: Node) -> void: _ask_leave())
+	prop("schild_notausgang", Vector3(0, 2.38, HZ - 0.05), N, false)
+	var nx := maxi(1, int(HX / 4.0))
+	var nz := maxi(1, int(HZ / 3.5))
+	for ix in nx * 2:
+		for iz in nz * 2:
+			var x := -HX + (ix + 0.5) * (HX * 2.0 / (nx * 2))
+			var z := -HZ + (iz + 0.5) * (HZ * 2.0 / (nz * 2))
+			prop("moebel_deckenlampe", Vector3(x, H - 0.05, z), S, false)
+			omni(Vector3(x, H - 0.5, z), 0.8, 7.0)
+
+
+func _spawn_player() -> void:
+	player = Player.new()
+	add_child(player)
+	player.position = Vector3(0, 0.05, HZ - 1.6)
+	hud = Hud.new()
+	add_child(hud)
+	player.target_changed.connect(func(t: Interactable) -> void:
+		hud.set_prompt(t.prompt_text if t != null else ""))
+	hud.dialog_finished.connect(_refresh_controls)
+	hud.pause_changed.connect(func(paused: bool) -> void:
+		if not paused:
+			_refresh_controls())
+
+
+func _build_ui() -> void:
+	_ui = CanvasLayer.new()
+	_ui.layer = 4
+	add_child(_ui)
+	_ui_root = Control.new()
+	_ui_root.theme = UiTheme.get_theme()
+	_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_ui_root)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.1, 0.14, 0.82), UiTheme.C_ORANGE, 3, 8))
+	p.position = Vector2(10, 10)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.custom_minimum_size = Vector2(300, 0)
+	p.add_child(v)
+	_lbl_title = UiTheme.label("M%d · %s" % [index + 1, title], 16, UiTheme.C_YELLOW)
+	v.add_child(_lbl_title)
+	_lbl_tasks = UiTheme.label("", 13, UiTheme.C_WHITE)
+	v.add_child(_lbl_tasks)
+	_lbl_time = UiTheme.label("", 22, UiTheme.C_YELLOW)
+	_lbl_time.add_theme_color_override("font_outline_color", UiTheme.C_BG)
+	_lbl_time.add_theme_constant_override("outline_size", 6)
+	_lbl_time.position = Vector2(850, 8)
+	_lbl_time.size = Vector2(100, 28)
+	_lbl_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ui_root.add_child(_lbl_time)
+	_lbl_held = UiTheme.label("", 15, UiTheme.C_CREAM)
+	_lbl_held.add_theme_color_override("font_outline_color", UiTheme.C_BG)
+	_lbl_held.add_theme_constant_override("outline_size", 6)
+	_lbl_held.position = Vector2(10, 500)
+	_lbl_held.size = Vector2(400, 24)
+	_ui_root.add_child(_lbl_held)
+	_flash_rect = ColorRect.new()
+	_flash_rect.color = Color(1, 0, 0, 0)
+	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(_flash_rect)
+	_refresh_tasks()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if running and not finished and _busy == 0 and not hud.is_dialog_open():
+		time_left -= delta
+		if time_left <= 0.0:
+			time_left = 0.0
+			_on_time_out()
+		_tick(delta)
+	if _lbl_time:
+		var s := int(ceilf(maxf(time_left, 0.0)))
+		_lbl_time.text = "%d:%02d" % [s / 60, s % 60]
+		_lbl_time.add_theme_color_override("font_color", UiTheme.C_RED if time_left < 30.0 else UiTheme.C_YELLOW)
+	for f: Dictionary in fires:
+		if f["out"]:
+			continue
+		var fl: Array = f["flames"]
+		for i in fl.size():
+			var n: Node3D = fl[i]
+			var k := float(f["size"]) * (0.8 + 0.2 * i)
+			n.scale = Vector3(k * (1.0 + 0.12 * sin(_t * 9.0 + i * 2.0 + float(f["phase"]))), k * (1.0 + 0.22 * sin(_t * 7.0 + i * 1.3 + float(f["phase"]))), k * (1.0 + 0.12 * cos(_t * 8.0 + i)))
+			n.rotation.y = _t * (1.5 + i)
+		(f["light"] as OmniLight3D).light_energy = 1.4 + 0.5 * sin(_t * 13.0 + float(f["phase"]))
+
+
+# ---------------------------------------------------------------- Aufgaben und Anzeige
+func set_tasks(list: Array) -> void:
+	_tasks.clear()
+	for t in list:
+		_tasks.append({"t": str(t), "d": false})
+	_refresh_tasks()
+
+
+func task_done(i: int) -> void:
+	if i >= 0 and i < _tasks.size() and not _tasks[i]["d"]:
+		_tasks[i]["d"] = true
+		Sfx.play("ui_confirm")
+		_refresh_tasks()
+
+
+func all_tasks_done() -> bool:
+	for t: Dictionary in _tasks:
+		if not t["d"]:
+			return false
+	return true
+
+
+func rename_task(i: int, text: String) -> void:
+	_tasks[i]["t"] = text
+	_refresh_tasks()
+
+
+func _refresh_tasks() -> void:
+	if _lbl_tasks == null:
+		return
+	var s := ""
+	for t: Dictionary in _tasks:
+		s += ("[x] " if t["d"] else "[ ] ") + str(t["t"]) + "\n"
+	_lbl_tasks.text = s.strip_edges()
+
+
+func set_held(key: String) -> void:
+	held = key
+	_lbl_held.text = "" if key == "" else "In der Hand: %s" % HELD_NAMES.get(key, key)
+	Sfx.play("pickup")
+
+
+func flash(color: Color) -> void:
+	_flash_rect.color = Color(color.r, color.g, color.b, 0.45)
+	var tw := create_tween()
+	tw.tween_property(_flash_rect, "color:a", 0.0, 0.5)
+
+
+func toast(text: String, secs: float = 3.0) -> void:
+	hud.toast(text, secs)
+
+
+# ---------------------------------------------------------------- Dialoge
+func _refresh_controls() -> void:
+	if _busy == 0 and not hud.is_dialog_open() and not finished and not _leaving:
+		player.set_controls(true)
+
+
+func _say(who: String, lines: Array, blip: String = "dialog_blip") -> void:
+	player.set_controls(false)
+	hud.show_dialog(who, lines, blip)
+
+
+func say(who: String, lines: Array, then: Callable = Callable()) -> void:
+	_say(who, lines, "dialog_blip_low" if who == "Löschi" else "dialog_blip")
+	if then.is_valid():
+		hud.dialog_finished.connect(then, CONNECT_ONE_SHOT)
+
+
+func choose(heading: String, body: String, options: Array, cb: Callable) -> void:
+	## Auswahlfenster mit Antwortknöpfen (auch mit Zifferntasten 1 bis 9). cb bekommt die Nummer der Antwort.
+	_busy += 1
+	player.set_controls(false)
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.08, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 16))
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(560, 0)
+	p.add_child(v)
+	v.add_child(UiTheme.label(heading, 22, UiTheme.C_YELLOW))
+	if body != "":
+		var b := UiTheme.label(body, 16, UiTheme.C_WHITE)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(540, 0)
+		v.add_child(b)
+	_choose_n = options.size()
+	var picked := [false]
+	var pick := func(i: int) -> void:
+		if picked[0]:
+			return
+		picked[0] = true
+		_choose_n = 0
+		_choose_pick = Callable()
+		layer.queue_free()
+		_busy -= 1
+		cb.call(i)
+		_refresh_controls()
+	_choose_pick = pick
+	for i in options.size():
+		var btn := UiTheme.button("%d  %s" % [i + 1, options[i]], Vector2(0, 36))
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.pressed.connect(func() -> void: pick.call(i))
+		v.add_child(btn)
+	Sfx.play("window_open")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _choose_n > 0 and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var k := (event as InputEventKey).physical_keycode
+		if k >= KEY_1 and k < KEY_1 + _choose_n:
+			_choose_pick.call(int(k) - int(KEY_1))
+			get_viewport().set_input_as_handled()
+
+
+func run_quiz(questions: Array, done: Callable) -> void:
+	## questions: [{q, a: [Antworten], c: Nummer der richtigen (0-basiert), e: Erklärung}]
+	var state := {"i": 0, "right": 0}
+	var step := [Callable()]
+	step[0] = func() -> void:
+		var i: int = state["i"]
+		if i >= questions.size():
+			done.call(state["right"], questions.size())
+			return
+		var q: Dictionary = questions[i]
+		choose("Quiz %d von %d" % [i + 1, questions.size()], str(q["q"]), q["a"] as Array, func(a: int) -> void:
+			var ok := a == int(q["c"])
+			if ok:
+				state["right"] += 1
+				Sfx.play("success", 1.0, -6.0)
+			else:
+				Sfx.play("ui_error")
+			state["i"] += 1
+			say("Löschi", [("Richtig! " if ok else "Nicht ganz. ") + str(q["e"])], func() -> void: step[0].call()))
+	step[0].call()
+
+
+# ---------------------------------------------------------------- Aufnehmbare Dinge
+func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float = 1.0) -> Interactable:
+	var body: Interactable
+	if HELD_MODELS.has(key):
+		body = prop(HELD_MODELS[key], pos, facing, true, "%s nehmen" % HELD_NAMES[key], scale_f)
+	else:
+		# einfacher Metalldeckel
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("9aa0a8")
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		body = solid_box(Vector3(0.4, 0.04, 0.4), pos + Vector3(0, 0.02, 0), m, true) as Interactable
+		body.prompt_text = "%s nehmen" % HELD_NAMES[key]
+		var knob := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.1, 0.06, 0.1)
+		knob.mesh = bm
+		knob.material_override = m
+		knob.position = Vector3(0, 0.05, 0)
+		body.add_child(knob)
+	body.interacted.connect(func(_p: Node) -> void:
+		set_held(key)
+		toast("%s genommen." % HELD_NAMES[key]))
+	return body
+
+
+# ---------------------------------------------------------------- Feuer
+func spawn_fire(pos: Vector3, cls: String, fire_title: String, size: float = 1.5) -> Dictionary:
+	var body := Interactable.new()
+	body.position = pos
+	body.prompt_text = "Brand (%s)" % fire_title
+	add_child(body)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.7, 0.9, 0.7) * size / 1.5
+	cs.shape = bs
+	cs.position.y = 0.4 * size / 1.5
+	body.add_child(cs)
+	var root := Node3D.new()
+	body.add_child(root)
+	var flames: Array = []
+	var offs := [Vector3(0, 0, 0), Vector3(0.12, 0, 0.08), Vector3(-0.1, 0, -0.1)]
+	for k in 3:
+		var f := load_model("bau_flamme")
+		f.position = offs[k] * size
+		root.add_child(f)
+		flames.append(f)
+	var l := OmniLight3D.new()
+	l.position.y = 0.7
+	l.light_color = Color("ff8a2a")
+	l.omni_range = 5.0
+	body.add_child(l)
+	var fire := {"body": body, "root": root, "cls": cls, "title": fire_title, "light": l, "size": size, "phase": randf() * 6.0, "out": false, "flames": flames, "cs": cs}
+	body.interacted.connect(func(_p: Node) -> void:
+		if not fire["out"]:
+			_on_fire_interact(fire))
+	fires.append(fire)
+	_update_fire_sound()
+	return fire
+
+
+func _update_fire_sound() -> void:
+	var any := false
+	for f: Dictionary in fires:
+		if not f["out"]:
+			any = true
+	if any and _fire_snd == null:
+		_fire_snd = Sfx.loop("fire_loop", -6.0)
+	elif not any and _fire_snd != null:
+		_fire_snd.queue_free()
+		_fire_snd = null
+
+
+func extinguish(fire: Dictionary) -> void:
+	if fire["out"]:
+		return
+	fire["out"] = true
+	(fire["cs"] as CollisionShape3D).disabled = true
+	(fire["body"] as Interactable).prompt_text = ""
+	Sfx.play("extinguish_hiss")
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(fire["root"], "scale", Vector3(0.05, 0.05, 0.05), 0.6)
+	tw.tween_property(fire["light"], "light_energy", 0.0, 0.6)
+	tw.chain().tween_callback(func() -> void:
+		(fire["root"] as Node3D).visible = false
+		(fire["light"] as OmniLight3D).visible = false)
+	_update_fire_sound()
+	_on_fire_out(fire)
+
+
+func spray_effect(target: Vector3) -> void:
+	var from := player.global_position + Vector3(0, 1.2, 0) + (-player.global_transform.basis.z) * 0.5
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("f1f1ec")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 14:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * 0.07
+		mi.mesh = bm
+		mi.material_override = m
+		add_child(mi)
+		mi.global_position = from
+		var tw := create_tween()
+		tw.tween_interval(i * 0.03)
+		tw.tween_property(mi, "global_position", target + Vector3(randf_range(-0.2, 0.2), randf_range(0.0, 0.4), randf_range(-0.2, 0.2)), 0.28)
+		tw.tween_callback(mi.queue_free)
+
+
+func try_extinguish(fire: Dictionary) -> void:
+	if held == "":
+		toast("Du hast nichts in der Hand. Nimm dir einen Löscher oder eine Löschdecke.", 3.5)
+		Sfx.play("ui_error")
+		return
+	var rules: Dictionary = RULES.get(fire["cls"], {})
+	var key := "wasser" if held == "eimer" else held
+	var res: String = str(rules.get(key, "Das hilft hier nicht."))
+	var tpos := (fire["body"] as Node3D).global_position
+	if res == "ok":
+		if held != "decke" and held != "deckel":
+			Sfx.play("spray")
+			spray_effect(tpos + Vector3(0, 0.3, 0))
+		extinguish(fire)
+	else:
+		penalty(15, res, fire)
+
+
+func penalty(secs: int, text: String, fire: Dictionary = {}) -> void:
+	strikes += 1
+	time_left = maxf(time_left - secs, 1.0)
+	Sfx.play("fail")
+	flash(Color(1.0, 0.2, 0.0))
+	if not fire.is_empty():
+		var tw := create_tween()
+		tw.tween_property(fire["root"], "scale", Vector3(1.7, 1.7, 1.7), 0.15)
+		tw.tween_property(fire["root"], "scale", Vector3.ONE, 0.5)
+	say("Löschi", [text, "Das kostet %d Sekunden." % secs])
+
+
+# ---------------------------------------------------------------- Ende
+func _ask_leave() -> void:
+	if _exit_hook.is_valid() and not finished:
+		_exit_hook.call()
+		return
+	if finished:
+		_go_lobby()
+		return
+	choose("Mission verlassen?", "Dein Fortschritt in dieser Mission geht verloren.", ["Ja, zurück zur Lobby", "Nein, weiterspielen"], func(i: int) -> void:
+		if i == 0:
+			_go_lobby())
+
+
+func _go_lobby() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	player.set_controls(false)
+	door_open(exit_leaf, true)
+	var tw := create_tween()
+	tw.tween_interval(0.6)
+	tw.tween_callback(func() -> void:
+		Game.spawn_tag = "from_mission_%d" % index
+		Game.goto_scene_with_loading(Game.LOBBY_SCENE))
+
+
+func finish(success: bool, heading: String, lines: Array) -> void:
+	if finished:
+		return
+	finished = true
+	running = false
+	player.set_controls(false)
+	if success:
+		var first_time: bool = not Game.stamps[index]
+		Game.stamps[index] = true
+		Game.save_game()
+		Sfx.play("success")
+		await get_tree().create_timer(0.5).timeout
+		Sfx.play("stamp")
+		_result_panel(true, heading, lines, first_time)
+	else:
+		Sfx.play("fail")
+		_result_panel(false, heading, lines, false)
+
+
+func _result_panel(success: bool, heading: String, lines: Array, first_time: bool) -> void:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.08, 0.78)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_GREEN if success else UiTheme.C_RED, 4, 18))
+	c.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.custom_minimum_size = Vector2(560, 0)
+	p.add_child(v)
+	var h := UiTheme.label(("Geschafft, %s!" % Game.player_name) if success else heading, 28, UiTheme.C_YELLOW if success else UiTheme.C_RED)
+	v.add_child(h)
+	if success:
+		v.add_child(UiTheme.label(heading, 18, UiTheme.C_CREAM))
+	for l in lines:
+		var b := UiTheme.label(str(l), 15, UiTheme.C_WHITE)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(540, 0)
+		v.add_child(b)
+	var left := int(time_left)
+	var stats := "Fehler: %d · Zeit übrig: %d:%02d" % [strikes, left / 60, left % 60]
+	v.add_child(UiTheme.label(stats, 14, UiTheme.C_GREY))
+	if success:
+		var st := UiTheme.label("STEMPEL M%d im Brandschutz-Pass%s" % [index + 1, " (neu!)" if first_time else ""], 18, UiTheme.C_GREEN)
+		v.add_child(st)
+		st.pivot_offset = Vector2(150, 12)
+		st.scale = Vector2(2.5, 2.5)
+		var tw := create_tween()
+		tw.tween_property(st, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	if not success:
+		var again := UiTheme.button("Nochmal versuchen", Vector2(0, 40))
+		again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		again.pressed.connect(func() -> void:
+			get_tree().paused = false
+			get_tree().reload_current_scene())
+		row.add_child(again)
+	var back := UiTheme.button("Zurück in die Lobby", Vector2(0, 40))
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(func() -> void:
+		layer.queue_free()
+		_go_lobby())
+	row.add_child(back)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
