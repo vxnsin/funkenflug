@@ -65,6 +65,16 @@ func _ready() -> void:
 	_register_inputs()
 	load_game()
 	apply_settings()
+	# Oberflächen werden in voller Fensterauflösung gezeichnet (scharfe Schrift), die 3D-Welt dagegen
+	# mit 540 Zeilen und Nearest-Hochskalierung, damit der Pixel-Look erhalten bleibt.
+	get_tree().root.size_changed.connect(_update_3d_scale)
+	_update_3d_scale()
+
+
+func _update_3d_scale() -> void:
+	var vp := get_tree().root
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	vp.scaling_3d_scale = clampf(540.0 / maxf(float(vp.size.y), 1.0), 0.1, 1.0)
 
 
 func _register_inputs() -> void:
