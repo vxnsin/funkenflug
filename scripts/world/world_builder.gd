@@ -529,3 +529,35 @@ func sign_plate(text: String, pos: Vector3, facing: Vector3, em: float = 0.14, s
 	l.shaded = false
 	root.add_child(l)
 	return l
+
+
+## Kurzer Hüpfer. Mehrfaches Drücken stapelt sich nicht: Es geht immer von der Ruheposition aus.
+func bounce(n: Node3D, height: float = 0.25) -> void:
+	if not n.has_meta("rest_y"):
+		n.set_meta("rest_y", n.position.y)
+	var y0: float = n.get_meta("rest_y")
+	if n.has_meta("fx_tw"):
+		var old: Tween = n.get_meta("fx_tw")
+		if old and old.is_valid():
+			old.kill()
+	n.position.y = y0
+	var tw := create_tween()
+	tw.tween_property(n, "position:y", y0 + height, 0.15).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "position:y", y0, 0.2).set_ease(Tween.EASE_IN)
+	n.set_meta("fx_tw", tw)
+
+
+## Kurzes Zusammenquetschen, ebenfalls ohne Aufschaukeln.
+func squash(n: Node3D, amount: float = 0.12) -> void:
+	if not n.has_meta("rest_scale"):
+		n.set_meta("rest_scale", n.scale)
+	var base: Vector3 = n.get_meta("rest_scale")
+	if n.has_meta("fx_tw"):
+		var old: Tween = n.get_meta("fx_tw")
+		if old and old.is_valid():
+			old.kill()
+	n.scale = base
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", Vector3(base.x * (1.0 + amount), base.y * (1.0 - amount), base.z * (1.0 + amount)), 0.08)
+	tw.tween_property(n, "scale", base, 0.25)
+	n.set_meta("fx_tw", tw)

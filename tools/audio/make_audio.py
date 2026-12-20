@@ -244,6 +244,13 @@ def _():
     return cat(a, silence(0.04), b)
 
 
+@sfx("ringtone_loop")
+def _():
+    # FireOS-Klingelton: kleine Melodie, dann Pause
+    mel = arp(["E6", "B5", "E6", "G6", "E6", "B5"], 0.09, "square", 0.28, 0.08, 0.25, 3.0)
+    return cat(mel, silence(0.25), mel, silence(0.9))
+
+
 @sfx("smoke_detector")
 def _():
     one = cat(tone(3100, 0.12, "square", 0.5, 0.25, decay=0.2), silence(0.06))

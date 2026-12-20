@@ -497,10 +497,7 @@ func _unlock_all() -> void:
 
 # ---------------------------------------------------------------- Leben in der Lobby
 func _squash(n: Node3D, amount: float = 0.12) -> void:
-	var base := n.scale
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(n, "scale", Vector3(base.x * (1.0 + amount), base.y * (1.0 - amount), base.z * (1.0 + amount)), 0.08)
-	tw.tween_property(n, "scale", base, 0.25)
+	squash(n, amount)
 
 
 func _look(what: String) -> void:
@@ -575,10 +572,7 @@ func _add_lobby_life() -> void:
 	for n in models_named("deko_sofa"):
 		n.interacted.connect(func(_p: Node) -> void: _sit_on_sofa())
 	loeschi.interacted.connect(func(_p: Node) -> void:
-		var tw := create_tween()
-		var y0 := loeschi.position.y
-		tw.tween_property(loeschi, "position:y", y0 + 0.3, 0.18).set_ease(Tween.EASE_OUT)
-		tw.tween_property(loeschi, "position:y", y0, 0.18).set_ease(Tween.EASE_IN)
+		bounce(loeschi, 0.3)
 		Sfx.play("pickup", 1.4))
 
 

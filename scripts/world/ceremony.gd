@@ -15,7 +15,6 @@ var hud: Hud
 var _host: Interactable
 var _guests: Array = []
 var _confetti: CPUParticles3D
-var _call_screen: Node3D
 var _layer: CanvasLayer
 var done: Callable
 
@@ -157,7 +156,7 @@ func _guest_talks() -> void:
 	var step := [Callable()]
 	step[0] = func() -> void:
 		if i[0] >= talks.size():
-			_say("Frau Funke", ["Moment, da klingelt mein Tablet ... Ein Videoanruf. Ich glaube, der ist für dich, %s!" % Game.player_name], _video_call, "dialog_blip_high")
+			_say("Frau Funke", ["Moment, hörst du das? Dein Tablet klingelt! Geh ruhig ran, %s." % Game.player_name], _video_call, "dialog_blip_high")
 			return
 		var t: Array = talks[i[0]]
 		if i[0] < _guests.size() - 1:
@@ -168,108 +167,235 @@ func _guest_talks() -> void:
 
 
 func _hop(n: Node3D) -> void:
-	var y := n.position.y
-	var tw := create_tween()
-	tw.tween_property(n, "position:y", y + 0.25, 0.15).set_ease(Tween.EASE_OUT)
-	tw.tween_property(n, "position:y", y, 0.2).set_ease(Tween.EASE_IN)
+	lobby.bounce(n, 0.25)
+
+
+# ---------------------------------------------------------------- Videoanruf auf dem FireOS-Tablet
+var _ring: AudioStreamPlayer
+var _call_root: Control
+var _cont: Callable
+var _portrait: DevPortrait
+var _sub: Label
+var _type_t := 0.0
+var _call_t := 0.0
+var _timer_lbl: Label
+var _auto := OS.get_environment("LNA_DEBUG") == "ceremony_auto"
 
 
 func _video_call() -> void:
-	# Großer Bildschirm auf einem Rollständer fährt herein
-	_call_screen = Node3D.new()
-	lobby.add_child(_call_screen)
-	_call_screen.position = Vector3(1.45, 0, -0.35)
-	_call_screen.rotation.y = WorldBuilder.yaw_for(Vector3(-0.9, 0, 0.75).normalized())
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color("1d1f23")
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color("8d9199")
-	for b: Array in [[Vector3(0.9, 0.04, 0.5), Vector3(0, 0.06, 0), metal], [Vector3(0.06, 1.2, 0.06), Vector3(0, 0.66, 0), metal],
-			[Vector3(1.5, 1.0, 0.06), Vector3(0, 1.62, 0), dark]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = b[0]
-		mi.mesh = bm
-		mi.material_override = b[2]
-		mi.position = b[1]
-		_call_screen.add_child(mi)
-	for wx in [-0.4, 0.4]:
-		for wz in [-0.2, 0.2]:
-			var wh := MeshInstance3D.new()
-			var wm := BoxMesh.new()
-			wm.size = Vector3(0.06, 0.06, 0.06)
-			wh.mesh = wm
-			wh.material_override = dark
-			wh.position = Vector3(wx, 0.03, wz)
-			_call_screen.add_child(wh)
-	var scr := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(1.4, 0.9)
-	scr.mesh = qm
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color("142033")
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	scr.material_override = sm
-	scr.position = Vector3(0, 1.62, -0.032)
-	scr.rotation.y = PI
-	_call_screen.add_child(scr)
-	var av := Sprite3D.new()
-	av.texture = load("res://assets/ui/avatar.png")
-	av.pixel_size = 0.64 / maxf(float(av.texture.get_height()), 1.0)
-	av.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	av.shaded = false
-	av.position = Vector3(0, 1.7, -0.036)
-	av.rotation.y = PI
-	_call_screen.add_child(av)
-	var cap := Label3D.new()
-	cap.text = "● LIVE · Videoanruf · Vensin"
-	cap.font_size = 64
-	cap.pixel_size = 0.07 / 64.0
-	cap.modulate = Color("f1f1ec")
-	cap.position = Vector3(0, 1.24, -0.037)
-	cap.rotation.y = PI
-	cap.shaded = false
-	_call_screen.add_child(cap)
-	var start := _call_screen.position
-	_call_screen.position = start + Vector3(2.0, 0, 0.6)
-	Sfx.play("phone_dial")
-	var tw := create_tween()
-	tw.tween_property(_call_screen, "position", start, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void:
-		player.look_at_point(Vector3(start.x, 1.55, start.z))
-		Sfx.play("dialog_blip_high")
-		_developer())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_call_root = Control.new()
+	_call_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_call_root)
+	var d := DeviceUI.build(_call_root, "tablet", "FireOS · Videoanruf")
+	var v: VBoxContainer = d["v"]
+	_ring = Sfx.loop("ringtone_loop", -4.0)
+	# Eingehender Anruf
+	var inc := VBoxContainer.new()
+	inc.alignment = BoxContainer.ALIGNMENT_CENTER
+	inc.add_theme_constant_override("separation", 10)
+	inc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(inc)
+	var pc := CenterContainer.new()
+	inc.add_child(pc)
+	var ring_frame := PanelContainer.new()
+	var rs := StyleBoxFlat.new()
+	rs.bg_color = Color("243049")
+	rs.border_color = UiTheme.C_ORANGE
+	rs.set_border_width_all(4)
+	rs.set_corner_radius_all(70)
+	rs.content_margin_left = 10
+	rs.content_margin_right = 10
+	rs.content_margin_top = 10
+	rs.content_margin_bottom = 4
+	ring_frame.add_theme_stylebox_override("panel", rs)
+	ring_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	pc.add_child(ring_frame)
+	var small := DevPortrait.new()
+	small.custom_minimum_size = Vector2(120, 120)
+	ring_frame.add_child(small)
+	var nm := UiTheme.label("Vensin", 28, UiTheme.C_WHITE)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inc.add_child(nm)
+	var st := UiTheme.label("Entwickler · ruft an ...", 15, Color("8fa3c4"))
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inc.add_child(st)
+	var hint := UiTheme.label("", 14, UiTheme.C_YELLOW)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inc.add_child(hint)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 40)
+	inc.add_child(row)
+	var no := DeviceUI.button("Ablehnen", Color("a12a2a"), 48)
+	no.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	no.custom_minimum_size = Vector2(160, 48)
+	row.add_child(no)
+	var yes := DeviceUI.button("Annehmen  (E)", Color("1f8a46"), 48)
+	yes.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yes.custom_minimum_size = Vector2(180, 48)
+	row.add_child(yes)
+	var pulse := ring_frame.create_tween().set_loops()
+	pulse.tween_property(ring_frame, "modulate", Color(1.2, 1.1, 1.0), 0.4)
+	pulse.tween_property(ring_frame, "modulate", Color.WHITE, 0.4)
+	no.pressed.connect(func() -> void:
+		Sfx.play("ui_error")
+		hint.text = "Frau Funke: Na los, geh schon ran!")
+	var accept := func() -> void:
+		_cont = Callable()
+		pulse.kill()
+		if _ring:
+			_ring.stop()
+		Sfx.play("ui_confirm")
+		inc.queue_free()
+		_in_call(v)
+	yes.pressed.connect(accept)
+	_cont = accept
+	if _auto:
+		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+			if _cont.is_valid():
+				_cont.call())
 
 
-func _developer() -> void:
+func _in_call(v: VBoxContainer) -> void:
 	var nm := Game.player_name
-	_say("Luis (Vensin) · Entwickler", ["Hi %s! Ich bin Luis, alias Vensin. Ich habe dieses Spiel ganz allein gebaut: die Welt, die Missionen, die Musik, einfach alles." % nm,
+	var lines := ["Hi %s! Ich bin Luis, alias Vensin. Ich habe dieses Spiel ganz allein gebaut: die Welt, die Missionen, die Musik, einfach alles." % nm,
 		"Danke, dass du Lass nichts anbrennen bis zum Ende gespielt hast! Das bedeutet mir echt viel.",
 		"Ich hoffe, du nimmst etwas mit ins echte Leben: Rauchmelder testen, Fluchtwege freihalten und im Notfall sofort die 112.",
 		"Wenn du Lust hast, schau dir auch meine anderen Projekte an: auf vensin.dev und auf GitHub unter vxnsin.",
-		"Bis bald, und denk dran: Lass nichts anbrennen!"], _links)
-
-
-func _links() -> void:
-	if OS.get_environment("LNA_DEBUG") == "ceremony_auto":
-		_finale()
-		return
-	hud.choose_box("Meine anderen Projekte", ["vensin.dev öffnen", "GitHub öffnen", "Weiterfeiern!"], func(i: int) -> void:
-		if i == 0:
-			OS.shell_open(WEBSITE_URL)
-			_links()
-		elif i == 1:
-			OS.shell_open(GITHUB_URL)
-			_links()
+		"Bis bald, und denk dran: Lass nichts anbrennen!"]
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(hb)
+	# Video links
+	var vid := PanelContainer.new()
+	var vs := StyleBoxFlat.new()
+	vs.bg_color = Color("243049")
+	vs.border_color = Color("2c3c58")
+	vs.set_border_width_all(3)
+	vs.set_corner_radius_all(10)
+	vid.add_theme_stylebox_override("panel", vs)
+	vid.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	hb.add_child(vid)
+	var stack := Control.new()
+	stack.custom_minimum_size = Vector2(270, 270)
+	vid.add_child(stack)
+	_portrait = DevPortrait.new()
+	_portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stack.add_child(_portrait)
+	var live := UiTheme.label("● LIVE", 13, Color("ff5a5a"))
+	live.position = Vector2(10, 8)
+	stack.add_child(live)
+	_timer_lbl = UiTheme.label("00:00", 13, UiTheme.C_WHITE)
+	_timer_lbl.position = Vector2(215, 8)
+	stack.add_child(_timer_lbl)
+	# Text rechts
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(col)
+	col.add_child(UiTheme.label("Luis (Vensin)", 22, UiTheme.C_YELLOW))
+	col.add_child(UiTheme.label("Entwickler von Lass nichts anbrennen", 13, Color("8fa3c4")))
+	_sub = UiTheme.label("", 17, UiTheme.C_WHITE)
+	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sub.custom_minimum_size = Vector2(330, 130)
+	_sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(_sub)
+	var btns := VBoxContainer.new()
+	btns.add_theme_constant_override("separation", 6)
+	col.add_child(btns)
+	var i := [0]
+	var show := [Callable()]
+	show[0] = func() -> void:
+		for c in btns.get_children():
+			c.queue_free()
+		_sub.text = lines[i[0]]
+		_sub.visible_characters = 0
+		_type_t = 0.0
+		var last: bool = i[0] >= lines.size() - 1
+		if not last:
+			var nb := DeviceUI.button("Weiter  (E)", Color("b8560a"), 40)
+			nb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var go := func() -> void:
+				if _sub.visible_characters != -1 and _sub.visible_characters < _sub.get_total_character_count():
+					_sub.visible_characters = -1
+					return
+				i[0] += 1
+				show[0].call()
+			nb.pressed.connect(go)
+			btns.add_child(nb)
+			_cont = go
 		else:
-			_finale())
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 8)
+			btns.add_child(r)
+			var w := DeviceUI.button("vensin.dev", Color("2b4a7a"), 40)
+			w.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			w.pressed.connect(func() -> void: OS.shell_open(WEBSITE_URL))
+			r.add_child(w)
+			var g := DeviceUI.button("GitHub", Color("2a2f3a"), 40)
+			g.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			g.pressed.connect(func() -> void: OS.shell_open(GITHUB_URL))
+			r.add_child(g)
+			var hang := DeviceUI.button("Auflegen  (E)", Color("a12a2a"), 42)
+			hang.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var end := func() -> void:
+				if _sub.visible_characters != -1 and _sub.visible_characters < _sub.get_total_character_count():
+					_sub.visible_characters = -1
+					return
+				_cont = Callable()
+				_hang_up()
+			hang.pressed.connect(end)
+			btns.add_child(hang)
+			_cont = end
+		if _auto:
+			get_tree().create_timer(1.6).timeout.connect(func() -> void:
+				_sub.visible_characters = -1
+				if _cont.is_valid():
+					_cont.call())
+	show[0].call()
+
+
+func _process(delta: float) -> void:
+	if _sub and is_instance_valid(_sub):
+		_call_t += delta
+		if _timer_lbl:
+			_timer_lbl.text = "%02d:%02d" % [int(_call_t) / 60, int(_call_t) % 60]
+		var total := _sub.get_total_character_count()
+		if _sub.visible_characters != -1 and _sub.visible_characters < total:
+			_type_t += delta * 40.0
+			var n := int(_type_t)
+			if n != _sub.visible_characters and n % 3 == 0:
+				Sfx.play("dialog_blip", randf_range(0.9, 1.1), -10.0)
+			_sub.visible_characters = mini(n, total)
+		if _portrait:
+			_portrait.talking = _sub.visible_characters != -1 and _sub.visible_characters < total
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _cont.is_valid():
+		return
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_cont.call()
+
+
+func _hang_up() -> void:
+	Sfx.play("ui_back")
+	_sub = null
+	var root := _call_root
+	var tw := create_tween()
+	tw.tween_property(root, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(func() -> void:
+		root.queue_free()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_finale())
 
 
 func _finale() -> void:
-	if _call_screen:
-		var tw := create_tween()
-		tw.tween_property(_call_screen, "position", _call_screen.position + Vector3(2.0, 0, 0.6), 1.2)
-		tw.tween_callback(_call_screen.queue_free)
 	Sfx.play("fanfare", 1.0, -4.0)
 	if _confetti:
 		_confetti.restart()
