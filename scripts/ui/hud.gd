@@ -282,7 +282,7 @@ func _pause_header(title: String) -> void:
 	t.add_theme_color_override("font_outline_color", UiTheme.C_DARK_RED)
 	t.add_theme_constant_override("outline_size", 6)
 	tv.add_child(t)
-	tv.add_child(UiTheme.label("Brandschutz-Pass: %d von 5 Stempeln" % Game.stamp_count(), 12, UiTheme.C_CREAM))
+	tv.add_child(UiTheme.label("Brandschutz-Pass: %d von %d Stempeln" % [Game.stamp_count(), Game.mission_count()], 12, UiTheme.C_CREAM))
 	var sep := ColorRect.new()
 	sep.color = UiTheme.C_DARK_RED
 	sep.custom_minimum_size = Vector2(0, 3)

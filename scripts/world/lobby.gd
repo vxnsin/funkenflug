@@ -29,6 +29,7 @@ var _in_os := false
 var _seat_cam: Camera3D
 var _exit_busy := false
 var _marker: Label3D
+var _came_from_mission: bool = false
 var _pc_marker: Label3D
 var _lights_on := true
 var _fan_on := true
@@ -64,6 +65,7 @@ func _ready() -> void:
 	Sfx.play_music("theme_lobby", 1.5)
 	var first := Game.spawn_tag == ""
 	var from_mission := Game.spawn_tag == "from_mission"
+	_came_from_mission = from_mission
 	Game.spawn_tag = ""
 	if Game.intro_done:
 		if first:
@@ -750,3 +752,15 @@ func _debug_hooks() -> void:
 		_sit_down()
 	elif dbg == "talk":
 		_talk_funke(null)
+	elif dbg.begins_with("loop:"):
+		# Testlauf wie ein Spieler: PC -> FireOS -> Einsatz starten -> Mission -> zurück in die Lobby
+		if _came_from_mission:
+			print("LOOP lobby spawn=from_mission pos=%s stamps=%s results=%s" % [player.global_position, Game.stamps, Game.results.keys()])
+			await get_tree().create_timer(0.5).timeout
+			get_tree().quit()
+			return
+		Game.intro_done = true
+		_unlock_all()
+		_sit_down()
+		await get_tree().create_timer(5.0).timeout
+		FireApps.start_mission.call(int(dbg.substr(5)))

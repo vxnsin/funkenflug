@@ -149,7 +149,7 @@ func _ready() -> void:
 		await get_tree().create_timer(0.5).timeout
 		_dbg_cam(Vector3(float(p[0]), float(p[1]), float(p[2])), Vector3(float(p[3]), float(p[4]), float(p[5])))
 		return
-	if dbg == "auto":
+	if dbg == "auto" or dbg.begins_with("loop:"):
 		await get_tree().create_timer(0.5).timeout
 		running = true
 		_on_start()
@@ -176,7 +176,10 @@ func _dbg_drive() -> void:
 			hud.dialog_finished.emit()
 	print("AUTO finished=%s strikes=%d time_left=%d" % [finished, strikes, int(time_left)])
 	await get_tree().create_timer(0.8).timeout
-	get_tree().quit()
+	if OS.get_environment("LNA_DEBUG").begins_with("loop:"):
+		_go_lobby()
+	else:
+		get_tree().quit()
 
 
 var _dbg_answer: int = 0
