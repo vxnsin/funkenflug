@@ -71,13 +71,17 @@ func _ready() -> void:
 		if first:
 			hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause", 6.0)
 		elif from_mission:
-			hud.toast("Zurück an deinem Arbeitsplatz. Am PC wartet vielleicht neue Post.", 5.0)
+			hud.toast("Zurück an deinem Arbeitsplatz!", 4.0)
 		else:
 			hud.toast("Willkommen zurück, %s." % Game.player_name, 4.0)
 	else:
 		_lock_until_intro()
 		hud.toast("Geh zum Empfang und sprich Frau Funke mit E an.", 9.0)
 	_debug_hooks()
+	if Game.intro_done and FireApps.unread_count() > 0:
+		await get_tree().create_timer(1.2).timeout
+		var n := FireApps.unread_count()
+		hud.notify("mail", "%d neue Mail%s" % [n, "s" if n > 1 else ""], "Setz dich an deinen PC und öffne das Postfach in FireOS.")
 	audit_if_requested()
 
 
@@ -346,7 +350,9 @@ func _build_workplace() -> void:
 	desk.interacted.connect(func(_p: Node) -> void: _sit_down())
 	var screen := place("moebel_monitor", Vector3(HALF_X - 0.3, 0, PC_POS.z), W, "top", "Am PC arbeiten (FireOS)", 1.0, desk)
 	screen.interacted.connect(func(_p: Node) -> void: _sit_down())
-	place("moebel_laptop", Vector3(HALF_X - 0.5, 0, PC_POS.z + 0.48), W, "top", "", 1.0, desk, false)
+	place("moebel_tastatur", Vector3(HALF_X - 0.62, 0, PC_POS.z), W, "top", "", 1.0, desk, false)
+	place("moebel_maus", Vector3(HALF_X - 0.62, 0, PC_POS.z + 0.34), W, "top", "", 1.0, desk, false)
+	_build_screen(screen)
 	place("moebel_buerostuhl", CHAIR_POS, E, "floor", "", 1.0, null, false)
 	var sign_m := solid_box(Vector3(0.04, 0.55, 1.5), Vector3(HALF_X - 0.02, 2.1, PC_POS.z), pixel_material("dunkel"), false)
 	sign_m.set_meta("audit_skip", true)
@@ -354,6 +360,51 @@ func _build_workplace() -> void:
 	sign_text("FireOS · Einsätze starten", Vector3(HALF_X - 0.04, 1.98, PC_POS.z), W, 0.11, UiTheme.C_CREAM)
 	place("moebel_aktenschrank", Vector3(HALF_X, 0, 4.75), W, "wall_floor", "Aktenschrank öffnen")
 	plants.append(place("moebel_pflanze", Vector3(6.45, 0, 5.45), S, "floor", "", 1.5))
+
+
+## Bildschirm-Inhalt am PC: FireOS-Hintergrund, bei ungelesener Post blinkt ein Mail-Hinweis.
+var _mail_screen: Node3D
+var _mail_label: Label3D
+var _mail_check := 0.0
+
+
+func _build_screen(screen: Node3D) -> void:
+	var top := screen.global_position.y
+	var x := HALF_X - 0.3 - 0.035
+	var cy := top + 0.335
+	var bg := solid_box(Vector3(0.004, 0.27, 0.48), Vector3(x + 0.002, cy, PC_POS.z), _flat_unshaded(Color("1f4e80")), false)
+	bg.set_meta("audit_skip", true)
+	var os_l := sign_text("FireOS", Vector3(x - 0.002, cy + 0.085, PC_POS.z), W, 0.06, UiTheme.C_ORANGE)
+	os_l.set_meta("small_ok", true)
+	_mail_screen = Node3D.new()
+	add_child(_mail_screen)
+	var spr := Sprite3D.new()
+	spr.texture = PixelIcons.tex("mail")
+	spr.pixel_size = 0.008
+	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	spr.shaded = false
+	spr.position = Vector3(x - 0.003, cy + 0.005, PC_POS.z)
+	spr.rotation.y = yaw_for(W) + PI
+	_mail_screen.add_child(spr)
+	_mail_label = sign_text("NEUE MAIL", Vector3(x - 0.003, cy - 0.085, PC_POS.z), W, 0.05, UiTheme.C_YELLOW)
+	_mail_label.reparent(_mail_screen)
+	_mail_label.set_meta("small_ok", true)
+	_update_mail_screen()
+
+
+func _flat_unshaded(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
+func _update_mail_screen() -> void:
+	if _mail_screen == null:
+		return
+	var n := FireApps.unread_count() if Game.intro_done else 0
+	_mail_screen.visible = n > 0
+	_mail_label.text = "%d NEUE MAIL%s" % [n, "S" if n > 1 else ""]
 
 
 # ---------------------------------------------------------------- Ostwand: Ausgang und Sicherheitstechnik
@@ -697,6 +748,12 @@ func _stand_up() -> void:
 # ---------------------------------------------------------------- Animationen
 func _process(delta: float) -> void:
 	_t += delta
+	_mail_check -= delta
+	if _mail_check <= 0.0:
+		_mail_check = 1.0
+		_update_mail_screen()
+	if _mail_screen and _mail_screen.visible:
+		_mail_label.modulate.a = 1.0 if int(_t * 2.0) % 2 == 0 else 0.35
 	if fan_blade and _fan_on:
 		fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():

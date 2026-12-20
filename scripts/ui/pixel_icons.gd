@@ -114,6 +114,18 @@ const ICONS := {
 		".kRRRRRRRRk...",
 		"..kkkkkkkk....",
 	],
+	"mail": [
+		"..........",
+		"kkkkkkkkkk",
+		"kwkwwwwkwk",
+		"kwwkwwkwwk",
+		"kwwwkkwwwk",
+		"kwwwwwwwwk",
+		"kwwwwwwwwk",
+		"kwwwwwwwwk",
+		"kkkkkkkkkk",
+		"..........",
+	],
 	"decke": [
 		"..kkkkkk..",
 		".krrrrrrk.",

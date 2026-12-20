@@ -61,8 +61,8 @@ func _process(delta: float) -> void:
 			_out_at[i] = _t
 	if not finished:
 		var nozzle := Vector2(_walk_x + 11.0 * PX, GROUND - 2.0 * PX - _hop())
-		for k in 2:
-			_spray.append([nozzle.x, nozzle.y, _rng.randf_range(90.0, 150.0), _rng.randf_range(-70.0, -20.0), 0.0])
+		for k in 3:
+			_spray.append([nozzle.x, nozzle.y, _rng.randf_range(170.0, 240.0), _rng.randf_range(-120.0, -60.0), 0.0])
 	var keep: Array = []
 	for p: Array in _spray:
 		p[3] += 260.0 * delta
@@ -95,7 +95,7 @@ func _draw() -> void:
 	# Löschschaum
 	for p: Array in _spray:
 		var a := 1.0 - float(p[4]) / 1.2
-		draw_rect(Rect2(floorf(p[0] / 3.0) * 3.0, floorf(p[1] / 3.0) * 3.0, 4, 4), Color(0.9, 0.96, 1.0, clampf(a + 0.3, 0.0, 1.0)))
+		draw_rect(Rect2(floorf(p[0] / 3.0) * 3.0, floorf(p[1] / 3.0) * 3.0, 6, 6), Color(0.75, 0.9, 1.0, clampf(a + 0.3, 0.0, 1.0)))
 	# Löschi
 	_draw_sprite(Vector2(floorf(_walk_x / PX) * PX, GROUND - SPRITE.size() * PX - floorf(_hop() / PX) * PX))
 	if finished:

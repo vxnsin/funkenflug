@@ -92,6 +92,36 @@ func set_prompt(text: String) -> void:
 	_prompt.text = "[E]  " + text if text != "" else ""
 
 
+## Benachrichtigungs-Karte, die oben rechts hereinrutscht (z. B. neue Mail).
+func notify(icon: String, title: String, text: String, seconds: float = 6.0) -> void:
+	var card := PanelContainer.new()
+	var sb := UiTheme.box(Color(0.12, 0.11, 0.16, 0.95), Color("2f7fc1"), 3, 10)
+	sb.border_width_left = 8
+	card.add_theme_stylebox_override("panel", sb)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(320, 0)
+	_root.add_child(card)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	card.add_child(h)
+	h.add_child(PixelIcons.rect(icon, 40))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	h.add_child(v)
+	v.add_child(UiTheme.label(title, 17, UiTheme.C_YELLOW))
+	var l := UiTheme.label(text, 13, UiTheme.C_WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(250, 0)
+	v.add_child(l)
+	card.position = Vector2(980, 60)
+	Sfx.play("ui_confirm", 1.2)
+	var tw := card.create_tween()
+	tw.tween_property(card, "position:x", 960.0 - 340.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(seconds)
+	tw.tween_property(card, "position:x", 980.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(card.queue_free)
+
+
 func toast(text: String, seconds: float = 3.0) -> void:
 	_toast.text = text
 	_toast_t = seconds

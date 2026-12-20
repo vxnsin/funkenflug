@@ -91,6 +91,49 @@ static func label(text: String, size: int = 16, color: Color = C_WHITE) -> Label
 	return l
 
 
+## Pixel-Knopf mit "3D-Kante" unten (wie ein Spielautomaten-Knopf). col = Grundfarbe.
+static func bevel(col: Color, pressed: bool = false) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = col
+	s.border_color = col.darkened(0.45)
+	s.border_width_left = 3
+	s.border_width_right = 3
+	s.border_width_top = 3 if pressed else 2
+	s.border_width_bottom = 2 if pressed else 6
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 8 if pressed else 5
+	s.content_margin_bottom = 4 if pressed else 7
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 0 if pressed else 2
+	s.shadow_offset = Vector2(0, 3)
+	return s
+
+
+static func big_button(text: String, min_size: Vector2 = Vector2.ZERO, col: Color = C_RED, font: int = 20) -> Button:
+	var b := button(text, min_size)
+	b.add_theme_stylebox_override("normal", bevel(col))
+	b.add_theme_stylebox_override("hover", bevel(col.lightened(0.18)))
+	b.add_theme_stylebox_override("pressed", bevel(col.darkened(0.1), true))
+	b.add_theme_stylebox_override("focus", bevel(col.lightened(0.18)))
+	b.add_theme_font_size_override("font_size", font)
+	b.add_theme_color_override("font_color", C_WHITE)
+	b.add_theme_color_override("font_hover_color", C_WHITE)
+	b.add_theme_color_override("font_pressed_color", C_CREAM)
+	b.add_theme_color_override("font_outline_color", col.darkened(0.6))
+	b.add_theme_constant_override("outline_size", 6)
+	# kleiner Hüpfer beim Drüberfahren
+	b.mouse_entered.connect(func() -> void:
+		b.pivot_offset = b.size / 2.0
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(1.05, 1.05), 0.08)
+		tw.tween_property(b, "scale", Vector2(1.03, 1.03), 0.08))
+	b.mouse_exited.connect(func() -> void:
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.1))
+	return b
+
+
 static func button(text: String, min_size: Vector2 = Vector2.ZERO) -> Button:
 	var b := Button.new()
 	b.text = text

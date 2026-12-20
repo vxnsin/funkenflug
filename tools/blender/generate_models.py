@@ -1728,4 +1728,24 @@ def _(m):
 
 
 
+@model("moebel_tastatur")
+def _(m):
+    m.box(0.44, 0.15, 0.02, 0, 0, 0, "schwarz")
+    for r in range(4):                                  # Tastenreihen
+        y = 0.05 - r * 0.033
+        for c in range(13):
+            x = -0.19 + c * 0.0317
+            m.box(0.026, 0.026, 0.012, x, y, 0.02, "dunkelgrau")
+    m.box(0.15, 0.026, 0.012, 0.0, -0.082 + 0.0, 0.02, "dunkelgrau")   # Leertaste
+    m.box(0.02, 0.012, 0.006, 0.18, 0.068, 0.02, "gruen")              # Status-LED
+
+
+@model("moebel_maus")
+def _(m):
+    m.box(0.06, 0.10, 0.022, 0, 0, 0, "schwarz")
+    m.box(0.05, 0.08, 0.012, 0, -0.005, 0.022, "dunkelgrau")
+    m.box(0.004, 0.035, 0.004, 0, 0.025, 0.034, "schwarz")             # Tastenspalt
+    m.box(0.008, 0.012, 0.006, 0, 0.02, 0.034, "rot")                  # Mausrad
+
+
 run("props.blend")
