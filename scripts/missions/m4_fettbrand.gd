@@ -40,7 +40,7 @@ func _intro() -> Array:
 
 func _build() -> void:
 	# --- Küchenzeile an der Nordwand
-	sign_text("PAUSENKÜCHE", Vector3(0, 2.75, -HZ + 0.03), S, 0.26, UiTheme.C_RED)
+	sign_plate("PAUSENKÜCHE", Vector3(0, 2.75, -HZ), S, 0.26, "room")
 	place("deko_kuehlschrank", Vector3(-7.2, 0, -HZ), S, "wall_floor")
 	_herd = place("moebel_herd", Vector3(-5.6, 0, -HZ), S, "wall_floor", "Herd ausschalten")
 	_herd.interacted.connect(func(_p: Node) -> void: _herd_off())
@@ -69,7 +69,7 @@ func _build() -> void:
 	make_pickup("deckel", Vector3(-1.2, 0, -2.2), S, 1.0, "top", t1)
 	# --- Westwand: Löschdecke, Verbotsschild
 	make_pickup("decke", Vector3(-HX, 1.3, -3.0), E, 2.2, "wall")
-	sign_text("LÖSCHDECKE", Vector3(-HX + 0.03, 1.9, -3.0), E, 0.13, UiTheme.C_RED)
+	sign_plate("LÖSCHDECKE", Vector3(-HX, 1.9, -3.0), E, 0.13, "fire")
 	place("schild_feuer_verboten", Vector3(-HX, 1.7, -0.6), E, "wall", "", 1.2, null, false)
 	# Gemütliche Sitzecke und Fliesenspiegel, damit die Pausenküche bewohnt aussieht
 	var tile := pixel_material("fliese", 4.0)

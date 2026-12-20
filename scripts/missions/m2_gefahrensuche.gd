@@ -57,7 +57,7 @@ func _build() -> void:
 	_register(keil, "hazard", "keil", "Die Brandschutztür ist mit einem Holzkeil offen gehalten.",
 		"Brandschutztüren müssen von selbst zufallen, damit sich Feuer und Rauch nicht ausbreiten. Ein Keil macht sie wirkungslos.")
 	place("schild_fluchtweg_pfeil", Vector3(4.0, 2.55, z - 0.1), N, "wall", "", 1.2, null, false)
-	sign_text("BÜRO · VERTRIEB", Vector3(0.0, 2.6, -HZ + 0.03), S, 0.22, Color("2b3a55"))
+	sign_plate("BÜRO · VERTRIEB", Vector3(0.0, 2.6, -HZ), S, 0.22, "room")
 
 	# --- Zwei Schreibtisch-Inseln mit Monitor, Tastatur, Maus und PC. Alle Kabel laufen zur Bodensteckdose.
 	var desks := {}

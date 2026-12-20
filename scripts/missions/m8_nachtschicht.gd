@@ -30,6 +30,9 @@ var _gate: Node3D
 var _gate_btn: Interactable
 var _charger: Interactable
 var _ff: Interactable
+var _horn: AudioStreamPlayer
+var _ff_mark: Node3D
+var _trupp: Array = []
 var _truck: Node3D
 var _blue: Array = []
 var _led: OmniLight3D
@@ -66,7 +69,7 @@ func _build() -> void:
 			env.ambient_light_color = Color("6a7ab0")
 			env.background_color = Color("070914")
 	call_deferred("_attach_flashlight")
-	_dim(sign_text("LAGER · HALLE 2", Vector3(-HX, 3.3, -1.0), E, 0.3, UiTheme.C_YELLOW, 0.0, Color("1d1f23")))
+	_dim(sign_plate("LAGER · HALLE 2", Vector3(-HX, 3.3, -1.0), E, 0.3, "header"))
 	# --- Regalreihen
 	for i in 4:
 		fill_shelf(place("moebel_lagerregal", Vector3(-8.6 + i * 2.1, 0, -HZ), S, "wall_floor"), 80 + i)
@@ -87,7 +90,7 @@ func _build() -> void:
 	for t: Array in [[Vector3(4.0, 0.012, 0.08), Vector3(HX - 2.0, 0.006, -2.6)], [Vector3(0.08, 0.012, 4.4), Vector3(HX - 4.0, 0.006, -4.8)]]:
 		var tb := solid_box(t[0], t[1], tape, false)
 		tb.set_meta("audit_skip", true)
-	_dim(sign_text("LADEZONE", Vector3(8.6, 3.0, -HZ), S, 0.3, UiTheme.C_YELLOW, 0.0, Color("1d1f23")))
+	_dim(sign_plate("LADEZONE", Vector3(8.6, 3.0, -HZ), S, 0.3, "header"))
 	place("schild_rauchen_verboten", Vector3(HX, 1.9, -3.3), W, "wall", "", 1.2, null, false)
 	# Rauchmelder 07 über der Ladezone mit blinkender LED
 	place("moebel_rauchmelder", Vector3(9.4, H, -4.9), S, "ceiling", "", 1.5, null, false)
@@ -99,7 +102,7 @@ func _build() -> void:
 	_notaus.remove_meta("solid")
 	_notaus.prompt_text = "Not-Aus Ladezone drücken"
 	_notaus.interacted.connect(func(_p: Node) -> void: _press_notaus())
-	_dim(sign_text("NOT-AUS LADEZONE", Vector3(6.3, 1.82, -HZ), S, 0.12, UiTheme.C_RED))
+	_dim(sign_plate("NOT-AUS LADEZONE", Vector3(6.3, 1.82, -HZ), S, 0.12, "fire"))
 	# CO2-Löscher bei der Ladezone, ABC-Löscher in der Halle
 	make_pickup("co2", Vector3(4.9, 0.9, -HZ), S, 1.2, "wall")
 	place("schild_loescher", Vector3(4.9, 1.75, -HZ), S, "wall", "", 1.0, null, false)
@@ -113,14 +116,14 @@ func _build() -> void:
 	var scr := solid_box(Vector3(0.6, 0.26, 0.02), Vector3(2.4, 1.56, HZ - 0.125), pixel_material("dunkel"), false)
 	scr.set_meta("audit_skip", true)
 	_bmz_led = sign_text("ALARM", Vector3(2.4, 1.56, HZ - 0.135), N, 0.12, UiTheme.C_RED)
-	sign_text("BRANDMELDEZENTRALE", Vector3(2.4, 1.95, HZ), N, 0.11, UiTheme.C_WHITE)
+	sign_plate("BRANDMELDEZENTRALE", Vector3(2.4, 1.95, HZ), N, 0.11, "fire")
 	_phone = solid_box(Vector3(0.3, 0.4, 0.12), Vector3(3.6, 1.4, HZ - 0.06), pixel_material("rot"), true) as Interactable
 	_phone.remove_meta("solid")
 	_phone.prompt_text = "Notruf 112"
 	_phone.interacted.connect(func(_p: Node) -> void: _call_112())
 	var hr := solid_box(Vector3(0.08, 0.3, 0.06), Vector3(3.5, 1.4, HZ - 0.15), pixel_material("dunkel"), false)
 	hr.set_meta("audit_skip", true)
-	sign_text("NOTRUF 112", Vector3(3.6, 1.8, HZ), N, 0.12, UiTheme.C_RED)
+	sign_plate("NOTRUF 112", Vector3(3.6, 1.8, HZ), N, 0.12, "fire")
 	# --- Rolltor Ost mit Taster
 	_gate = solid_box(Vector3(0.12, 2.2, 1.1), Vector3(HX + 0.15, 1.1, 0), pixel_material("metall", 4.0), true)
 	_gate.remove_meta("solid")
@@ -131,7 +134,7 @@ func _build() -> void:
 	_gate_btn.remove_meta("solid")
 	_gate_btn.prompt_text = "Rolltor öffnen"
 	_gate_btn.interacted.connect(func(_p: Node) -> void: _open_gate())
-	_dim(sign_text("TOR OST", Vector3(HX, 2.5, 0), W, 0.16, UiTheme.C_WHITE, 0.0, Color("1d1f23")))
+	_dim(sign_plate("TOR OST", Vector3(HX, 2.5, 0), W, 0.16, "header"))
 	# Notausgangsschilder leuchten (Notbeleuchtung)
 	omni(Vector3(0, 2.6, HZ - 0.3), 0.5, 3.0, Color("3cff7a"))
 	# --- Draußen: Hof mit Zufahrt
@@ -255,7 +258,7 @@ func _call_112() -> void:
 			return
 		var q: Dictionary = CALL[i]
 		_dbg_answer = int(q["c"])
-		choose("Notruf 112", str(q["q"]), q["a"] as Array, func(a: int) -> void:
+		choose("Notruf 112 · Leitstelle", str(q["q"]), q["a"] as Array, func(a: int) -> void:
 			if a == int(q["c"]):
 				Sfx.play("dialog_blip", 1.0, -6.0)
 				state["i"] += 1
@@ -264,8 +267,8 @@ func _call_112() -> void:
 				strikes += 1
 				time_left = maxf(time_left - 10.0, 1.0)
 				Sfx.play("ui_error")
-				say("Löschi", ["Nicht ganz. %s" % q["e"]], func() -> void: step[0].call()))
-	step[0].call()
+				say("Löschi", ["Nicht ganz. %s" % q["e"]], func() -> void: step[0].call()), "phone")
+	dial("112", func() -> void: step[0].call())
 
 
 func _open_gate() -> void:
@@ -286,6 +289,7 @@ func _truck_arrive() -> void:
 	_truck.position = Vector3(HX + 8.0, 0, -30.0)
 	_truck.rotation.y = yaw_for(S)
 	add_child(_truck)
+	_horn = Sfx.loop("martinshorn_loop", -6.0)
 	for k in 2:
 		var b := OmniLight3D.new()
 		b.light_color = Color("2a6cff")
@@ -297,14 +301,31 @@ func _truck_arrive() -> void:
 	tw.tween_property(_truck, "position:z", -2.0, 9.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_callback(func() -> void:
 		_truck_here = true
-		_ff = place("figur_feuerwehr", Vector3(HX + 3.0, 0, 0.8), W, "floor", "Feuerwehr einweisen")
+		if _horn:
+			var ft := create_tween()
+			ft.tween_property(_horn, "volume_db", -40.0, 1.2)
+			ft.tween_callback(_horn.stop)
+		# Die Mannschaft steigt aus: Einsatzleiter kommt zum Tor, Atemschutztrupp macht sich bereit, Maschinist an der Pumpe
+		_ff = place("figur_feuerwehr", Vector3(HX + 6.4, 0, -1.0), W, "floor", "")
+		npc_walk(_ff, [Vector3(HX + 2.6, 0, 0.8)], 1.8, func() -> void:
+			_ff.collision_layer = 1
+			_ff.prompt_text = "Einsatzleiter einweisen"
+			_ff_mark = QuestMarker.attach(_ff), W)
 		_ff.interacted.connect(func(_p: Node) -> void: _brief())
+		for k in 2:
+			var tr := place("figur_feuerwehr_trupp", Vector3(HX + 6.4, 0, -2.2 - k * 0.6), W, "floor", "", 1.0, null, false)
+			_trupp.append(tr)
+			npc_walk(tr, [Vector3(HX + 3.6 + k * 0.7, 0, 2.0 + k * 0.4)], 1.5, Callable(), W)
+		var ma := place("figur_feuerwehr_maschinist", Vector3(HX + 6.3, 0, 1.6), E, "floor", "", 1.0, null, false)
+		ma.set_meta("audit_skip", true)
+		# B-Schlauch von der Pumpe bis vor das Tor
+		cable([Vector3(HX + 6.7, 0.5, 1.2), Vector3(HX + 6.5, 0.04, 1.4), Vector3(HX + 5.0, 0.04, 2.9), Vector3(HX + 2.2, 0.04, 2.6), Vector3(HX + 1.2, 0.04, 1.6)], Color("d8cfb8"), 0.07)
 		audit_late("m8_truck"))
 
 
 func _brief() -> void:
 	if not _gate_open:
-		say("Feuerwehr", ["Bitte das Tor öffnen, dann können wir rein!"])
+		say("Einsatzleiter", ["Bitte das Tor öffnen, dann können wir rein!"])
 		return
 	choose("Feuerwehr einweisen", "Der Einsatzleiter fragt: Was ist los?",
 		["Brand am Ladegerät des Gabelstaplers, Ladezone hinten rechts. Strom ist aus, mit CO2 gelöscht, der Akku raucht noch. Niemand mehr in der Halle.",
@@ -315,8 +336,12 @@ func _brief() -> void:
 			if _alarm_snd:
 				_alarm_snd.stop()
 			_ff.prompt_text = ""
+			if _ff_mark:
+				_ff_mark.visible = false
 			task_done(5)
-			say("Feuerwehr", ["Danke, das ist eine super Einweisung! Wir übernehmen. Wir kühlen den Akku und prüfen die Halle."], func() -> void:
+			for k in _trupp.size():
+				npc_walk(_trupp[k], [Vector3(HX + 1.0, 0, 0.3 - k * 0.5), Vector3(HX - 1.5, 0, -k * 0.5), Vector3(8.2 - k * 0.6, 0, -3.2)], 1.6)
+			say("Einsatzleiter", ["Danke, das ist eine super Einweisung! Wir übernehmen. Angriffstrupp: Akku kühlen, Halle kontrollieren!"], func() -> void:
 				finish(true, "Mission 8 bestanden", ["Allein in der Nachtschicht hast du alles richtig gemacht: Anzeige gelesen, Ursache gefunden, Strom aus, gelöscht, Notruf, Feuerwehr eingewiesen.",
 					"Merke: Brandmeldeanlage nie selbst zurücksetzen. Bei Elektrobränden erst den Strom weg. Die Feuerwehr an der Zufahrt erwarten."])))
 

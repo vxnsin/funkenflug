@@ -177,12 +177,26 @@ func _ready() -> void:
 		await get_tree().create_timer(0.5).timeout
 		_debug_reach()
 		return
+	if dbg.begins_with("ui:"):
+		# Testansicht der Geräte: LNA_DEBUG=ui:phone / ui:tablet / ui:call
+		await get_tree().create_timer(0.3).timeout
+		var demo := [{"q": "Was brauchst du für ein Feuer?", "a": ["Brennstoff, Sauerstoff und Wärme", "Nur Holz", "Wasser"], "c": 0, "e": "Das ist das Branddreieck."}]
+		if dbg == "ui:phone":
+			dial("112", func() -> void: pass)
+		elif dbg == "ui:call":
+			run_quiz(demo, func(_r: int, _t: int) -> void: pass, "phone", "Notruf 112 · Leitstelle")
+		else:
+			run_quiz(demo, func(_r: int, _t: int) -> void: pass)
+		return
 	if dbg == "auto" or dbg.begins_with("loop:"):
 		await get_tree().create_timer(0.5).timeout
 		running = true
 		_on_start()
 		_debug_auto()
 		_dbg_drive()
+		var dc := OS.get_environment("LNA_CAM").split(",")
+		if dc.size() == 6:
+			_dbg_cam(Vector3(float(dc[0]), float(dc[1]), float(dc[2])), Vector3(float(dc[3]), float(dc[4]), float(dc[5])))
 		return
 	var intro := _intro()
 	_say(str(intro[0]), intro[1] as Array)
@@ -237,7 +251,13 @@ func _dbg_drive() -> void:
 		if finished:
 			break
 		if _choose_n > 0:
-			_choose_pick.call(_dbg_answer)
+			_choose_pick.call(mini(_dbg_answer, _choose_n - 1))
+		elif _cont.is_valid():
+			_cont.call()
+		elif _dbg_hook.is_valid():
+			var h := _dbg_hook
+			_dbg_hook = Callable()
+			h.call()
 		elif hud.is_dialog_open():
 			hud._active = false
 			hud.dialog_finished.emit()
@@ -312,6 +332,10 @@ func _place_windows() -> void:
 			var lp := (c as Label3D).position
 			if lp.z < -HZ + 0.8:
 				blockers.append(AABB(lp - Vector3(1.6, 0.3, 0.1), Vector3(3.2, 0.6, 0.2)))
+		elif c is Node3D and c.has_meta("plate"):
+			var pb := combined_aabb(c, self).grow(0.12)
+			if pb.position.z < -HZ + 0.8:
+				blockers.append(pb)
 		elif c is Node3D and (c.has_meta("model") or c.has_meta("solid")):
 			var bb := combined_aabb(c, self)
 			if bb.size.x > HX or bb.size.y > H - 0.2 or bb.size.z > HZ:
@@ -610,6 +634,13 @@ const HELD_ICONS := {"decke": "decke", "deckel": "deckel", "eimer": "eimer"}
 
 
 func set_held(key: String) -> void:
+	if _held_src and is_instance_valid(_held_src) and str(_held_src.get_meta("key", "")) != key:
+		var old := _held_src
+		_held_src = null
+		if key == "":
+			_show_src(old, true)
+		else:
+			_put_down(old)
 	held = key
 	if _tool and is_instance_valid(_tool):
 		_tool.queue_free()
@@ -623,7 +654,7 @@ func set_held(key: String) -> void:
 		_lbl_held.text = HELD_NAMES.get(key, key)
 		_held_icon.texture = PixelIcons.tex(HELD_ICONS.get(key, "loescher"))
 		_held_bar.visible = HeldTool.is_spray(key)
-		_held_hint.text = "Linke Maustaste halten: sprühen" if HeldTool.is_spray(key) else "E am Brand: benutzen"
+		_held_hint.text = ("Linke Maustaste halten: sprühen" if HeldTool.is_spray(key) else "E am Brand: benutzen") + "  ·  Q: ablegen"
 	Sfx.play("pickup")
 
 
@@ -654,32 +685,40 @@ func say(who: String, lines: Array, then: Callable = Callable()) -> void:
 		hud.dialog_finished.connect(then, CONNECT_ONE_SHOT)
 
 
-func choose(heading: String, body: String, options: Array, cb: Callable) -> void:
+func choose(heading: String, body: String, options: Array, cb: Callable, device: String = "") -> void:
 	## Auswahlfenster mit Antwortknöpfen (auch mit Zifferntasten 1 bis 9). cb bekommt die Nummer der Antwort.
-	_busy += 1
-	player.set_controls(false)
-	var layer := Control.new()
-	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ui_root.add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.03, 0.08, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
-	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(c)
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 16))
-	c.add_child(p)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.custom_minimum_size = Vector2(560, 0)
-	p.add_child(v)
-	v.add_child(UiTheme.label(heading, 22, UiTheme.C_YELLOW))
+	## device "tablet" oder "phone" zeigt es auf einem Tablet oder Handy an.
+	var v: VBoxContainer
+	var layer: Control
+	if device != "":
+		var d := _device_open(device, heading)
+		layer = d["layer"]
+		v = d["v"]
+	else:
+		_busy += 1
+		player.set_controls(false)
+		layer = Control.new()
+		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_ui_root.add_child(layer)
+		var dim := ColorRect.new()
+		dim.color = Color(0.04, 0.03, 0.08, 0.7)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(dim)
+		var c := CenterContainer.new()
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(c)
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 16))
+		c.add_child(p)
+		v = VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		v.custom_minimum_size = Vector2(560, 0)
+		p.add_child(v)
+		v.add_child(UiTheme.label(heading, 22, UiTheme.C_YELLOW))
 	if body != "":
-		var b := UiTheme.label(body, 16, UiTheme.C_WHITE)
+		var b := UiTheme.label(body, 17 if device != "" else 16, UiTheme.C_WHITE)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(540, 0)
+		b.custom_minimum_size = Vector2(v.custom_minimum_size.x - 20, 0)
 		v.add_child(b)
 	_choose_n = options.size()
 	var picked := [false]
@@ -689,55 +728,385 @@ func choose(heading: String, body: String, options: Array, cb: Callable) -> void
 		picked[0] = true
 		_choose_n = 0
 		_choose_pick = Callable()
-		layer.queue_free()
-		_busy -= 1
+		_device_close(layer)
 		cb.call(i)
 		_refresh_controls()
 	_choose_pick = pick
 	for i in options.size():
-		var btn := UiTheme.button("%d  %s" % [i + 1, options[i]], Vector2(0, 36))
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var btn: Button
+		if device != "":
+			btn = _dev_button("%d   %s" % [i + 1, options[i]])
+		else:
+			btn = UiTheme.button("%d  %s" % [i + 1, options[i]], Vector2(0, 36))
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			btn.custom_minimum_size = Vector2(540, 36)
 		btn.pressed.connect(func() -> void: pick.call(i))
 		v.add_child(btn)
 	Sfx.play("window_open")
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if _choose_n > 0 and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
-		var k := (event as InputEventKey).physical_keycode
-		if k >= KEY_1 and k < KEY_1 + _choose_n:
-			_choose_pick.call(int(k) - int(KEY_1))
-			get_viewport().set_input_as_handled()
+# ---------------------------------------------------------------- Tablet und Handy
+const SCREEN := Color("142033")
+var _cont: Callable          # "Weiter" auf dem Gerät (E, Enter, Leertaste)
+var _dial_key: Callable      # Tastendruck beim Wählen
+var _dbg_hook: Callable      # Testhilfe für Bildschirme ohne Antwortknöpfe
 
 
-func run_quiz(questions: Array, done: Callable) -> void:
-	## questions: [{q, a: [Antworten], c: Nummer der richtigen (0-basiert), e: Erklärung}]
+func _device_open(kind: String, app_title: String) -> Dictionary:
+	_busy += 1
+	player.set_controls(false)
+	var phone := kind == "phone"
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.03, 0.07, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	# Gehäuse mit dickem Rand und Kamera
+	var frame := PanelContainer.new()
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color("1b1c21")
+	fs.border_color = Color("5a5f6b")
+	fs.set_border_width_all(4)
+	fs.set_corner_radius_all(44 if phone else 34)
+	fs.content_margin_left = 14 if phone else 28
+	fs.content_margin_right = 14 if phone else 28
+	fs.content_margin_top = 12 if phone else 14
+	fs.content_margin_bottom = 16 if phone else 14
+	fs.shadow_color = Color(0, 0, 0, 0.5)
+	fs.shadow_size = 18
+	frame.add_theme_stylebox_override("panel", fs)
+	c.add_child(frame)
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 8)
+	frame.add_child(fv)
+	var cam_row := CenterContainer.new()
+	fv.add_child(cam_row)
+	var cam := PanelContainer.new()
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = Color("050507")
+	cs.set_corner_radius_all(8)
+	cam.add_theme_stylebox_override("panel", cs)
+	cam.custom_minimum_size = Vector2(80, 12) if phone else Vector2(10, 10)
+	cam_row.add_child(cam)
+	var screen := PanelContainer.new()
+	var ss := StyleBoxFlat.new()
+	ss.bg_color = SCREEN
+	ss.set_corner_radius_all(22 if phone else 14)
+	ss.content_margin_left = 16
+	ss.content_margin_right = 16
+	ss.content_margin_top = 10
+	ss.content_margin_bottom = 16
+	screen.add_theme_stylebox_override("panel", ss)
+	fv.add_child(screen)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6 if phone else 10)
+	v.custom_minimum_size = Vector2(300, 410) if phone else Vector2(640, 360)
+	screen.add_child(v)
+	# Statusleiste
+	var sb := HBoxContainer.new()
+	var tm := UiTheme.label(Time.get_time_string_from_system().substr(0, 5), 13, Color("c9d2e3"))
+	sb.add_child(tm)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sb.add_child(sp)
+	sb.add_child(UiTheme.label("FireNet  ▂▄▆  87 %", 13, Color("c9d2e3")))
+	v.add_child(sb)
+	# App-Kopf
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.add_child(PixelIcons.rect("flame", 22))
+	head.add_child(UiTheme.label(app_title, 20, UiTheme.C_YELLOW))
+	v.add_child(head)
+	var line := ColorRect.new()
+	line.color = Color("2c3c58")
+	line.custom_minimum_size = Vector2(0, 2)
+	v.add_child(line)
+	if phone:
+		# Home-Balken unten
+		var hb_row := CenterContainer.new()
+		fv.add_child(hb_row)
+		var hb := ColorRect.new()
+		hb.color = Color("6b7080")
+		hb.custom_minimum_size = Vector2(110, 5)
+		hb_row.add_child(hb)
+	frame.pivot_offset = Vector2(200, 300)
+	frame.modulate.a = 0.0
+	frame.position.y += 40
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(frame, "modulate:a", 1.0, 0.18)
+	return {"layer": layer, "v": v, "head": head}
+
+
+func _device_close(layer: Control) -> void:
+	if is_instance_valid(layer):
+		layer.queue_free()
+	_busy -= 1
+
+
+func _dev_button(text: String, col: Color = Color("22324d"), h: float = 46.0) -> Button:
+	var b := UiTheme.button(text, Vector2(0, h))
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col.lightened(0.12) if st == "hover" else (col.darkened(0.2) if st == "pressed" else col)
+		sb.border_color = col.lightened(0.35) if st != "hover" else UiTheme.C_YELLOW
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(12)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		b.add_theme_stylebox_override(st, sb)
+	for fc: String in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(fc, UiTheme.C_WHITE)
+	b.add_theme_font_size_override("font_size", 16)
+	return b
+
+
+func run_quiz(questions: Array, done: Callable, device: String = "tablet", app_title: String = "Brandschutz-Quiz") -> void:
+	## questions: [{q, a: [Antworten], c: Nummer der richtigen (0-basiert), e: Erklärung}]. Läuft auf einem Tablet (oder Handy).
+	var d := _device_open(device, app_title)
+	var layer: Control = d["layer"]
+	var v: VBoxContainer = d["v"]
+	var head: HBoxContainer = d["head"]
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	var dots := HBoxContainer.new()
+	dots.add_theme_constant_override("separation", 5)
+	head.add_child(dots)
+	var dot_list: Array = []
+	for k in questions.size():
+		var dt := ColorRect.new()
+		dt.color = Color("3a4a66")
+		dt.custom_minimum_size = Vector2(18 if device == "phone" else 26, 8)
+		dots.add_child(dt)
+		dot_list.append(dt)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(content)
+	var wrap_w := v.custom_minimum_size.x - 10
 	var state := {"i": 0, "right": 0}
-	var step := [Callable()]
-	step[0] = func() -> void:
+	var show_q := [Callable()]
+	show_q[0] = func() -> void:
+		for ch in content.get_children():
+			ch.queue_free()
 		var i: int = state["i"]
 		if i >= questions.size():
+			_device_close(layer)
+			_refresh_controls()
 			done.call(state["right"], questions.size())
 			return
+		(dot_list[i] as ColorRect).color = UiTheme.C_YELLOW
 		var q: Dictionary = questions[i]
-		choose("Quiz %d von %d" % [i + 1, questions.size()], str(q["q"]), q["a"] as Array, func(a: int) -> void:
+		content.add_child(UiTheme.label("Frage %d von %d" % [i + 1, questions.size()], 13, Color("8fa3c4")))
+		var ql := UiTheme.label(str(q["q"]), 19, UiTheme.C_WHITE)
+		ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ql.custom_minimum_size = Vector2(wrap_w, 0)
+		content.add_child(ql)
+		var btns: Array = []
+		var answered := [false]
+		var answer := func(a: int) -> void:
+			if answered[0]:
+				return
+			answered[0] = true
+			_choose_n = 0
+			_choose_pick = Callable()
 			var ok := a == int(q["c"])
 			if ok:
 				state["right"] += 1
 				Sfx.play("success", 1.0, -6.0)
 			else:
 				Sfx.play("ui_error")
-			state["i"] += 1
-			say("Löschi", [("Richtig! " if ok else "Nicht ganz. ") + str(q["e"])], func() -> void: step[0].call()))
-	step[0].call()
+			(dot_list[i] as ColorRect).color = UiTheme.C_GREEN if ok else UiTheme.C_RED
+			for k in btns.size():
+				var bb: Button = btns[k]
+				bb.disabled = true
+				if k == int(q["c"]):
+					_tint_btn(bb, Color("1f7a43"))
+				elif k == a:
+					_tint_btn(bb, Color("8c2a2a"))
+			var fb := PanelContainer.new()
+			var fs := StyleBoxFlat.new()
+			fs.bg_color = Color("163a26") if ok else Color("3d1a1a")
+			fs.border_color = UiTheme.C_GREEN if ok else UiTheme.C_RED
+			fs.set_border_width_all(2)
+			fs.set_corner_radius_all(10)
+			fs.content_margin_left = 12
+			fs.content_margin_right = 12
+			fs.content_margin_top = 8
+			fs.content_margin_bottom = 8
+			fb.add_theme_stylebox_override("panel", fs)
+			var fl := UiTheme.label(("Richtig! " if ok else "Nicht ganz. ") + str(q["e"]), 15, UiTheme.C_WHITE)
+			fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fl.custom_minimum_size = Vector2(wrap_w - 30, 0)
+			fb.add_child(fl)
+			content.add_child(fb)
+			var go := func() -> void:
+				_cont = Callable()
+				state["i"] += 1
+				show_q[0].call()
+			var nb := _dev_button("Weiter  (E)", Color("b8560a"), 40)
+			nb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nb.pressed.connect(go)
+			content.add_child(nb)
+			_cont = go
+		for k in (q["a"] as Array).size():
+			var bt := _dev_button("%d   %s" % [k + 1, q["a"][k]])
+			bt.pressed.connect(func() -> void: answer.call(k))
+			content.add_child(bt)
+			btns.append(bt)
+		_choose_n = btns.size()
+		_choose_pick = answer
+	show_q[0].call()
+	Sfx.play("window_open")
+
+
+func _tint_btn(b: Button, col: Color) -> void:
+	for st: String in ["normal", "disabled"]:
+		var sb := (b.get_theme_stylebox(st) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.bg_color = col
+		sb.border_color = col.lightened(0.4)
+		b.add_theme_stylebox_override(st, sb)
+
+
+## Handy mit Tastenfeld: Man muss die Nummer selbst eintippen und auf den grünen Hörer drücken.
+func dial(number: String, then: Callable) -> void:
+	var d := _device_open("phone", "Telefon")
+	var layer: Control = d["layer"]
+	var v: VBoxContainer = d["v"]
+	var hint := UiTheme.label("Welche Nummer wählst du im Notfall?", 14, Color("8fa3c4"))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(300, 0)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hint)
+	var disp := UiTheme.label("", 36, UiTheme.C_WHITE)
+	disp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	disp.custom_minimum_size = Vector2(0, 44)
+	v.add_child(disp)
+	var typed := [""]
+	var busy := [false]
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	var gc := CenterContainer.new()
+	gc.add_child(grid)
+	v.add_child(gc)
+	var press := func(ch: String) -> void:
+		if busy[0] or typed[0].length() >= 12:
+			return
+		typed[0] += ch
+		disp.text = typed[0]
+		Sfx.play("ui_click", 1.0 + ch.unicode_at(0) % 10 * 0.04, -6.0)
+	for ch: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
+		var kb := _dev_button(ch, Color("2a3550"), 38)
+		kb.custom_minimum_size = Vector2(70, 38)
+		kb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kb.add_theme_font_size_override("font_size", 22)
+		kb.pressed.connect(func() -> void: press.call(ch))
+		grid.add_child(kb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(row)
+	var del := _dev_button("Löschen", Color("3a3e4a"), 40)
+	del.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	del.custom_minimum_size = Vector2(100, 40)
+	row.add_child(del)
+	var call_b := _dev_button("Anrufen", Color("1f8a46"), 40)
+	call_b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	call_b.custom_minimum_size = Vector2(140, 40)
+	row.add_child(call_b)
+	var backspace := func() -> void:
+		if busy[0] or typed[0] == "":
+			return
+		typed[0] = typed[0].substr(0, typed[0].length() - 1)
+		disp.text = typed[0]
+	del.pressed.connect(backspace)
+	var do_call := func() -> void:
+		if busy[0]:
+			return
+		if typed[0] != number:
+			Sfx.play("ui_error")
+			hint.text = "Das ist nicht die Notrufnummer. Feuerwehr und Rettungsdienst erreichst du immer unter 112." if typed[0] != "" else "Tippe zuerst die Nummer ein."
+			hint.add_theme_color_override("font_color", Color("ff8a80"))
+			if typed[0] != "":
+				strikes += 1
+				time_left = maxf(time_left - 5.0, 1.0)
+			typed[0] = ""
+			disp.text = ""
+			return
+		busy[0] = true
+		_dial_key = Callable()
+		_dbg_hook = Callable()
+		hint.text = "Notruf · Leitstelle Feuerwehr"
+		hint.add_theme_color_override("font_color", UiTheme.C_GREEN)
+		disp.text = "112"
+		grid.visible = false
+		row.visible = false
+		var st := UiTheme.label("Verbinde ...", 18, Color("c9d2e3"))
+		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(st)
+		Sfx.play("dialog_blip", 0.6, -4.0)
+		get_tree().create_timer(0.7).timeout.connect(func() -> void:
+			Sfx.play("dialog_blip", 0.6, -4.0)
+			st.text = "Verbunden · 00:01")
+		get_tree().create_timer(1.4).timeout.connect(func() -> void:
+			_device_close(layer)
+			then.call())
+	call_b.pressed.connect(do_call)
+	_dial_key = func(k: int) -> void:
+		if k >= KEY_0 and k <= KEY_9:
+			press.call(str(k - KEY_0))
+		elif k >= KEY_KP_0 and k <= KEY_KP_9:
+			press.call(str(k - KEY_KP_0))
+		elif k == KEY_BACKSPACE:
+			backspace.call()
+		elif k == KEY_ENTER or k == KEY_KP_ENTER:
+			do_call.call()
+	_dbg_hook = func() -> void:
+		typed[0] = number
+		do_call.call()
+	Sfx.play("window_open")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not (event as InputEventKey).pressed or (event as InputEventKey).echo:
+		return
+	var k := (event as InputEventKey).physical_keycode
+	if _dial_key.is_valid():
+		_dial_key.call(int(k))
+		get_viewport().set_input_as_handled()
+		return
+	if _choose_n > 0 and k >= KEY_1 and k < KEY_1 + _choose_n:
+		_choose_pick.call(int(k) - int(KEY_1))
+		get_viewport().set_input_as_handled()
+		return
+	if _cont.is_valid() and (k == KEY_E or k == KEY_ENTER or k == KEY_SPACE or k == KEY_KP_ENTER):
+		_cont.call()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("drop") and _busy == 0:
+		drop_held()
+		get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- Aufnehmbare Dinge
 ## Legt etwas Aufnehmbares hin. on/support wie bei place(): "floor", "top" (auf support) oder "wall" (pos auf der Wandfläche).
 func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float = 1.0, on: String = "floor", support: Node3D = null) -> Interactable:
 	var body: Interactable
-	if HELD_MODELS.has(key):
-		body = place(HELD_MODELS[key], pos, facing, on, "%s nehmen" % HELD_NAMES[key], scale_f, support)
+	var mdl: String = PICKUP_MODELS.get(key, "")
+	if mdl != "":
+		body = place(mdl, pos, facing, on, "%s nehmen" % HELD_NAMES[key], scale_f, support)
 	else:
 		# einfacher Metalldeckel
 		var m := StandardMaterial3D.new()
@@ -754,10 +1123,216 @@ func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float 
 		knob.material_override = m
 		knob.position = Vector3(0, 0.05, 0)
 		body.add_child(knob)
-	body.interacted.connect(func(_p: Node) -> void:
-		set_held(key)
-		toast("%s genommen." % HELD_NAMES[key]))
+	body.set_meta("key", key)
+	body.interacted.connect(func(_p: Node) -> void: _take(body))
 	return body
+
+
+const PICKUP_MODELS := {
+	"wasser": "item_feuerloescher_wasser", "schaum": "item_feuerloescher_schaum", "co2": "item_feuerloescher_co2",
+	"abc": "item_feuerloescher_abc", "fett": "item_feuerloescher_fett", "decke": "item_loeschdecke", "eimer": "item_eimer",
+}
+var _held_src: Interactable = null   # der Gegenstand aus der Welt, den man gerade trägt
+
+
+func _take(body: Interactable) -> void:
+	if _busy > 0 or finished:
+		return
+	var key: String = body.get_meta("key")
+	if _held_src and is_instance_valid(_held_src) and _held_src != body:
+		var old := _held_src
+		_held_src = null
+		_put_down(old)
+	_show_src(body, false)
+	_held_src = body
+	set_held(key)
+	toast("%s genommen.  Q: ablegen" % HELD_NAMES[key], 3.0)
+
+
+func _show_src(b: Interactable, on: bool) -> void:
+	if not b.has_meta("layer"):
+		b.set_meta("layer", b.collision_layer)
+	b.visible = on
+	b.enabled = on
+	b.collision_layer = int(b.get_meta("layer")) if on else 0
+
+
+## Legt den Gegenstand vor dem Spieler ab: auf den Boden oder auf die Tischplatte, die dort steht.
+func _put_down(b: Interactable) -> void:
+	var fwd := -player.camera.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3(0, 0, -1)
+	var spot := player.global_position + fwd * 0.85
+	var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 1.5, 0), spot + Vector3(0, -0.5, 0))
+	q.exclude = [player.get_rid(), b.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var y := 0.0
+	if not hit.is_empty() and (hit["position"] as Vector3).y < 1.3:
+		y = (hit["position"] as Vector3).y
+	b.rotation = Vector3(0, yaw_for(-fwd), 0)
+	b.global_position = Vector3(spot.x, y, spot.z)
+	_show_src(b, true)
+	var a := combined_aabb(b, self)
+	b.global_position.y += y - a.position.y
+	Sfx.play("pickup", 0.8, -4.0)
+
+
+func drop_held() -> void:
+	if held == "" or finished or _busy > 0 or hud.is_dialog_open():
+		return
+	var name_h: String = HELD_NAMES.get(held, held)
+	var src := _held_src
+	_held_src = null
+	if src == null or not is_instance_valid(src):
+		if not PICKUP_MODELS.has(held):
+			toast("Das kannst du hier nicht ablegen.", 2.5)
+			_held_src = src
+			return
+		src = make_pickup(held, player.global_position, S)
+	_put_down(src)
+	set_held("")
+	toast("%s abgelegt." % name_h, 2.5)
+
+
+## Decke oder Deckel liegt nach dem Löschen sichtbar auf dem Brandherd.
+func _cover_fire(fire: Dictionary, kind: String) -> void:
+	var base: AABB = fire.get("base", AABB((fire["body"] as Node3D).global_position - Vector3(0.25, 0.3, 0.25), Vector3(0.5, 0.3, 0.5)))
+	var top := Vector3(base.get_center().x, base.end.y, base.get_center().z)
+	var root := Node3D.new()
+	root.set_meta("audit_skip", true)
+	add_child(root)
+	root.global_position = top + Vector3(0, 0.45, 0)
+	var w := maxf(base.size.x, base.size.z)
+	if kind == "deckel":
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("9aa0a8")
+		m.metallic = 0.4
+		var lid := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = w * 0.5 + 0.03
+		cm.bottom_radius = w * 0.5 + 0.03
+		cm.height = 0.025
+		cm.radial_segments = 12
+		lid.mesh = cm
+		lid.material_override = m
+		lid.position.y = 0.0125
+		root.add_child(lid)
+		var knob := MeshInstance3D.new()
+		var km := CylinderMesh.new()
+		km.top_radius = 0.035
+		km.bottom_radius = 0.045
+		km.height = 0.05
+		km.radial_segments = 8
+		knob.mesh = km
+		knob.material_override = pixel_material("dunkel")
+		knob.position.y = 0.05
+		root.add_child(knob)
+	else:
+		# Löschdecke: liegt oben flach drauf, an den Seiten hängt der Stoff herunter, rote Zuglaschen an den Ecken
+		var cloth := StandardMaterial3D.new()
+		cloth.albedo_color = Color("e7e1d2")
+		cloth.roughness = 1.0
+		var c := w + 0.16
+		var drop := minf(0.34, base.size.y * 0.8)
+		var top_m := MeshInstance3D.new()
+		var tb := BoxMesh.new()
+		tb.size = Vector3(c, 0.02, c)
+		top_m.mesh = tb
+		top_m.material_override = cloth
+		top_m.position.y = 0.01
+		root.add_child(top_m)
+		for k in 4:
+			var ang := k * PI / 2.0
+			var dir := Vector3(sin(ang), 0, cos(ang))
+			var flap := MeshInstance3D.new()
+			var fb := BoxMesh.new()
+			fb.size = Vector3(c + 0.04, drop, 0.02)
+			flap.mesh = fb
+			flap.material_override = cloth
+			flap.rotation.y = ang
+			flap.position = dir * (c * 0.5 + 0.03) + Vector3(0, -drop * 0.5 + 0.01, 0)
+			flap.rotate_object_local(Vector3.RIGHT, 0.22)
+			root.add_child(flap)
+			var tab := MeshInstance3D.new()
+			var tbm := BoxMesh.new()
+			tbm.size = Vector3(0.05, 0.11, 0.025)
+			tab.mesh = tbm
+			tab.material_override = pixel_material("rot")
+			var cd := Vector3(sin(ang + PI / 4.0), 0, cos(ang + PI / 4.0)) * (c * 0.5 + 0.04) * 1.41
+			tab.position = cd + Vector3(0, -0.05, 0)
+			tab.rotation.y = ang + PI / 4.0
+			root.add_child(tab)
+		# eine Falte in der Mitte
+		var fold := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(c * 0.8, 0.025, 0.05)
+		fold.mesh = fm
+		fold.material_override = cloth
+		fold.position = Vector3(0, 0.025, 0.06)
+		fold.rotation.y = 0.3
+		root.add_child(fold)
+	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(root, "global_position", top, 0.28)
+	tw.tween_callback(func() -> void:
+		Sfx.play("pickup", 0.6, -2.0)
+		var puff := smoke_cloud(top + Vector3(0, 0.3, 0), 0.6)
+		get_tree().create_timer(3.0).timeout.connect(puff.queue_free))
+
+
+# ---------------------------------------------------------------- Laufende Figuren
+## Lässt eine Figur Punkt für Punkt laufen: dreht sich in Laufrichtung, wippt beim Gehen, kein Zusammenstoß mit dem Spieler.
+func npc_walk(n: Node3D, pts: Array, speed: float = 1.7, then: Callable = Callable(), face_end: Vector3 = Vector3.ZERO) -> void:
+	if n is CollisionObject3D:
+		(n as CollisionObject3D).collision_layer = 0
+	if n is Interactable:
+		(n as Interactable).prompt_text = ""
+	var model: Node3D = null
+	for c in n.get_children():
+		if c is Node3D and not (c is CollisionShape3D) and not (c is Label3D):
+			model = c
+			break
+	var base_y := model.position.y if model else 0.0
+	var bob: Tween = null
+	if model:
+		bob = create_tween().set_loops()
+		bob.tween_property(model, "position:y", base_y + 0.055, 0.17).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(model, "rotation:z", 0.06, 0.17)
+		bob.tween_property(model, "position:y", base_y, 0.17).set_trans(Tween.TRANS_SINE)
+		bob.parallel().tween_property(model, "rotation:z", -0.06, 0.17)
+	var tw := create_tween()
+	var cur := n.global_position
+	var yaw := n.rotation.y
+	for p: Vector3 in pts:
+		var d := Vector3(p.x - cur.x, 0, p.z - cur.z)
+		if d.length() < 0.02:
+			continue
+		var want := yaw_for(d.normalized())
+		yaw += wrapf(want - yaw, -PI, PI)
+		tw.tween_property(n, "rotation:y", yaw, 0.2)
+		var nxt := Vector3(p.x, cur.y, p.z)
+		tw.tween_property(n, "global_position", nxt, d.length() / speed)
+		cur = nxt
+	tw.tween_callback(func() -> void:
+		if bob:
+			bob.kill()
+			model.position.y = base_y
+			model.rotation.z = 0.0
+		if face_end != Vector3.ZERO:
+			n.rotation.y = yaw_for(face_end)
+		if then.is_valid():
+			then.call())
+
+
+## Figur geht zum Notausgang, öffnet die Tür, geht hinaus und die Tür fällt wieder zu.
+func npc_leave(n: Node3D, side: float = 0.0, then: Callable = Callable()) -> void:
+	npc_walk(n, [Vector3(side * 0.35, 0, HZ - 1.3)], 2.0, func() -> void:
+		door_open(exit_leaf, true)
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			npc_walk(n, [Vector3(0, 0, HZ - 0.5), Vector3(0, 0, HZ + 1.3)], 2.0, func() -> void:
+				n.visible = false
+				door_open(exit_leaf, false)
+				if then.is_valid():
+					then.call())))
 
 
 # ---------------------------------------------------------------- Feuer
@@ -779,7 +1354,9 @@ func top_of(n: Node3D) -> float:
 ## Feuer genau auf der Oberseite eines Gegenstands (Mitte der Grundfläche), sink = wie tief es in einem Behälter sitzt.
 func fire_on(n: Node3D, cls: String, fire_title: String, size: float = 1.5, sink: float = 0.0) -> Dictionary:
 	var a := combined_aabb(n, self)
-	return spawn_fire(Vector3(a.get_center().x, a.end.y - sink, a.get_center().z), cls, fire_title, size)
+	var f := spawn_fire(Vector3(a.get_center().x, a.end.y - sink, a.get_center().z), cls, fire_title, size)
+	f["base"] = a
+	return f
 
 
 func spawn_fire(pos: Vector3, cls: String, fire_title: String, size: float = 1.5) -> Dictionary:
@@ -895,7 +1472,16 @@ func try_extinguish(fire: Dictionary) -> void:
 		if held != "decke" and held != "deckel":
 			Sfx.play("spray")
 			spray_effect(tpos + Vector3(0, 0.3, 0))
-		extinguish(fire)
+			extinguish(fire)
+		else:
+			var used := held
+			extinguish(fire)
+			_cover_fire(fire, used)
+			var src := _held_src
+			_held_src = null
+			if src and is_instance_valid(src):
+				src.queue_free()
+			set_held("")
 	else:
 		penalty(15, res, fire)
 
@@ -1029,3 +1615,7 @@ func _result_panel(success: bool, heading: String, lines: Array, first_time: boo
 		_go_lobby())
 	row.add_child(back)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _exit_tree() -> void:
+	Sfx.stop_loops()

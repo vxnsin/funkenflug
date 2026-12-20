@@ -457,3 +457,75 @@ func cable(pts: Array, col: Color = Color("2a2c31"), th: float = 0.016) -> Node3
 		mi.transform = Transform3D(Basis.looking_at(d, up), (a + b) * 0.5)
 		root.add_child(mi)
 	return root
+
+
+## Richtiges Schild: Platte mit Rand und Schrauben, Text darauf. pos liegt auf der Wandfläche.
+## style: header (dunkel, gelb), room (weiß, blau), fire (rot, weiß), rescue (grün, weiß), warn (gelb, schwarz), ok (grün), number (orange, groß)
+const PLATE_STYLES := {
+	"header": [Color("1d1f23"), Color("fcbf49"), Color("fcbf49")],
+	"room": [Color("f4f2ec"), Color("24345a"), Color("24345a")],
+	"fire": [Color("c62828"), Color("ffffff"), Color("ffffff")],
+	"rescue": [Color("1f7a43"), Color("ffffff"), Color("ffffff")],
+	"warn": [Color("fcbf49"), Color("1d1f23"), Color("1d1f23")],
+	"ok": [Color("1f7a43"), Color("ffffff"), Color("cfe9d6")],
+	"number": [Color("f77f00"), Color("ffffff"), Color("ffffff")],
+}
+
+
+func sign_plate(text: String, pos: Vector3, facing: Vector3, em: float = 0.14, style: String = "room") -> Label3D:
+	var st: Array = PLATE_STYLES.get(style, PLATE_STYLES["room"])
+	var font := ThemeDB.fallback_font
+	var px := em / 64.0
+	var sz := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 64) * px
+	var pad := em * (0.55 if style != "number" else 0.35)
+	var w := sz.x + pad * 2.0
+	var h := sz.y + pad * 1.2
+	if style == "number":
+		w = maxf(w, h)
+	var root := Node3D.new()
+	root.set_meta("audit_skip", true)
+	root.set_meta("plate", true)
+	root.position = pos
+	root.rotation.y = yaw_for(facing)
+	add_child(root)
+	var bw := maxf(0.012, em * 0.12)
+	var mk := func(size: Vector3, z: float, col: Color) -> void:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = 0.8
+		mi.material_override = m
+		mi.position = Vector3(0, 0, z)
+		root.add_child(mi)
+	mk.call(Vector3(w + bw * 2.0, h + bw * 2.0, 0.02), -0.012, (st[2] as Color).darkened(0.1))
+	mk.call(Vector3(w, h, 0.02), -0.022, st[0])
+	# Schrauben in den Ecken
+	if h > 0.16:
+		for sx in [-1, 1]:
+			for sy in [-1, 1]:
+				var sc := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(0.018, 0.018, 0.006)
+				sc.mesh = sm
+				var smat := StandardMaterial3D.new()
+				smat.albedo_color = Color("b9bec6")
+				sc.material_override = smat
+				sc.position = Vector3(sx * (w / 2.0 - 0.03), sy * (h / 2.0 - 0.03), -0.034)
+				root.add_child(sc)
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.pixel_size = px
+	l.modulate = st[1]
+	l.outline_size = 0
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector3(0, 0, -0.0335)
+	l.rotation.y = PI
+	l.double_sided = false
+	l.shaded = false
+	root.add_child(l)
+	return l

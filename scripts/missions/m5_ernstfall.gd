@@ -68,7 +68,7 @@ func _build() -> void:
 		place("moebel_kartons_stapel", Vector3(px, 0, -1.6), S, "top", "", 1.0, pal)
 	place("moebel_rollwagen", Vector3(4.4, 0, 5.6), S)
 	place("schild_fluchtweg_pfeil", Vector3(2.2, 2.6, HZ), N, "wall", "", 1.4, null, false)
-	sign_text("LOGISTIKZENTRUM · HALLE 1", Vector3(-HX + 0.03, 3.3, -1.0), E, 0.3, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	sign_plate("LOGISTIKZENTRUM · HALLE 1", Vector3(-HX, 3.3, -1.0), E, 0.3, "header")
 	# --- Feuer hinten in der Halle: brennende Paletten mit Ware
 	var spots := [Vector3(-3.2, 0, -5.4), Vector3(0.6, 0, -5.6), Vector3(4.2, 0, -5.0), Vector3(-0.8, 0, -3.4)]
 	for sp: Vector3 in spots:
@@ -91,7 +91,7 @@ func _build() -> void:
 	_phone.prompt_text = "Notruf 112 absetzen"
 	var hoerer := solid_box(Vector3(0.08, 0.3, 0.06), Vector3(-HX + 0.15, 1.35, 2.92), pixel_material("dunkel"), false)
 	hoerer.set_meta("audit_skip", true)
-	sign_text("NOTRUF 112", Vector3(-HX + 0.03, 1.8, 3.0), E, 0.14, UiTheme.C_RED)
+	sign_plate("NOTRUF 112", Vector3(-HX, 1.8, 3.0), E, 0.14, "fire")
 	_phone.interacted.connect(func(_p: Node) -> void: _call_112())
 	# Kollegen
 	var spots2 := [[Vector3(5.5, 0, -1.5), "figur_kollege"], [Vector3(-5.0, 0, -0.2), "figur_kollegin"], [Vector3(9.4, 0, 6.0), "figur_kollege"]]
@@ -137,13 +137,14 @@ func _pull_alarm() -> void:
 func _call_112() -> void:
 	if _called:
 		return
-	say("Löschi", ["Du greifst zum Notruftelefon: 112."], func() -> void:
-		run_quiz(NOTRUF, func(right: int, total: int) -> void:
-			_called = true
-			_phone.prompt_text = ""
-			strikes += total - right
-			task_done(1)
-			say("Löschi", ["Notruf abgesetzt! Richtig beantwortet: %d von %d." % [right, total]])))
+	say("Löschi", ["Du greifst zum Notruftelefon. Wähl die Nummer!"], func() -> void:
+		dial("112", func() -> void:
+			run_quiz(NOTRUF, func(right: int, total: int) -> void:
+				_called = true
+				_phone.prompt_text = ""
+				strikes += total - right
+				task_done(1)
+				say("Löschi", ["Notruf abgesetzt! Richtig beantwortet: %d von %d." % [right, total]]), "phone", "Notruf 112 · Leitstelle")))
 
 
 func _warn(n: Interactable) -> void:
@@ -160,12 +161,7 @@ func _warn(n: Interactable) -> void:
 
 
 func _walk_out(n: Node3D, idx: int) -> void:
-	n.collision_layer = 0
-	var tw := create_tween()
-	var door := Vector3(0, 0, HZ - 1.0)
-	tw.tween_property(n, "global_position", Vector3(door.x, 0, door.z), maxf(n.global_position.distance_to(door) / 2.8, 0.3))
-	tw.tween_property(n, "global_position", Vector3(0, 0, HZ + 2.0), 0.8)
-	tw.tween_property(n, "global_position", Vector3(-3.0 + idx * 3.0, 0, HZ + 6.0), 1.6)
+	npc_leave(n, float(idx - 1))
 
 
 func _first_aid() -> void:

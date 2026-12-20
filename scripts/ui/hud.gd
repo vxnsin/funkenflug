@@ -329,7 +329,7 @@ func _pause_main() -> void:
 		["Zum Hauptmenü", func() -> void:
 			set_paused(false)
 			Sfx.stop_music()
-			get_tree().change_scene_to_file(Game.MENU_SCENE)],
+			Sfx.stop_loops(); get_tree().change_scene_to_file(Game.MENU_SCENE)],
 		["Spiel beenden", func() -> void: get_tree().quit()]]
 	for it: Array in items:
 		var b := UiTheme.button(it[0], Vector2(300, 36))

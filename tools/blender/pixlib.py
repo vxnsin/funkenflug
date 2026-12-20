@@ -29,6 +29,7 @@ PAL = {
     "hellholz": "d9a86a", "karton": "c49a5b", "creme": "f2e3b8", "haut": "e8b890", "metall": "aeb4bb",
     "silber": "d5d9de", "glas": "9fd3e6", "blatt": "3f9b4a", "erde": "6b4a2f", "wand": "ebe4d2",
     "pink": "e07aa0", "lila": "7b5ea7", "chrom": "e4e8ec",
+    "marine": "1f2a44", "leucht": "d8ec3c", "helm": "eeeae0",
     # Außenwelt
     "ziegel": "b5523b", "dach_rot": "9c3b2e", "dach_grau": "5b6068", "dach_braun": "6b4a3a", "putz_creme": "eadfc4",
     "putz_gelb": "f0cf7a", "putz_blau": "9db8d6", "putz_gruen": "a9c9a0", "putz_rosa": "e3b5b0",

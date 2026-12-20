@@ -82,7 +82,20 @@ func loop(name: String, db: float = 0.0) -> AudioStreamPlayer:
 	p.volume_db = sfx_db + db
 	add_child(p)
 	p.play()
+	_loop_players.append(p)
 	return p
+
+
+var _loop_players: Array = []
+
+
+## Beendet alle Endlos-Sounds (Alarm, Feuer, Sirene). Wird bei jedem Szenenwechsel aufgerufen.
+func stop_loops() -> void:
+	for p in _loop_players:
+		if is_instance_valid(p):
+			(p as AudioStreamPlayer).stop()
+			(p as AudioStreamPlayer).queue_free()
+	_loop_players.clear()
 
 
 func play_music(name: String, fade: float = 1.0) -> void:

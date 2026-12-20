@@ -45,8 +45,8 @@ func _build() -> void:
 	for c in get_children():
 		if c is WorldEnvironment:
 			(c as WorldEnvironment).environment.background_color = Color("8fc4ea")
-	sign_text("VERWALTUNG · 1. OG", Vector3(-1.0, 2.5, -HZ), S, 0.2, Color("2b3a55"))
-	sign_text("TREPPENHAUS", Vector3(-1.45, 2.4, HZ), N, 0.12, Color("33363d"))
+	sign_plate("VERWALTUNG · 1. OG", Vector3(-1.0, 2.5, -HZ), S, 0.2, "room")
+	sign_plate("TREPPENHAUS", Vector3(-1.45, 2.4, HZ), N, 0.12, "rescue")
 	# --- Büros entlang des Flurs (Türen sind zu)
 	var rooms := [[-8.5, true, "PERSONAL"], [-3.5, true, "BUCHHALTUNG"], [1.5, true, "EINKAUF"], [8.6, true, "CHEFIN"],
 		[-8.0, false, "BESPRECHUNG"], [4.0, false, "IT"], [9.0, false, "ARCHIV"]]
@@ -54,7 +54,7 @@ func _build() -> void:
 		var north: bool = r[1]
 		var x: float = r[0]
 		make_door("buero", Vector3(x, 0, -HZ + 0.08 if north else HZ - 0.08), S if north else N, 0.95, "")
-		sign_text(str(r[2]), Vector3(x, 2.42, -HZ if north else HZ), S if north else N, 0.12, Color("33363d"))
+		sign_plate(str(r[2]), Vector3(x, 2.42, -HZ if north else HZ), S if north else N, 0.12, "room")
 	place("moebel_bank", Vector3(-1.4, 0, HZ), N, "wall_floor")
 	place("moebel_pflanze", Vector3(-11.3, 0, -1.8), S, "floor", "", 1.4)
 	place("moebel_pflanze", Vector3(6.6, 0, -1.9), S, "floor", "", 1.4)
@@ -132,10 +132,10 @@ func _build() -> void:
 	_aufzug.prompt_text = "Untersuchen"
 	var slit := solid_box(Vector3(0.07, 2.1, 0.02), Vector3(-HX + 0.035, 1.05, -0.9), pixel_material("dunkel"), false)
 	slit.set_meta("audit_skip", true)
-	sign_text("AUFZUG", Vector3(-HX, 2.38, -0.9), E, 0.14, Color("33363d"))
+	sign_plate("AUFZUG", Vector3(-HX, 2.38, -0.9), E, 0.14, "room")
 	var plate := solid_box(Vector3(0.02, 0.5, 1.3), Vector3(-HX + 0.01, 1.45, 0.75), pixel_material("papier"), false)
 	plate.set_meta("audit_skip", true)
-	sign_text("IM BRANDFALL\nAUFZUG NICHT BENUTZEN", Vector3(-HX + 0.02, 1.45, 0.75), E, 0.11, UiTheme.C_RED)
+	sign_plate("IM BRANDFALL\nAUFZUG NICHT BENUTZEN", Vector3(-HX, 1.45, 0.75), E, 0.11, "fire")
 	_register(_aufzug, "safe", "aufzug", "Ein Aufzug. Daneben hängt das Schild: Im Brandfall Aufzug nicht benutzen.",
 		"Das Schild ist Pflicht und richtig. Im Brandfall nimmt man immer die Treppe.")
 	# --- Draußen: Rasen und Sammelplatz hinter dem Notausgang

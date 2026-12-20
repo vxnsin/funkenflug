@@ -133,7 +133,7 @@ func _register_inputs() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "interact": [KEY_E, KEY_F],
-		"pause": [KEY_ESCAPE],
+		"pause": [KEY_ESCAPE], "drop": [KEY_Q, KEY_G],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):
@@ -316,4 +316,5 @@ func stamp_count() -> int:
 func goto_scene_with_loading(path: String) -> void:
 	next_scene_path = path
 	get_tree().paused = false
+	Sfx.stop_loops()
 	get_tree().change_scene_to_file(LOADING_SCENE)

@@ -1677,8 +1677,57 @@ def _(m):
 def _(m): person(m, "blau", "dunkelgrau", "holz")
 
 
+def feuerwehr(m, helm="leucht", tank=False, leiter=False):
+    # Einsatzkleidung (dunkelblau mit Reflexstreifen), Stiefel, Handschuhe, Helm mit Visier und Nackenschutz
+    for sx in (-1, 1):
+        m.box(0.13, 0.28, 0.16, sx * 0.09, 0.02, 0.0, "schwarz")                  # Stiefel
+        m.box(0.13, 0.20, 0.64, sx * 0.09, 0, 0.15, "marine")                    # Hosenbeine
+        m.box(0.135, 0.205, 0.05, sx * 0.09, 0, 0.30, "leucht")                  # Reflexband
+        m.box(0.136, 0.206, 0.018, sx * 0.09, 0, 0.317, "silber")
+    m.box(0.40, 0.23, 0.12, 0, 0, 0.77, "marine")                               # Hüfte
+    m.box(0.44, 0.26, 0.64, 0, 0, 0.84, "marine")                               # Jacke
+    for z in (0.93, 1.24):
+        m.box(0.445, 0.265, 0.055, 0, 0, z, "leucht")
+        m.box(0.447, 0.267, 0.02, 0, 0, z + 0.018, "silber")
+    m.box(0.03, 0.268, 0.58, 0, 0, 0.88, "dunkelgrau")                          # Reißverschluss
+    m.box(0.07, 0.05, 0.12, -0.13, 0.14, 1.30, "schwarz")                       # Funkgerät
+    m.box(0.012, 0.012, 0.1, -0.15, 0.14, 1.42, "schwarz")
+    m.box(0.05, 0.05, 0.05, 0.13, 0.14, 1.32, "gelb")                           # Helmlampe/Handlampe
+    if leiter:
+        m.box(0.45, 0.27, 0.36, 0, 0, 1.02, "weiss")                            # Einsatzleiter-Weste
+        m.box(0.452, 0.272, 0.08, 0, 0, 1.18, "rot")
+        m.box(0.452, 0.272, 0.08, 0, 0, 1.04, "rot")
+    for sx in (-1, 1):
+        m.box(0.11, 0.14, 0.58, sx * 0.28, 0, 0.88, "marine")                   # Arme
+        m.box(0.115, 0.145, 0.045, sx * 0.28, 0, 1.06, "leucht")
+        m.box(0.11, 0.12, 0.11, sx * 0.28, 0, 0.78, "schwarz")                  # Handschuhe
+    m.box(0.26, 0.22, 0.06, 0, 0, 1.47, "marine")                               # Kragen
+    m.box(0.22, 0.22, 0.20, 0, 0, 1.50, "haut")                                 # Kopf
+    m.box(0.04, 0.02, 0.035, -0.055, 0.112, 1.58, "schwarz")
+    m.box(0.04, 0.02, 0.035, 0.055, 0.112, 1.58, "schwarz")
+    m.box(0.07, 0.015, 0.015, 0, 0.112, 1.53, "dunkelrot")
+    m.box(0.30, 0.30, 0.16, 0, -0.01, 1.64, helm)                               # Helm
+    m.box(0.24, 0.24, 0.06, 0, -0.01, 1.80, helm)
+    m.box(0.305, 0.305, 0.03, 0, -0.01, 1.69, "silber")                         # Reflexring
+    m.box(0.25, 0.03, 0.07, 0, 0.155, 1.60, "glas")                             # Visier (hochgeklappt)
+    m.box(0.30, 0.05, 0.13, 0, -0.16, 1.50, "marine")                           # Nackenschutz
+    if tank:
+        m.box(0.30, 0.05, 0.50, 0, -0.15, 0.92, "schwarz")                      # Tragegestell
+        m.cyl(0.085, 0.56, 0, -0.23, 0.88, "silber", seg=10)                    # Pressluftflasche
+        m.box(0.06, 0.06, 0.05, 0, -0.23, 1.44, "rot")                          # Ventil
+        m.box(0.14, 0.08, 0.12, 0.12, 0.15, 0.95, "schwarz")                    # Atemschutzmaske am Gurt
+
+
 @model("figur_feuerwehr")
-def _(m): person(m, "gelb", "dunkelgrau", "schwarz", hat="rot")
+def _(m): feuerwehr(m, "helm", leiter=True)
+
+
+@model("figur_feuerwehr_trupp")
+def _(m): feuerwehr(m, "leucht", tank=True)
+
+
+@model("figur_feuerwehr_maschinist")
+def _(m): feuerwehr(m, "leucht")
 
 
 @model("figur_kollege")
@@ -1804,6 +1853,16 @@ def _(m):
     m.box(0.2, 0.42, 0.44, 0, 0, 0, "dunkelgrau")
     m.box(0.205, 0.02, 0.36, 0, -0.2, 0.04, "schwarz")
     m.box(0.04, 0.022, 0.04, 0.0, -0.21, 0.36, "gruen")
+
+
+@model("item_eimer")
+def _(m):
+    # Eimer mit Wasser und Bügel
+    m.cyl(0.13, 0.28, 0, 0, 0, "metall", seg=10, r2=0.15)
+    m.cyl(0.135, 0.01, 0, 0, 0.24, "blau", seg=10)
+    m.box(0.02, 0.02, 0.06, -0.15, 0, 0.26, "dunkelgrau")
+    m.box(0.02, 0.02, 0.06, 0.15, 0, 0.26, "dunkelgrau")
+    m.box(0.32, 0.02, 0.02, 0, 0, 0.37, "dunkelgrau")
 
 
 run("props.blend")

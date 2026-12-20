@@ -64,15 +64,15 @@ func _intro() -> Array:
 
 
 func _build() -> void:
-	sign_text("WERKSTATT · HAUSTECHNIK", Vector3(-0.2, 2.78, -HZ), S, 0.24, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	sign_plate("WERKSTATT · HAUSTECHNIK", Vector3(-0.2, 2.78, -HZ), S, 0.24, "header")
 	# --- Station 1: Löscher-Wand (Ostwand)
-	sign_text("1", Vector3(HX, 2.6, -2.6), W, 0.3, UiTheme.C_ORANGE)
+	sign_plate("1", Vector3(HX, 2.6, -2.6), W, 0.3, "number")
 	place("schild_loescher", Vector3(HX, 1.75, -2.9), W, "wall", "", 1.1, null, false)
 	for p: Array in [["wasser", -3.6], ["co2", -2.9], ["abc", -2.2]]:
 		make_pickup(str(p[0]), Vector3(HX, 0.9, float(p[1])), W, 1.2, "wall")
 	place("item_feuerloescher_abc", Vector3(HX - 0.45, 0, -1.4), W, "floor", "", 1.2, null, false)
 	# --- Station 2: Feuerwanne mit Ventilator (Wind von Osten)
-	sign_text("2", Vector3(2.5, 2.6, -HZ), S, 0.3, UiTheme.C_ORANGE)
+	sign_plate("2", Vector3(2.5, 2.6, -HZ), S, 0.3, "number")
 	var wanne := solid_box(Vector3(1.0, 0.16, 0.7), Vector3(2.5, 0.08, -3.4), pixel_material("metall", 3.0))
 	wanne.set_meta("audit_skip", true)
 	for k in 2:
@@ -83,14 +83,14 @@ func _build() -> void:
 	place("moebel_ventilator_stand", Vector3(4.1, 0, -3.4), W)
 	sign_text("ÜBUNG", Vector3(2.5, 0.35, -3.05), S, 0.11, UiTheme.C_WHITE, 0.0, Color("1d1f23"))
 	# --- Station 3: Maschine mit Tropfstelle
-	sign_text("3", Vector3(-2.2, 2.6, -HZ), S, 0.3, UiTheme.C_ORANGE)
+	sign_plate("3", Vector3(-2.2, 2.6, -HZ), S, 0.3, "number")
 	place("moebel_werkbank", Vector3(-2.2, 0, -HZ), S, "wall_floor")
 	place("moebel_rollwagen", Vector3(-0.6, 0, -4.4), S)
 	var pfuetze := solid_box(Vector3(0.6, 0.01, 0.45), Vector3(-2.2, 0.005, -4.35), pixel_material("dunkel"), false)
 	pfuetze.set_meta("audit_skip", true)
 	place("schild_warnung_feuergefahr", Vector3(-2.2, 1.6, -HZ), S, "wall", "", 1.2, null, false)
 	# --- Station 4: markierte Fläche
-	sign_text("4", Vector3(-5.0, 2.6, -HZ), S, 0.3, UiTheme.C_ORANGE)
+	sign_plate("4", Vector3(-5.0, 2.6, -HZ), S, 0.3, "number")
 	var tape := pixel_material("rot")
 	for t: Array in [[Vector3(2.0, 0.012, 0.06), Vector3(-5.0, 0.006, -2.6)], [Vector3(2.0, 0.012, 0.06), Vector3(-5.0, 0.006, -1.0)],
 			[Vector3(0.06, 0.012, 1.6), Vector3(-6.0, 0.006, -1.8)], [Vector3(0.06, 0.012, 1.6), Vector3(-4.0, 0.006, -1.8)]]:
@@ -102,7 +102,7 @@ func _build() -> void:
 	place("moebel_loetkolben", Vector3(-HX + 0.35, 0, 2.5), E, "top", "", 1.4, _loet_bank, false)
 	place("moebel_steckdosenleiste", Vector3(-HX + 0.3, 0, 3.1), E, "top", "", 1.2, _loet_bank, false)
 	place("schild_warnung_elektrisch", Vector3(-HX, 1.7, 2.7), E, "wall", "", 1.2, null, false)
-	sign_text("LÖTSTATION", Vector3(-HX, 2.2, 2.7), E, 0.13, Color("33363d"))
+	sign_plate("LÖTSTATION", Vector3(-HX, 2.2, 2.7), E, 0.13, "room")
 	_korb = place("moebel_papierkorb", Vector3(-HX + 0.45, 0, 4.1), E, "floor", "", 1.2)
 	# Not-Aus neben der Lötstation
 	var np := solid_box(Vector3(0.04, 0.34, 0.34), Vector3(-HX + 0.02, 1.4, 0.9), pixel_material("wand_gelb"), false)
@@ -111,7 +111,7 @@ func _build() -> void:
 	_notaus.remove_meta("solid")
 	_notaus.prompt_text = "Not-Aus ansehen"
 	_notaus.interacted.connect(func(_p: Node) -> void: _press_notaus())
-	sign_text("NOT-AUS", Vector3(-HX, 1.78, 0.9), E, 0.12, UiTheme.C_RED)
+	sign_plate("NOT-AUS", Vector3(-HX, 1.78, 0.9), E, 0.12, "fire")
 	# --- Ausstattung Süd
 	var wb := place("moebel_werkbank", Vector3(4.6, 0, HZ), N, "wall_floor")
 	place("moebel_werkzeugwand", Vector3(4.6, 1.75, HZ), N, "wall", "", 1.0, null, false)

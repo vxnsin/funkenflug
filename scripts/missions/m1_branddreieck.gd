@@ -54,7 +54,7 @@ func _build() -> void:
 	f_tonne = fire_on(tonne, "A", "Papier in der Metalltonne", 1.6, 0.12)
 	make_pickup("deckel", Vector3(-3.5, 0, -HZ + 0.35), S, 1.0, "top", bench)
 	place("moebel_papierstapel", Vector3(-4.9, 0, -HZ + 0.35), S, "top", "", 1.0, bench, false)
-	sign_text("1", Vector3(-4.2, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	sign_plate("1", Vector3(-4.2, 2.45, -HZ), S, 0.3, "number")
 	# --- Station 2 (Mitte): Gasbrenner auf dem Labortisch, Gasflasche mit Ventil daneben
 	var lab := place("moebel_labortisch", Vector3(0.0, 0, -2.0), S)
 	var burner := place("moebel_gasbrenner", Vector3(0.0, 0, -2.0), S, "top", "", 1.0, lab, false)
@@ -69,7 +69,7 @@ func _build() -> void:
 	var hose := solid_box(Vector3(0.9, 0.03, 0.03), Vector3(1.0, 0.015, -2.25), pixel_material("dunkel"), false)
 	hose.set_meta("audit_skip", true)
 	place("schild_warnung_feuergefahr", Vector3(2.1, 1.6, -HZ), S, "wall", "", 1.0, null, false)
-	sign_text("GAS", Vector3(2.1, 1.25, -HZ + 0.03), S, 0.13, UiTheme.C_RED)
+	sign_plate("GAS", Vector3(2.1, 1.25, -HZ), S, 0.13, "warn")
 	place("deko_stuhl_schlicht", Vector3(-0.6, 0, -1.2), N, "floor", "", 1.0, null, false)
 	place("moebel_abzug_schrank", Vector3(3.05, 0, -HZ), S, "wall_floor")
 	# --- Station 3 (Osten): brennender Papierkorb, Wasserlöscher an der Wand
@@ -80,8 +80,8 @@ func _build() -> void:
 	place("moebel_schreibtisch", Vector3(4.6, 0, -HZ), S, "wall_floor")
 	var lap := models_named("moebel_schreibtisch")[0]
 	place("moebel_laptop", Vector3(4.9, 0, -HZ + 0.35), S, "top", "", 1.0, lap, false)
-	sign_text("3", Vector3(4.6, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
-	sign_text("2", Vector3(0, 2.98, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	sign_plate("3", Vector3(4.6, 2.45, -HZ), S, 0.3, "number")
+	sign_plate("2", Vector3(0, 2.98, -HZ), S, 0.3, "number")
 	# --- Ausstattung: Regale an der Westwand, Lager in der Südostecke
 	place("moebel_regal", Vector3(-HX, 0, -0.2), E, "wall_floor")
 	place("moebel_regal", Vector3(-HX, 0, 1.2), E, "wall_floor")

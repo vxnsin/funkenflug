@@ -228,6 +228,15 @@ def _():
     return cat(tone(880, 0.25, "square", 0.5, 0.35, decay=0.3), tone(660, 0.25, "square", 0.5, 0.35, decay=0.3)) * 2
 
 
+@sfx("martinshorn_loop")
+def _():
+    # Tatü-Tata: zwei Töne im Wechsel (etwa a' und d''), mit etwas Vibrato wie ein echtes Horn
+    def horn(f):
+        return mix(tone(f, 0.62, "square", 0.35, 0.32, attack=0.02, decay=0.15, vibrato=0.5),
+                   tone(f * 2, 0.62, "tri", vol=0.12, attack=0.02, decay=0.15))
+    return cat(horn(440), horn(587)) * 2
+
+
 @sfx("smoke_detector")
 def _():
     one = cat(tone(3100, 0.12, "square", 0.5, 0.25, decay=0.2), silence(0.06))
