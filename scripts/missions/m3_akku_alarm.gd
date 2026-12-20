@@ -41,10 +41,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Willkommen im Retourenlager, %s." % Game.player_name,
-		"Hier kommen täglich Pakete zurück, auch mit Akkus und Powerbanks. Du prüfst sie am Prüftisch.",
-		"Beschädigte Akkus gehören in die Quarantänebox, intakte ins Regal. Achte auf aufgeblähte Gehäuse, Dellen, Wärme und Geruch.",
-		"Und noch etwas: Bleib wachsam. Wenn etwas passiert, zählt jede Sekunde."]]
+	return ["Frau Funke", ["Willkommen im Retourenlager, %s!" % Game.player_name,
+		"Hier kommen jeden Tag Pakete zurück, oft mit Akkus und Powerbanks drin. Du prüfst sie am Prüftisch.",
+		"Kaputte Akkus kommen in die Quarantänebox, gute ins Regal. Achte auf dicke Bäuche, Dellen, Wärme und komischen Geruch.",
+		"Und bleib aufmerksam. Wenn hier etwas passiert, zählt jede Sekunde."]]
 
 
 func _build() -> void:

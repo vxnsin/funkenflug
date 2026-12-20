@@ -28,10 +28,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Willkommen im Labor, %s!" % Game.player_name,
-		"Feuer braucht drei Dinge: Brennstoff, Sauerstoff und eine Zündquelle. Das ist das Branddreieck.",
-		"Hier brennt es an drei Stellen. Nimm bei jedem Brand eine Seite des Dreiecks weg. Aber Vorsicht: Nicht jedes Mittel passt!",
-		"Du hast 5 Minuten. Falsche Versuche kosten Zeit. Danach gibt es ein kurzes Quiz."]]
+	return ["Frau Funke", ["Willkommen im Labor, %s! Schön, dass du da bist." % Game.player_name,
+		"Kleine Frage vorweg: Was braucht ein Feuer zum Brennen? Genau drei Dinge: Brennstoff, Sauerstoff und Wärme. Das nennt man das Branddreieck.",
+		"Hier brennt es an drei Stellen. Nimm jedem Feuer eine Seite des Dreiecks weg, dann geht es aus. Aber nicht jedes Mittel passt überall!",
+		"Einen Löscher benutzt du so: Linke Maustaste gedrückt halten und auf die Glut unten zielen. Du hast 5 Minuten, falsche Versuche kosten Zeit."]]
 
 
 func _build() -> void:

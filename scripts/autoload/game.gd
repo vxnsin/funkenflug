@@ -45,42 +45,42 @@ var spawn_tag: String = ""
 const MISSIONS: Array = [
 	{
 		"id": "M1", "titel": "Das Branddreieck", "ort": "Labor",
-		"text": "Drei Brände löschen, indem du jeweils eine Seite des Branddreiecks entfernst: Brennstoff, Sauerstoff oder Zündquelle. Danach ein kurzes Quiz.",
+		"text": "Im Labor brennt es gleich dreimal. Jedes Feuer braucht Brennstoff, Sauerstoff und Wärme. Nimm ihm eins davon weg, und es geht aus! Zum Schluss gibt es ein kleines Quiz.",
 		"modul": "Modul 2: Wie entsteht ein Brand?",
 	},
 	{
 		"id": "M2", "titel": "Gefahren-Detektiv", "ort": "Büro",
-		"text": "Finde zehn versteckte Brandgefahren, bevor die Zeit abläuft: von der Steckdosenleiste bis zum abgeklebten Rauchmelder.",
+		"text": "Werde zum Detektiv: Im Büro verstecken sich zehn Brandgefahren. Ob überladene Steckdose oder zugeklebter Rauchmelder, finde sie alle, bevor die Zeit abläuft!",
 		"modul": "Modul 3 und 4: Brandschutz im Betrieb, baulicher und technischer Brandschutz",
 	},
 	{
 		"id": "M3", "titel": "Akku-Alarm", "ort": "Retourenlager",
-		"text": "Prüfe zurückgeschickte Akkus. Beschädigte gehören in die Quarantänebox. Und dann gerät ein übersehener Akku außer Kontrolle.",
+		"text": "Im Lager stapeln sich zurückgeschickte Akkus. Kaputte gehören in die Sicherheitsbox. Aber was, wenn einer durchrutscht und plötzlich anfängt zu qualmen?",
 		"modul": "Modul 9: Elektrische Gefahren und Lithium-Ionen-Akkus",
 	},
 	{
 		"id": "M4", "titel": "Fettbrand und Löscher-Training", "ort": "Pausenküche",
-		"text": "Ein Topf mit Öl fängt Feuer. Lerne, was du tun darfst und was nicht, und wähle zu jedem Brand den passenden Löscher.",
+		"text": "In der Pausenküche brennt ein Topf mit Öl. Jetzt bloß nichts falsch machen! Danach übst du, welcher Löscher zu welchem Feuer passt.",
 		"modul": "Modul 8: Wie kann ein Brand gelöscht werden?",
 	},
 	{
 		"id": "M5", "titel": "Ernstfall im Logistikzentrum", "ort": "Logistikzentrum",
-		"text": "Großbrand mit Rauch. Melde den Brand, warne andere, hilf beim Evakuieren und finde den Sammelplatz.",
+		"text": "Ernstfall! In der Halle brennt es richtig, und überall ist Rauch. Jetzt heißt es: Alarm auslösen, Kollegen warnen, helfen und raus zum Sammelplatz.",
 		"modul": "Modul 5, 6 und 7: Rollen, Verhalten im Brandfall, Erste Hilfe",
 	},
 	{
 		"id": "M6", "titel": "Fluchtweg-Check", "ort": "Verwaltungsflur",
-		"text": "Kontrollgang durch den Flur: Finde die Mängel an Fluchtwegen und Notausgängen. Dann geht der Alarm los und du musst den richtigen Weg nach draußen finden.",
+		"text": "Kontrollgang im Flur: Wo ist der Fluchtweg versperrt, wo fehlt ein Schild? Und dann geht plötzlich der Alarm los. Findest du den richtigen Weg nach draußen?",
 		"modul": "Modul 4 und 6: Baulicher Brandschutz, Verhalten im Brandfall",
 	},
 	{
 		"id": "M7", "titel": "Brandschutzhelfer", "ort": "Werkstatt",
-		"text": "Du bist jetzt Brandschutzhelfer und weist Azubi Tim ein. Er macht Fehler, du korrigierst ihn und zeigst, wie man richtig löscht.",
+		"text": "Jetzt bist du selbst Profi! Azubi Tim ist neu, und du zeigst ihm, wie Brandschutz geht. Er macht noch Fehler. Hilf ihm, es richtig zu machen.",
 		"modul": "Modul 5 und 8: Rollen im Brandschutz, Löschtechnik",
 	},
 	{
 		"id": "M8", "titel": "Nachtschicht", "ort": "Lager bei Nacht",
-		"text": "Nachts im dunklen Lager schlägt die Brandmeldeanlage an. Finde mit der Taschenlampe die Ursache, setze den Notruf ab und weise die Feuerwehr ein.",
+		"text": "Nachtschicht im dunklen Lager. Plötzlich piept die Brandmeldeanlage! Schnapp dir die Taschenlampe, finde die Ursache, ruf die 112 und lotse die Feuerwehr herein.",
 		"modul": "Modul 4, 6 und 9: Technischer Brandschutz, Verhalten im Brandfall, Akkus",
 	},
 ]

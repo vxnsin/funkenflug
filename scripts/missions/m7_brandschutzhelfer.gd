@@ -57,9 +57,9 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Glückwunsch, %s: Ab heute bist du Brandschutzhelferin oder Brandschutzhelfer!" % Game.player_name,
-		"Das heißt: Du kannst Entstehungsbrände löschen und hilfst bei der Räumung. Und du gibst dein Wissen weiter.",
-		"Das ist Tim, unser neuer Azubi. Geh mit ihm die vier Stationen durch. Er hat ein paar falsche Ideen, korrigiere ihn.",
+	return ["Frau Funke", ["Herzlichen Glückwunsch, %s: Ab heute bist du offiziell für den Brandschutz mit zuständig!" % Game.player_name,
+		"Das heißt: Kleine Brände darfst du löschen, du hilfst, wenn alle raus müssen, und du gibst dein Wissen weiter.",
+		"Das ist Tim, unser neuer Azubi. Geh mit ihm die vier Stationen durch. Er hat ein paar falsche Ideen im Kopf, also hilf ihm!",
 		"Sprich ihn mit E an. Er wartet schon an der Löscher-Wand."]]
 
 

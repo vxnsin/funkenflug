@@ -35,10 +35,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Heute machen wir einen Kontrollgang durch den Verwaltungsflur, %s." % Game.player_name,
-		"Fluchtwege müssen frei, gut markiert und jederzeit benutzbar sein. Hier stimmt einiges nicht: Finde die fünf Mängel.",
-		"Sprich mit E an, was dir auffällt, und entscheide: Mangel melden oder in Ordnung. Fehlalarme kosten 15 Sekunden.",
-		"Und bleib wachsam. Den Ernstfall kündigt niemand an."]]
+	return ["Frau Funke", ["Heute machen wir zusammen einen Kontrollgang durch den Flur, %s." % Game.player_name,
+		"Fluchtwege müssen frei sein, gut beschildert und immer benutzbar. Hier stimmt aber einiges nicht: Finde die fünf Mängel!",
+		"Drück E bei allem, was dir auffällt, und entscheide: Mangel melden oder alles okay. Ein Fehlalarm kostet 15 Sekunden.",
+		"Und bleib wachsam. Ein echter Notfall kündigt sich nicht an."]]
 
 
 func _build() -> void:

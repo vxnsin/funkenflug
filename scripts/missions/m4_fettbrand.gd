@@ -32,10 +32,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Das ist unsere Pausenküche, %s." % Game.player_name,
-		"Hier ist ein Topf mit Öl vergessen worden und hat Feuer gefangen. Ein klassischer Fettbrand!",
-		"Überlege, was du tun darfst und was auf keinen Fall. Danach üben wir mit den Löschern: Wähle zu jedem Brand den passenden.",
-		"Du hast 7 Minuten. Falsche Löschmittel kosten Zeit."]]
+	return ["Frau Funke", ["Das ist unsere Pausenküche, %s. Und oh nein, da hat jemand einen Topf mit Öl vergessen!" % Game.player_name,
+		"Das Öl brennt. Das ist ein Fettbrand, und der ist ganz schön tückisch.",
+		"Überleg gut, was du tun darfst und was auf keinen Fall. Danach üben wir mit den Löschern: Such dir zu jedem Feuer den passenden aus.",
+		"Löscher: linke Maustaste gedrückt halten und auf die Glut zielen. Du hast 7 Minuten, falsche Löschmittel kosten Zeit."]]
 
 
 func _build() -> void:

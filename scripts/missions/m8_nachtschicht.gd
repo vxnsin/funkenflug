@@ -54,9 +54,9 @@ func _setup() -> void:
 
 func _intro() -> Array:
 	return ["Frau Funke", ["%s, du hast heute Nachtschicht im Lager. Ich bin nur am Telefon für dich da." % Game.player_name,
-		"Gerade hat die Brandmeldeanlage ausgelöst! Das Licht ist aus, nimm deine Taschenlampe.",
-		"Geh zuerst zur Brandmeldezentrale neben der Tür. Sie zeigt dir, welcher Melder ausgelöst hat.",
-		"Danach: Ursache finden, wenn möglich Strom aus und den Entstehungsbrand löschen, 112 rufen und die Feuerwehr am Tor Ost einweisen."]]
+		"Uh-oh, gerade hat die Brandmeldeanlage ausgelöst! Das Licht ist aus, also nimm deine Taschenlampe.",
+		"Geh zuerst zur Brandmeldezentrale neben der Tür. Die zeigt dir, welcher Melder piept.",
+		"Dann: Ursache finden, wenn es sicher ist Strom aus und das Feuer löschen, die 112 rufen und die Feuerwehr am Tor Ost hereinlotsen."]]
 
 
 func _build() -> void:

@@ -29,6 +29,34 @@ func _ready() -> void:
 
 
 func _build_desktop() -> void:
+	# Hintergrund: Nachthimmel-Verlauf, großes FireOS-Logo und Löschi als Wasserzeichen
+	var grad := Gradient.new()
+	grad.set_color(0, Color("1b1530"))
+	grad.set_color(1, Color("5a1a24"))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	var wall := TextureRect.new()
+	wall.texture = gt
+	wall.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	wall.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wall.stretch_mode = TextureRect.STRETCH_SCALE
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(wall)
+	var lo := TextureRect.new()
+	lo.texture = load("res://assets/ui/loeschi.png")
+	lo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lo.size = Vector2(180, 240)
+	lo.position = Vector2(740, 200)
+	lo.modulate = Color(1, 1, 1, 0.13)
+	lo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(lo)
 	var flame := PixelFlame.new()
 	flame.cell = 8
 	flame.strength = 0.5
@@ -36,8 +64,8 @@ func _build_desktop() -> void:
 	add_child(flame)
 	_anchor_bottom(flame, 110, 32)
 
-	var mark := UiTheme.label("FireOS", 64, Color(1, 1, 1, 0.09))
-	mark.position = Vector2(620, 60)
+	var mark := UiTheme.label("FireOS", 72, Color(1, 0.55, 0.2, 0.16))
+	mark.position = Vector2(600, 40)
 	add_child(mark)
 
 	# Desktop-Symbole
@@ -65,8 +93,9 @@ func _build_desktop() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	bar.add_child(h)
-	var start := UiTheme.button("FireOS")
-	start.add_theme_color_override("font_color", UiTheme.C_ORANGE)
+	var start := UiTheme.big_button("FireOS", Vector2(96, 26), UiTheme.C_RED, 15)
+	start.icon = PixelIcons.tex("flame")
+	start.expand_icon = false
 	start.pressed.connect(_toggle_start)
 	h.add_child(start)
 	_taskbar_btns = HBoxContainer.new()
@@ -119,16 +148,23 @@ func _icon(a: Dictionary) -> Control:
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	b.add_child(v)
 	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(40, 40)
+	box.custom_minimum_size = Vector2(46, 46)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_theme_stylebox_override("panel", UiTheme.box(Color(str(a["color"])), UiTheme.C_BG, 3, 0))
-	var g := UiTheme.label(str(a["glyph"]), 26, UiTheme.C_WHITE)
-	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(g)
+	var sb := UiTheme.bevel(Color(str(a["color"])))
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 7
+	box.add_theme_stylebox_override("panel", sb)
+	box.add_child(PixelIcons.rect(str(a.get("icon", "box")), 30))
 	v.add_child(box)
+	b.mouse_entered.connect(func() -> void:
+		box.pivot_offset = box.size / 2.0
+		var tw := box.create_tween()
+		tw.tween_property(box, "scale", Vector2(1.15, 1.15), 0.08)
+		tw.tween_property(box, "scale", Vector2(1.08, 1.08), 0.08))
+	b.mouse_exited.connect(func() -> void: box.create_tween().tween_property(box, "scale", Vector2.ONE, 0.1))
 	if a["id"] == "mail" and FireApps.unread_count() > 0:
 		var dot := UiTheme.label(" %d " % FireApps.unread_count(), 13, UiTheme.C_WHITE)
 		dot.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.C_RED, UiTheme.C_BG, 2, 0))

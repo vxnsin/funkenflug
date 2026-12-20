@@ -42,7 +42,7 @@ func _init() -> void:
 	who.add_child(_link("GitHub   ", GITHUB, GITHUB_URL))
 
 	_card("Über mich", UiTheme.C_ORANGE,
-		"Hi, ich bin Vensin! Dieses Spiel habe ich ganz allein gebaut: die Idee, die Geschichte, den Code, die 3D-Modelle, die Pixel-Grafik und sogar die Musik. Ein Team gibt es nicht, nur mich und ziemlich viele lange Abende.")
+		"Hi, ich bin Luis! Dieses Spiel habe ich ganz allein gebaut: die Idee, die Geschichte, den Code, die 3D-Modelle, die Pixel-Grafik und sogar die Musik.")
 	_card("Das Projekt", UiTheme.C_RED,
 		"Mein Beitrag zum Kreativwettbewerb „Jugend will sich-er-leben“ 2026/27. Das Thema: Brandschutz in Ausbildung und Beruf. Den kompletten Quelltext findest du offen auf [url=%s]GitHub[/url]." % REPO_URL)
 	_card("Danke an", Color("2a9d4f"),

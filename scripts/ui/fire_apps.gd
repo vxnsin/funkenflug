@@ -3,13 +3,13 @@ extends RefCounted
 ## Inhalte der FireOS-Programme. Jede Funktion liefert ein Control für ein Fenster.
 
 const APPS: Array = [
-	{"id": "missions", "name": "Einsätze", "glyph": "M", "color": "d62828", "size": Vector2(640, 440)},
-	{"id": "pass", "name": "Brandschutz-Pass", "glyph": "P", "color": "2a9d4f", "size": Vector2(660, 450)},
-	{"id": "mail", "name": "Postfach", "glyph": "@", "color": "2b6cb0", "size": Vector2(660, 400)},
-	{"id": "quiz", "name": "Quiz-Training", "glyph": "?", "color": "7b5ea7", "size": Vector2(600, 400)},
-	{"id": "bso", "name": "Brandschutz-ordnung", "glyph": "B", "color": "f77f00", "size": Vector2(600, 430)},
-	{"id": "settings", "name": "Einstellungen", "glyph": "E", "color": "8d9199", "size": Vector2(380, 300)},
-	{"id": "credits", "name": "Über FireOS", "glyph": "i", "color": "4a4f57", "size": Vector2(540, 440)},
+	{"id": "missions", "icon": "flame", "name": "Einsätze", "glyph": "M", "color": "d62828", "size": Vector2(640, 440)},
+	{"id": "pass", "icon": "pass", "name": "Brandschutz-Pass", "glyph": "P", "color": "2a9d4f", "size": Vector2(660, 450)},
+	{"id": "mail", "icon": "mail", "name": "Postfach", "glyph": "@", "color": "2b6cb0", "size": Vector2(660, 400)},
+	{"id": "quiz", "icon": "question", "name": "Quiz-Training", "glyph": "?", "color": "7b5ea7", "size": Vector2(600, 400)},
+	{"id": "bso", "icon": "book", "name": "Brandschutz-ordnung", "glyph": "B", "color": "f77f00", "size": Vector2(600, 430)},
+	{"id": "settings", "icon": "gear", "name": "Einstellungen", "glyph": "E", "color": "8d9199", "size": Vector2(380, 300)},
+	{"id": "credits", "icon": "info", "name": "Über FireOS", "glyph": "i", "color": "4a4f57", "size": Vector2(540, 440)},
 ]
 
 ## Wird vom Desktop gesetzt: startet eine Mission (Index).
@@ -94,7 +94,7 @@ static func _missions() -> Control:
 			cv.add_child(h)
 		elif i == suggested:
 			cv.add_child(UiTheme.label("Empfohlen als Nächstes", 14, UiTheme.C_YELLOW))
-		var go := UiTheme.button("Nochmal" if done else "Einsatz\nstarten", Vector2(110, 56))
+		var go := UiTheme.big_button("Nochmal" if done else "Los!", Vector2(110, 52), Color("2f7fc1") if done else Color("2a9d4f"), 18)
 		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		go.pressed.connect(func() -> void:
 			if start_mission.is_valid():

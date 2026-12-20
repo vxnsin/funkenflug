@@ -42,10 +42,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["%s, das ist kein Test!" % Game.player_name,
-		"Im Logistikzentrum brennt es und die Halle füllt sich mit Rauch. Jetzt zählt, was du gelernt hast.",
-		"Löse den Alarm aus, setze den Notruf ab, warne deine Kollegen, hilf der verletzten Person und geh mit allen zum Sammelplatz vor der Halle.",
-		"Löschen ist hier nicht deine Aufgabe, dafür ist der Brand zu groß. Halte Abstand zum Feuer!"]]
+	return ["Frau Funke", ["%s, das ist jetzt keine Übung!" % Game.player_name,
+		"Im Logistikzentrum brennt es, und die Halle füllt sich mit Rauch. Jetzt kommt es auf alles an, was du gelernt hast.",
+		"Löse den Alarm aus, ruf die 112, warne deine Kollegen, hilf der verletzten Person und geht zusammen raus zum Sammelplatz.",
+		"Löschen ist hier nicht dein Job, dafür ist das Feuer viel zu groß. Halt Abstand!"]]
 
 
 func _build() -> void:

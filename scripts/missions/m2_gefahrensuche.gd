@@ -16,10 +16,10 @@ func _setup() -> void:
 
 
 func _intro() -> Array:
-	return ["Frau Funke", ["Das hier ist das Büro der BrandNeu Versand GmbH, %s." % Game.player_name,
-		"Hier sind zehn Brandgefahren versteckt: von der Steckdosenleiste bis zum abgeklebten Rauchmelder.",
-		"Schau dir alles genau an und sprich mit E einen Gegenstand an. Dann entscheidest du: Brandgefahr melden oder in Ordnung.",
-		"Aber Vorsicht: Manches ist völlig harmlos. Bei Fehlalarm gibt es 15 Sekunden Zeitstrafe."]]
+	return ["Frau Funke", ["Das hier ist unser Büro, %s. Sieht harmlos aus, oder?" % Game.player_name,
+		"Von wegen! Hier verstecken sich zehn Brandgefahren, von der Steckdosenleiste bis zum zugeklebten Rauchmelder.",
+		"Schau dir alles genau an und drück E bei allem, was dir komisch vorkommt. Dann entscheidest du: Gefahr melden oder alles okay.",
+		"Aber Achtung: Manches ist völlig harmlos. Ein Fehlalarm kostet dich 15 Sekunden."]]
 
 
 func _build() -> void:
