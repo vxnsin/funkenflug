@@ -175,7 +175,7 @@ def make_logo():
 
 
 # ---------------------------------------------------------------- Stadt bei Nacht
-def make_scene(w=240, h=135, seed=11, with_logo=False):
+def make_scene(w=240, h=135, seed=11, with_logo=False, truck=True):
     rnd = random.Random(seed)
     im = Img(w, h)
     # Himmel in Stufen (Nachtblau nach glühendem Orange am Horizont, weil es irgendwo brennt)
@@ -248,24 +248,25 @@ def make_scene(w=240, h=135, seed=11, with_logo=False):
             im.rect(wx, wy, 7, 1, hexc("fcbf49"))
     im.rect(bx + 16, horizon - 8, 6, 12, hexc("0e0d17"))
     # Feuerwehrauto direkt davor, größer, mit Wasserstrahl aufs Haus
-    fx, fy = 146, horizon + 4
-    im.rect(fx, fy - 8, 32, 8, hexc("d62828"))
-    im.rect(fx + 22, fy - 14, 10, 6, hexc("d62828"))
-    im.rect(fx + 24, fy - 13, 7, 3, hexc("8ecae6"))
-    im.rect(fx + 2, fy - 5, 18, 1, hexc("f1f1ec"))
-    im.rect(fx + 2, fy - 2, 18, 1, hexc("8c1c1c"))
-    for wx in (fx + 6, fx + 25):
-        im.disc(wx, fy, 3, hexc("1d1f23"))
-        im.disc(wx, fy, 1, hexc("55586a"))
-    im.rect(fx + 10, fy - 11, 6, 3, hexc("2b6cb0"))     # Blaulicht
-    im.rect(fx + 10, fy - 10, 6, 1, hexc("8ecae6"))
-    for i in range(0, 34):
-        t = i / 33.0
-        ax = fx + 8 + int(t * 38)
-        ay = fy - 12 - int(4 * t * (1 - t) * 24) + int(t * 8)
-        im.set(ax, ay, hexc("8ecae6"))
-        if i % 3 == 0:
-            im.set(ax, ay + 1, hexc("f1f1ec"))
+    if truck:
+        fx, fy = 146, horizon + 4
+        im.rect(fx, fy - 8, 32, 8, hexc("d62828"))
+        im.rect(fx + 22, fy - 14, 10, 6, hexc("d62828"))
+        im.rect(fx + 24, fy - 13, 7, 3, hexc("8ecae6"))
+        im.rect(fx + 2, fy - 5, 18, 1, hexc("f1f1ec"))
+        im.rect(fx + 2, fy - 2, 18, 1, hexc("8c1c1c"))
+        for wx in (fx + 6, fx + 25):
+            im.disc(wx, fy, 3, hexc("1d1f23"))
+            im.disc(wx, fy, 1, hexc("55586a"))
+        im.rect(fx + 10, fy - 11, 6, 3, hexc("2b6cb0"))     # Blaulicht
+        im.rect(fx + 10, fy - 10, 6, 1, hexc("8ecae6"))
+        for i in range(0, 34):
+            t = i / 33.0
+            ax = fx + 8 + int(t * 38)
+            ay = fy - 12 - int(4 * t * (1 - t) * 24) + int(t * 8)
+            im.set(ax, ay, hexc("8ecae6"))
+            if i % 3 == 0:
+                im.set(ax, ay + 1, hexc("f1f1ec"))
     if with_logo:
         lg = make_logo()
         im.blit(lg, (w - lg.w) // 2, 16)
@@ -284,7 +285,7 @@ def make_icon():
 if __name__ == "__main__":
     logo = make_logo()
     logo.scaled(4).save(os.path.join(UI, "logo.png"))
-    make_scene(with_logo=False).scaled(4).save(os.path.join(UI, "menu_bg.png"))
+    make_scene(with_logo=False, truck=False).scaled(4).save(os.path.join(UI, "menu_bg.png"))
     banner = make_scene(240, 80, seed=5, with_logo=True)
     banner.scaled(4).save(os.path.join(UI, "banner.png"))
     banner.scaled(4).save(os.path.join(ROOT, "docs", "assets", "banner.png"))

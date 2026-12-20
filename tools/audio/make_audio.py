@@ -393,7 +393,7 @@ def gtr(f, dur, vol=0.5, mute=True):
     n = int(dur * SR)
     out = []
     p1 = p2 = p3 = 0.0
-    k = 7.5 if mute else 2.2
+    k = 3.2 if mute else 1.6
     for i in range(n):
         t = i / SR
         p1 = (p1 + f / SR) % 1.0
@@ -551,6 +551,7 @@ def _():
                         at(tone(freq(nn), SL * 0.8, "square", 0.125, 0.05 + 0.012 * bi, decay=4), t0 + si * SL, LEAD)
             bar_i += 1
     out = mix(distort(G, 2.8, 0.62), BASS, DR, LEAD)
+    out = [math.tanh(v * 1.9) * 0.92 for v in out]   # Lautheit anheben, Spitzen (Becken) weich begrenzen
     # Nahtlose Schleife: alles, was über das Ende hinausklingt (Becken, Akkorde), kommt an den Anfang zurück
     # (sonst wird das Stück am Ende hart abgeschnitten und der Neustart klingt "mitten drin").
     loop_len = int(bar_i * 16 * SL * SR)

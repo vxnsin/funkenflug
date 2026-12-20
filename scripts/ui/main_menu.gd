@@ -9,6 +9,7 @@ var _menu: VBoxContainer
 var _logo: TextureRect
 var _shoot: Vector3 = Vector3(-1, 0, 0)   # x, y, Lebensdauer
 var _shoot_next := 4.0
+var _fx: Control
 
 
 func _ready() -> void:
@@ -27,6 +28,13 @@ func _ready() -> void:
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+
+	# Zeichenebene für Sterne, Rauch und das animierte Feuerwehrauto (muss über dem Hintergrundbild liegen)
+	_fx = Control.new()
+	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx.draw.connect(_draw_fx)
+	add_child(_fx)
 
 	var flame := PixelFlame.new()
 	flame.cell = 8
@@ -138,22 +146,82 @@ func _process(delta: float) -> void:
 		_shoot.z -= delta
 		_shoot.x -= 420.0 * delta
 		_shoot.y += 170.0 * delta
-	queue_redraw()
+	_fx.queue_redraw()
 
 
-func _draw() -> void:
+func _px(x: float, y: float, w: float, h: float, c: Color) -> void:
+	# Zeichnet im 240x135-Pixelraster (Faktor 4), damit alles zum Hintergrund passt
+	_fx.draw_rect(Rect2(floorf(x) * 4.0, floorf(y) * 4.0, w * 4.0, h * 4.0), c)
+
+
+func _draw_truck() -> void:
+	var horizon := 105.0
+	var park := 146.0
+	var k := clampf(_t / 4.5, 0.0, 1.0)
+	var arrive := 1.0 - pow(1.0 - k, 3.0)
+	var fx := -44.0 + (park + 44.0) * arrive
+	var moving := k < 1.0
+	var fy := horizon + 4.0 + (0.0 if not moving else (1.0 if int(_t * 10.0) % 2 == 0 else 0.0))
+	var red := Color("d62828")
+	_px(fx, fy - 8, 32, 8, red)
+	_px(fx + 22, fy - 14, 10, 6, red)
+	_px(fx + 24, fy - 13, 7, 3, Color("8ecae6"))
+	_px(fx + 2, fy - 5, 18, 1, Color("f1f1ec"))
+	_px(fx + 2, fy - 2, 18, 1, Color("8c1c1c"))
+	# Leiter auf dem Dach
+	_px(fx + 1, fy - 10, 20, 1, Color("c9ccd6"))
+	for lx in range(0, 20, 4):
+		_px(fx + 1 + lx, fy - 11, 1, 1, Color("c9ccd6"))
+	# Wechselndes Blaulicht mit Lichtschein
+	var on := int(_t * 4.0) % 2 == 0
+	_px(fx + 10, fy - 11, 6, 3, Color("2b6cb0") if on else Color("162a4a"))
+	if on:
+		_px(fx + 10, fy - 10, 6, 1, Color("8ecae6"))
+		_fx.draw_rect(Rect2((fx + 6.0) * 4.0, (fy - 16.0) * 4.0, 56, 24), Color(0.3, 0.55, 1.0, 0.18))
+	else:
+		_px(fx + 8, fy - 12, 2, 2, Color(0.9, 0.2, 0.2, 0.9))
+	# Räder drehen sich (Speichenkreuz)
+	for wx in [fx + 6.0, fx + 25.0]:
+		_px(wx - 3, fy - 3, 7, 7, Color("1d1f23"))
+		_px(wx - 1, fy - 1, 3, 3, Color("55586a"))
+		var ph := int(_t * (14.0 if moving else 0.0)) % 2
+		if ph == 0:
+			_px(wx - 1, fy - 3, 3, 1, Color("8a8d9a"))
+		else:
+			_px(wx - 3, fy - 1, 1, 3, Color("8a8d9a"))
+	# Staub beim Bremsen und Fahren
+	if moving:
+		for i in 4:
+			var d := fmod(_t * 3.0 + i * 0.27, 1.0)
+			_px(fx - 3.0 - d * 12.0, fy - 1.0 - d * 4.0, 2, 2, Color(0.5, 0.5, 0.6, 0.5 * (1.0 - d)))
+	else:
+		# Wasserstrahl: laufende Tropfen auf dem Bogen zum brennenden Haus
+		for i in 36:
+			var tt := fmod(_t * 0.9 + i / 36.0, 1.0)
+			var ax := fx + 8.0 + tt * 38.0
+			var ay := fy - 12.0 - 4.0 * tt * (1.0 - tt) * 24.0 + tt * 8.0
+			var c := Color("8ecae6") if i % 3 != 0 else Color("f1f1ec")
+			_px(ax, ay, 1, 1, c)
+		# Dampf, wo das Wasser auf das Haus trifft
+		for i in 5:
+			var d2 := fmod(_t * 0.7 + i * 0.2, 1.0)
+			_px(fx + 46.0 + sin(_t * 3.0 + i) * 2.0, fy - 12.0 - d2 * 12.0, 2, 2, Color(0.85, 0.9, 0.95, 0.6 * (1.0 - d2)))
+
+
+func _draw_fx() -> void:
+	_draw_truck()
 	# Rauchsäule über dem brennenden Haus
 	for i in 9:
 		var k := fmod(_t * 0.28 + i / 9.0, 1.0)
 		var sz := 12.0 + k * 26.0
 		var px := floorf((850.0 + sin(_t * 0.9 + i * 1.7) * 14.0 + k * 40.0) / 4.0) * 4.0
 		var py := floorf((262.0 - k * 210.0) / 4.0) * 4.0
-		draw_rect(Rect2(px, py, sz, sz), Color(0.16, 0.14, 0.2, 0.55 * (1.0 - k)))
+		_fx.draw_rect(Rect2(px, py, sz, sz), Color(0.16, 0.14, 0.2, 0.55 * (1.0 - k)))
 	# Sterne funkeln im Takt, Mond-Schimmer, Sternschnuppe: alles aus Rechtecken
 	for s in _stars:
 		var tw := 0.5 + 0.5 * sin(_t * 2.2 + s.z)
 		if tw > 0.35:
-			draw_rect(Rect2(s.x, s.y, 4, 4), Color(1, 1, 0.9, 0.25 + 0.6 * tw))
+			_fx.draw_rect(Rect2(s.x, s.y, 4, 4), Color(1, 1, 0.9, 0.25 + 0.6 * tw))
 	if _shoot.z > 0.0:
 		for i in 6:
-			draw_rect(Rect2(floorf((_shoot.x + i * 16.0) / 4.0) * 4.0, floorf((_shoot.y - i * 6.0) / 4.0) * 4.0, 4, 4), Color(1, 0.95, 0.8, 1.0 - i * 0.16))
+			_fx.draw_rect(Rect2(floorf((_shoot.x + i * 16.0) / 4.0) * 4.0, floorf((_shoot.y - i * 6.0) / 4.0) * 4.0, 4, 4), Color(1, 0.95, 0.8, 1.0 - i * 0.16))
