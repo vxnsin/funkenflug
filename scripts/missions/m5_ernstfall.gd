@@ -99,9 +99,12 @@ func _build() -> void:
 		var n := place(str(s[1]), s[0] as Vector3, S, "floor", "Kollegen warnen")
 		n.interacted.connect(func(_p: Node) -> void: _warn(n))
 		_npcs.append(n)
-	_victim = prop("figur_kollegin", Vector3(-3.0, 0.3, 3.4), N, true, "Verletzte versorgen")
-	_victim.rotation.x = -PI / 2.0
-	_victim.set_meta("audit_skip", true)
+	# Verletzte liegt auf dem Rücken: erst drehen, dann genau auf den Boden setzen
+	_victim = place("figur_kollegin", Vector3(-3.0, 0, 3.4), E, "floor", "Verletzte versorgen")
+	_victim.rotation.x = PI / 2.0
+	var vb := combined_aabb(_victim, self)
+	_victim.position.y -= vb.position.y
+	_victim.position.z += 3.4 - vb.get_center().z
 	_victim.interacted.connect(func(_p: Node) -> void: _first_aid())
 	_exit_hook = _open_exit
 	exit_leaf.prompt_text = "Halle verlassen"

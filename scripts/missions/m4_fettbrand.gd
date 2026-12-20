@@ -130,12 +130,13 @@ func _start_phase2() -> void:
 	var korb := place("moebel_papierkorb", Vector3(3.2, 0, 0.4), S)
 	fire_on(korb, "A", "Papierkorb", 1.3, 0.05)
 	var fass := place("moebel_metalltonne", Vector3(4.2, 0, 2.6), S)
-	sign_text("LÖSUNGSMITTEL", Vector3(4.2, 0.42, 2.6 + 0.29), S, 0.1, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	sign_text("BRENNBAR", Vector3(4.2, 0.42, 2.6 + 0.29), S, 0.12, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
 	fire_on(fass, "B", "Fass mit Lösungsmittel", 1.4, 0.1)
 	var desk := place("moebel_schreibtisch", Vector3(-1.5, 0, 3.0), S)
 	var leiste := place("moebel_steckdosenleiste", Vector3(-1.3, 0, 3.0), S, "top", "", 1.3, desk, false)
 	place("moebel_laptop", Vector3(-1.9, 0, 3.0), S, "top", "", 1.0, desk, false)
 	fire_on(leiste, "E", "Brennende Steckdosenleiste", 1.2)
+	audit_late("m4_phase2")
 
 
 func _quiz() -> void:

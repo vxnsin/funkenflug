@@ -133,14 +133,14 @@ func _debug_auto() -> void:
 func _ready() -> void:
 	_setup()
 	time_left = time_limit
-	set_indoor_environment(Color("fff0dc"), 0.5)
+	set_indoor_environment(Color("fff0dc"), ambient)
 	_build_room()
 	_build()
 	_place_lamps()
 	_spawn_player()
 	_build_ui()
 	Sfx.play_music("theme_lobby", 1.0)
-	if OS.get_environment("LNA_AUDIT") != "":
+	if OS.get_environment("LNA_AUDIT") not in ["", "late"]:
 		audit_if_requested()
 		return
 	var dbg := OS.get_environment("LNA_DEBUG")
@@ -194,6 +194,18 @@ func _dbg_cam(from: Vector3, to: Vector3) -> void:
 
 
 var _lamp_spots: Array = []
+## In _setup() abschaltbar (z. B. Nachtschicht): Lampen hängen dann dunkel an der Decke.
+var lamps_on: bool = true
+var ambient: float = 0.5
+
+
+## LNA_AUDIT=late: prüft Dinge, die erst während der Mission auftauchen (Phase 2, Brand ...).
+func audit_late(tag: String) -> void:
+	if OS.get_environment("LNA_AUDIT") != "late":
+		return
+	for i in 3:
+		await get_tree().physics_frame
+	print("AUDIT LATE %s fails=%d" % [tag, SceneAudit.run(self)])
 
 
 ## Deckenlampen erst nach _build() setzen und dabei Stellen auslassen, an denen eine Zwischenwand oder ein hohes Möbel steht.
@@ -214,7 +226,8 @@ func _place_lamps() -> void:
 		if not free:
 			p.z += 0.7 if p.z < 0 else -0.7
 		place("moebel_deckenlampe", p, S, "ceiling", "", 1.0, null, false)
-		omni(Vector3(p.x, H - 0.5, p.z), 0.65, 7.0)
+		if lamps_on:
+			omni(Vector3(p.x, H - 0.5, p.z), 0.65, 7.0)
 
 
 func _build_room() -> void:

@@ -135,6 +135,7 @@ func _start_fire() -> void:
 		flash(Color(1.0, 0.5, 0.0))
 		f_fire = fire_on(_brand_stapel, "L", "Akkubrand", 1.0)
 		_red = omni(Vector3(0, 2.8, 0), 0.0, 14.0, Color("ff2020"))
+		audit_late("m3_fire")
 		for k in 4:
 			smoke_cloud(Vector3(6.0 - k * 0.5, 2.0 + k * 0.25, -5.0 + k * 0.3), 1.4 + k * 0.4)
 		set_tasks(["Alarm auslösen (roter Knopf)", "Kollegin warnen", "Halle verlassen und 112 rufen"])

@@ -38,15 +38,15 @@ func _build() -> void:
 	# --- Nordwand: Branddreieck als große Lehrtafel
 	var board := solid_box(Vector3(3.6, 1.5, 0.04), Vector3(0, 2.05, -HZ + 0.02), pixel_material("dunkel"), false)
 	board.set_meta("audit_skip", true)
-	sign_text("DAS BRANDDREIECK", Vector3(0, 2.6, -HZ + 0.04), S, 0.2, UiTheme.C_YELLOW)
+	sign_text("DAS BRANDDREIECK", Vector3(0, 2.66, -HZ + 0.04), S, 0.2, UiTheme.C_YELLOW)
 	var tri := pixel_material("rot")
-	for side in [[Vector3(-0.45, 2.0, 0), 1.25, 1.05], [Vector3(0.45, 2.0, 0), 1.25, -1.05], [Vector3(0, 1.48, 0), 1.6, 0.0]]:
+	for side in [[Vector3(-0.25, 1.9, 0), 1.04, PI / 3.0], [Vector3(0.25, 1.9, 0), 1.04, -PI / 3.0], [Vector3(0, 1.467, 0), 1.04, 0.0]]:
 		var bar := solid_box(Vector3(side[1], 0.05, 0.02), Vector3(side[0].x, side[0].y, -HZ + 0.05), tri, false)
 		bar.rotation.z = side[2]
 		bar.set_meta("audit_skip", true)
-	sign_text("BRENNSTOFF", Vector3(-1.25, 1.42, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
-	sign_text("SAUERSTOFF", Vector3(1.25, 1.42, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
-	sign_text("WÄRME", Vector3(0, 2.32, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
+	sign_text("BRENNSTOFF", Vector3(-1.0, 1.45, -HZ + 0.04), S, 0.13, UiTheme.C_CREAM)
+	sign_text("SAUERSTOFF", Vector3(1.0, 1.45, -HZ + 0.04), S, 0.13, UiTheme.C_CREAM)
+	sign_text("WÄRME", Vector3(0, 2.44, -HZ + 0.04), S, 0.13, UiTheme.C_CREAM)
 	# --- Station 1 (Westen): Papier brennt in der Metalltonne, Deckel liegt auf der Werkbank
 	var bench := place("moebel_werkbank", Vector3(-4.2, 0, -HZ), S, "wall_floor")
 	place("moebel_werkzeugwand", Vector3(-4.2, 1.75, -HZ), S, "wall", "", 1.0, null, false)
@@ -81,7 +81,7 @@ func _build() -> void:
 	var lap := models_named("moebel_schreibtisch")[0]
 	place("moebel_laptop", Vector3(4.9, 0, -HZ + 0.35), S, "top", "", 1.0, lap, false)
 	sign_text("3", Vector3(4.6, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
-	sign_text("2", Vector3(-2.15, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	sign_text("2", Vector3(0, 2.98, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
 	# --- Ausstattung: Regale an der Westwand, Lager in der Südostecke
 	place("moebel_regal", Vector3(-HX, 0, -0.2), E, "wall_floor")
 	place("moebel_regal", Vector3(-HX, 0, 1.2), E, "wall_floor")

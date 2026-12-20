@@ -383,13 +383,13 @@ func _lock_until_intro() -> void:
 	for it: Interactable in all:
 		if it != funke and it.prompt_text != "":
 			it.enabled = false
-	_marker = _bang(funke, 2.0)
+	_marker = _bang(funke, 1.8)
 
 
 func _bang(target: Node3D, h: float) -> Label3D:
 	var m := Label3D.new()
 	m.text = "!"
-	m.pixel_size = 0.0035
+	m.pixel_size = 0.003
 	m.font_size = 80
 	m.modulate = UiTheme.C_YELLOW
 	m.outline_modulate = UiTheme.C_DARK_RED
