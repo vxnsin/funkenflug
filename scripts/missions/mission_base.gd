@@ -146,6 +146,7 @@ func _ready() -> void:
 	_build_room()
 	_build()
 	_place_lamps()
+	_place_windows()
 	_spawn_player()
 	_build_ui()
 	Sfx.play_music("theme_lobby", 1.0)
@@ -265,6 +266,8 @@ func _dbg_cam(from: Vector3, to: Vector3) -> void:
 var _lamp_spots: Array = []
 ## In _setup() abschaltbar (z. B. Nachtschicht): Lampen hängen dann dunkel an der Decke.
 var lamps_on: bool = true
+## Halle (Lager, Werkstatt): Hallendecke mit Stahlträgern, Mauerwerk, gelbe Fahrwege. Sonst Büro-Raster.
+var hall: bool = false
 ## true: die Ostwand bekommt in der Mitte eine Türöffnung nach draußen.
 var east_exit: bool = false
 var ambient: float = 0.5
@@ -301,10 +304,55 @@ func _place_lamps() -> void:
 			omni(Vector3(p.x, H - 0.5, p.z), 0.65, 7.0)
 
 
+## Oberlichter (Fensterband) oben in der Nordwand. Stellen mit Wand-Deko werden ausgelassen.
+func _place_windows() -> void:
+	var blockers: Array = []
+	for c in get_children():
+		if c is Label3D:
+			var lp := (c as Label3D).position
+			if lp.z < -HZ + 0.8:
+				blockers.append(AABB(lp - Vector3(1.6, 0.3, 0.1), Vector3(3.2, 0.6, 0.2)))
+		elif c is Node3D and (c.has_meta("model") or c.has_meta("solid")):
+			var bb := combined_aabb(c, self)
+			if bb.size.x > HX or bb.size.y > H - 0.2 or bb.size.z > HZ:
+				continue   # Wände, Boden, Decke selbst
+			if bb.position.z < -HZ + 0.8:
+				blockers.append(bb)
+	var y0 := H - 1.05
+	var hgt := 0.6
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("9fd3e6") if lamps_on else Color("1b2a4a")
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var frame := pixel_material("dunkel")
+	var w := 1.6
+	var n := int((HX * 2.0 - 1.0) / (w + 0.6))
+	var x0 := -float(n - 1) * (w + 0.6) / 2.0
+	for i in n:
+		var x := x0 + i * (w + 0.6)
+		var box := AABB(Vector3(x - w / 2.0 - 0.1, y0 - 0.1, -HZ - 0.1), Vector3(w + 0.2, hgt + 0.2, 0.9))
+		var free := true
+		for bb: AABB in blockers:
+			if bb.intersects(box):
+				free = false
+				break
+		if not free:
+			continue
+		var f := solid_box(Vector3(w + 0.12, hgt + 0.12, 0.04), Vector3(x, y0 + hgt / 2.0, -HZ + 0.02), frame, false)
+		f.set_meta("audit_skip", true)
+		var g := solid_box(Vector3(w, hgt, 0.02), Vector3(x, y0 + hgt / 2.0, -HZ + 0.045), glass, false)
+		g.set_meta("audit_skip", true)
+		var bar := solid_box(Vector3(0.05, hgt, 0.03), Vector3(x, y0 + hgt / 2.0, -HZ + 0.06), frame, false)
+		bar.set_meta("audit_skip", true)
+
+
 func _build_room() -> void:
+	if floor_kind == "beton":
+		hall = true
+		if wall_kind == "wand":
+			wall_kind = "halle_wand"
 	var fm := pixel_material(floor_kind)
 	var wm := pixel_material(wall_kind)
-	var cm := pixel_material("decke")
+	var cm := pixel_material("hallendecke" if hall else "decke")
 	var bm := pixel_material("sockel")
 	var ac := pixel_material("wand_rot")
 	var w2 := HX * 2.0 + 0.6
@@ -329,12 +377,28 @@ func _build_room() -> void:
 	solid_box(Vector3(gap, H - 2.2, 0.3), Vector3(0, 2.2 + (H - 2.2) / 2.0, HZ + 0.15), wm)
 	for z in [-HZ + 0.05]:
 		solid_box(Vector3(HX * 2.0, 0.14, 0.08), Vector3(0, 0.07, z), bm, false)
-		solid_box(Vector3(HX * 2.0, 0.12, 0.04), Vector3(0, 1.05, z), ac, false)
+		if not hall:
+			solid_box(Vector3(HX * 2.0, 0.12, 0.04), Vector3(0, 1.05, z), ac, false)
 	exit_leaf = make_door("flucht", Vector3(0, 0, HZ - 0.08), N, 1.0, "Mission verlassen (zurück zur Lobby)")
 	exit_leaf.interacted.connect(func(_p: Node) -> void: _ask_leave())
 	place("schild_notausgang", Vector3(0, 2.5, HZ), N, "wall", "", 1.2, null, false)
 	var nx := maxi(1, int(HX / 4.0))
 	var nz := maxi(1, int(HZ / 3.5))
+	if hall:
+		# Stahlträger unter der Decke, genau zwischen den Lampenreihen
+		var sp := HX * 2.0 / (nx * 2)
+		var st := pixel_material("stahl")
+		for k in range(1, nx * 2):
+			var b := solid_box(Vector3(0.22, 0.4, HZ * 2.0), Vector3(-HX + k * sp, H - 0.2, 0), st, false)
+			b.set_meta("audit_skip", true)
+		# Gelbe Fahrweg-Markierung am Boden, 0.9 m von den Wänden
+		var ym := StandardMaterial3D.new()
+		ym.albedo_color = Color("e8b931")
+		var ins := 0.9
+		for zz: float in [-HZ + ins, HZ - ins]:
+			solid_box(Vector3(HX * 2.0 - ins * 2.0, 0.012, 0.1), Vector3(0, 0.006, zz), ym, false)
+		for xx: float in [-HX + ins, HX - ins]:
+			solid_box(Vector3(0.1, 0.012, HZ * 2.0 - ins * 2.0), Vector3(xx, 0.006, 0), ym, false)
 	for ix in nx * 2:
 		for iz in nz * 2:
 			var x := -HX + (ix + 0.5) * (HX * 2.0 / (nx * 2))

@@ -71,6 +71,15 @@ func _build() -> void:
 	make_pickup("decke", Vector3(-HX, 1.3, -3.0), E, 2.2, "wall")
 	sign_text("LÖSCHDECKE", Vector3(-HX + 0.03, 1.9, -3.0), E, 0.13, UiTheme.C_RED)
 	place("schild_feuer_verboten", Vector3(-HX, 1.7, -0.6), E, "wall", "", 1.2, null, false)
+	# Gemütliche Sitzecke und Fliesenspiegel, damit die Pausenküche bewohnt aussieht
+	var tile := pixel_material("fliese", 4.0)
+	var bs := solid_box(Vector3(8.6, 0.65, 0.03), Vector3(-3.7, 1.25, -HZ + 0.015), tile, false)
+	bs.set_meta("audit_skip", true)
+	place("deko_teppich", Vector3(5.6, 0, -4.4), S, "floor", "", 1.0, null, false)
+	place("deko_sofa", Vector3(5.6, 0, -HZ), S, "wall_floor", "", 1.0, null, false)
+	place("moebel_pflanze", Vector3(3.9, 0, -HZ + 0.55), S, "floor", "", 1.3, null, false)
+	place("deko_bilderrahmen", Vector3(5.6, 1.75, -HZ), S, "wall", "", 1.0, null, false)
+	place("deko_wanduhr", Vector3(-HX, 2.3, -3.0), E, "wall", "", 1.0, null, false)
 	# --- Ostwand: Löscher-Wand mit Beschriftung
 	var board := solid_box(Vector3(0.04, 1.9, 4.9), Vector3(HX - 0.02, 1.35, 0.0), pixel_material("hell"), false)
 	board.set_meta("audit_skip", true)

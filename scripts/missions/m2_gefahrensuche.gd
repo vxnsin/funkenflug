@@ -4,6 +4,21 @@ extends MissionBase
 const TOTAL := 10
 var items: Dictionary = {}
 var found: int = 0
+var _since_find := 0.0
+var _hint_shown := false
+## Tipps für noch nicht gefundene Gefahren (wo man suchen sollte, nicht die Lösung)
+const HINTS := {
+	"keil": "Schau dir mal die rote Tür zum Flur genau an. Warum bleibt die eigentlich offen?",
+	"heiz": "Irgendwo läuft ein Gerät, das warm macht. Steht da etwas Brennbares direkt daneben?",
+	"dose": "Folge mal den Kabeln am Boden unter den Schreibtischen. Wie viele Stecker hängen da dran?",
+	"kabel": "Guck mal auf den Boden im Gang zwischen den Tischen.",
+	"powerbank": "Auf einem der hinteren Schreibtische liegt etwas, das ganz schön dick aussieht.",
+	"lader": "Auf einem Schreibtisch liegt ein Ladegerät auf einem Stapel Papier. Ist das eine gute Idee?",
+	"verdeckt": "Wo hängt hier eigentlich ein Feuerlöscher? Kommst du da schnell dran?",
+	"akku": "Wirf mal einen Blick in die Papiertonne. Gehört da alles hinein?",
+	"melder": "Schau mal nach oben an die Decke. Sehen beide Rauchmelder gleich aus?",
+	"flucht": "Geh mal durch die rote Tür in den Flur. Kommt man da gut nach draußen?",
+}
 
 
 func _setup() -> void:
@@ -19,7 +34,8 @@ func _intro() -> Array:
 	return ["Frau Funke", ["Das hier ist unser Büro, %s. Sieht harmlos aus, oder?" % Game.player_name,
 		"Von wegen! Hier verstecken sich zehn Brandgefahren, von der Steckdosenleiste bis zum zugeklebten Rauchmelder.",
 		"Schau dir alles genau an und drück E bei allem, was dir komisch vorkommt. Dann entscheidest du: Gefahr melden oder alles okay.",
-		"Aber Achtung: Manches ist völlig harmlos. Ein Fehlalarm kostet dich 15 Sekunden."]]
+		"Aber Achtung: Manches ist völlig harmlos. Ein Fehlalarm kostet dich 15 Sekunden.",
+		"Und wenn du mal nicht weiterweißt: Drück H, dann gebe ich dir einen Tipp!"]]
 
 
 func _build() -> void:
@@ -98,13 +114,19 @@ func _build() -> void:
 	_register(akku, "hazard", "akku", "In der Papiertonne liegt ein beschädigter Akku, obenauf zwischen Papier.",
 		"Defekte Akkus gehören nie in den normalen Müll. Sie können Kurzschlüsse bekommen und das Papier entzünden. Sie kommen in die Sammelbox für Altbatterien.")
 	var rm := place("moebel_rauchmelder", Vector3(-3.0, H, -0.9), S, "ceiling", "Untersuchen", 1.5)
-	var tape := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.28, 0.02, 0.28)
-	tape.mesh = tm
-	tape.material_override = pixel_material("hell")
-	tape.position = Vector3(0, -0.085, 0)
-	rm.add_child(tape)
+	# Gelbes Klebeband als dickes X über dem Melder, von unten gut zu sehen
+	var tape_m := StandardMaterial3D.new()
+	tape_m.albedo_color = Color("ffd23f")
+	tape_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for k in 2:
+		var tape := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.46, 0.025, 0.09)
+		tape.mesh = tm
+		tape.material_override = tape_m
+		tape.position = Vector3(0, -0.09 - k * 0.004, 0)
+		tape.rotation.y = PI / 4 if k == 0 else -PI / 4
+		rm.add_child(tape)
 	_register(rm, "hazard", "melder", "Der Rauchmelder an der Decke ist mit Klebeband zugeklebt.",
 		"Ein zugeklebter Rauchmelder schlägt keinen Alarm. Das darf nie sein: Der Melder rettet im Ernstfall Leben.")
 	# Zweiter Notausgang im Flur, davor Kartons
@@ -176,6 +198,8 @@ func _hit(id: String) -> void:
 	var b: Interactable = it["body"]
 	b.prompt_text = ""
 	found += 1
+	_since_find = 0.0
+	_hint_shown = false
 	rename_task(0, "Brandgefahren melden: %d von %d" % [found, TOTAL])
 	Sfx.play("success")
 	var m := Label3D.new()
@@ -200,6 +224,31 @@ func _hit(id: String) -> void:
 				"Fehlalarme: %d" % strikes, "Merke: Hinschauen lohnt sich. Die meisten Brände entstehen durch Kleinigkeiten."]))
 	else:
 		say("Löschi", ["Gefahr erkannt! %s" % it["expl"], "Noch %d zu finden." % (TOTAL - found)])
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if not running or finished:
+		return
+	_since_find += delta
+	if _since_find > 75.0 and not _hint_shown:
+		_hint_shown = true
+		toast("Nicht weitergekommen? Drück H für einen Tipp von Löschi.", 6.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not running or finished:
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_H and not (event as InputEventKey).echo:
+		_give_hint()
+
+
+func _give_hint() -> void:
+	for id: String in HINTS:
+		if not items[id]["done"]:
+			_since_find = 0.0
+			say("Löschi", ["Tipp: %s" % HINTS[id]])
+			return
 
 
 func _debug_auto() -> void:

@@ -44,6 +44,9 @@ static func pixel_material(kind: String, tiles_per_m: float = 2.0) -> StandardMa
 		"gruen": base = Color("2a9d4f")
 		"dunkel": base = Color("33363d")
 		"karton": base = Color("c8955a")
+		"halle_wand": base = Color("c9ccd0"); style = "block"
+		"hallendecke": base = Color("6b7079"); style = "decke"
+		"stahl": base = Color("3d4a5c")
 		_: base = Color.WHITE
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -62,6 +65,10 @@ static func pixel_material(kind: String, tiles_per_m: float = 2.0) -> StandardMa
 				"decke":
 					if x == 0 or y == 0:
 						f = 0.9
+				"block":
+					# Kalksandstein-Mauerwerk: versetzte Fugen
+					if y % 8 == 0 or (x % 16 == 0 and (y / 8) % 2 == 0) or (x == 8 and (y / 8) % 2 == 1):
+						f = 0.8
 				"teppich":
 					f = 1.0 + rng.randf_range(-0.1, 0.1)
 					if (x + y) % 4 == 0:

@@ -37,6 +37,7 @@ func _setup() -> void:
 	time_limit = 480.0
 	HX = 8.0
 	HZ = 6.0
+	H = 4.2
 	floor_kind = "beton"
 
 

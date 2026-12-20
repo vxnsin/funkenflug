@@ -295,11 +295,14 @@ def _(m):
 
 @model("moebel_kartons_stapel")
 def _(m):
-    m.box(0.5, 0.4, 0.3, 0, 0, 0, "karton")
-    m.box(0.52, 0.02, 0.02, 0, 0.0, 0.3, "hellholz")
-    m.box(0.4, 0.35, 0.25, 0.05, 0, 0.3, "karton")
-    m.box(0.3, 0.3, 0.22, -0.05, 0, 0.55, "karton")
-    m.box(0.12, 0.31, 0.01, -0.05, 0, 0.77, "hellholz")
+    # Ordentlich gestapelte Versandkartons mit Klebeband
+    for x in (-0.125, 0.125):
+        m.box(0.245, 0.4, 0.28, x, 0, 0, "karton")
+        m.box(0.06, 0.402, 0.282, x, 0, 0.0, "hellholz")
+        m.box(0.235, 0.38, 0.26, x, 0, 0.28, "karton")
+        m.box(0.06, 0.382, 0.262, x, 0, 0.28, "hellholz")
+    m.box(0.32, 0.32, 0.22, 0.02, 0.01, 0.54, "karton")
+    m.box(0.06, 0.322, 0.222, 0.02, 0.01, 0.54, "hellholz")
 
 
 @model("moebel_papierkorb")
@@ -1027,11 +1030,14 @@ def _(m):
 
 @model("moebel_kartons_stapel")
 def _(m):
-    m.box(0.5, 0.4, 0.3, 0, 0, 0, "karton")
-    m.box(0.52, 0.02, 0.02, 0, 0.0, 0.3, "hellholz")
-    m.box(0.4, 0.35, 0.25, 0.05, 0, 0.3, "karton")
-    m.box(0.3, 0.3, 0.22, -0.05, 0, 0.55, "karton")
-    m.box(0.12, 0.31, 0.01, -0.05, 0, 0.77, "hellholz")
+    # Ordentlich gestapelte Versandkartons mit Klebeband
+    for x in (-0.125, 0.125):
+        m.box(0.245, 0.4, 0.28, x, 0, 0, "karton")
+        m.box(0.06, 0.402, 0.282, x, 0, 0.0, "hellholz")
+        m.box(0.235, 0.38, 0.26, x, 0, 0.28, "karton")
+        m.box(0.06, 0.382, 0.262, x, 0, 0.28, "hellholz")
+    m.box(0.32, 0.32, 0.22, 0.02, 0.01, 0.54, "karton")
+    m.box(0.06, 0.322, 0.222, 0.02, 0.01, 0.54, "hellholz")
 
 
 @model("moebel_papierkorb")
