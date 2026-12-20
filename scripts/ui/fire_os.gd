@@ -1,6 +1,6 @@
 class_name FireOS
 extends Control
-## FireOS: der Desktop am PC in der Lobby. Programme öffnen sich in verschiebbaren Fenstern.
+## FireOS: der Desktop auf deinem Tablet (siehe TabletOS). Programme öffnen sich in verschiebbaren Fenstern.
 
 signal shutdown_requested
 signal mission_requested(index: int)
@@ -14,18 +14,22 @@ var _t := 0.0
 var _booted := false
 var _closing := false
 var _taskbar_btns: HBoxContainer
+var quick_start := false   # Tablet: kein langer Startbildschirm, sofort der Desktop
 
 
 func _ready() -> void:
 	theme = UiTheme.get_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	size = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	FireApps.start_mission = func(i: int) -> void: _request_mission(i)
 	FireApps.open_app = func(id: String) -> void: open_app(id)
 	_build_desktop()
-	_build_boot()
-	Sfx.play("os_boot")
+	if quick_start:
+		_booted = true
+		_open_default.call_deferred()
+	else:
+		_build_boot()
+		Sfx.play("os_boot")
 
 
 func _build_desktop() -> void:
@@ -120,7 +124,7 @@ func _build_desktop() -> void:
 			open_app(a["id"]))
 		sv.add_child(b)
 	sv.add_child(HSeparator.new())
-	var off := UiTheme.button("Herunterfahren", Vector2(220, 30))
+	var off := UiTheme.button("Tablet weglegen" if quick_start else "Herunterfahren", Vector2(220, 30))
 	off.add_theme_color_override("font_color", UiTheme.C_RED)
 	off.pressed.connect(shutdown)
 	sv.add_child(off)
@@ -266,14 +270,17 @@ func _build_boot() -> void:
 	tw.tween_callback(func() -> void:
 		_boot.queue_free()
 		_booted = true
-		var dbg_app := OS.get_environment("LNA_OS_APP")
-		if dbg_app != "":
-			open_app(dbg_app)
-			return
-		if FireApps.unread_count() > 0:
-			open_app("mail")
-		else:
-			open_app("missions"))
+		_open_default())
+
+
+func _open_default() -> void:
+	var dbg_app := OS.get_environment("LNA_OS_APP")
+	if dbg_app != "":
+		open_app(dbg_app)
+	elif FireApps.unread_count() > 0:
+		open_app("mail")
+	else:
+		open_app("missions")
 
 
 func open_app(id: String) -> void:
@@ -357,15 +364,16 @@ func shutdown() -> void:
 	if _closing:
 		return
 	_closing = true
-	Sfx.play("os_shutdown")
+	if not quick_start:
+		Sfx.play("os_shutdown")
 	var fade := ColorRect.new()
 	fade.color = Color("0b0a12")
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade.modulate.a = 0.0
 	add_child(fade)
 	var tw := create_tween()
-	tw.tween_property(fade, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(0.25)
+	tw.tween_property(fade, "modulate:a", 1.0, 0.18 if quick_start else 0.5)
+	tw.tween_interval(0.05 if quick_start else 0.25)
 	tw.tween_callback(func() -> void: shutdown_requested.emit())
 
 

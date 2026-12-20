@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/wordmark.svg" alt="Lass nichts anbrennen" width="420">
+  <img src="docs/assets/wordmark.svg" alt="Funkenflug" width="420">
 </p>
 
 <p align="center">

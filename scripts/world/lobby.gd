@@ -1,6 +1,6 @@
 extends WorldBuilder
 ## Die Lobby der BrandNeu Versand GmbH: Empfang mit Frau Funke, Stempelwand, Löscher-Ausstellung, Schulungsecke,
-## Kaffeeecke mit Hausmeister Kowalski und dein PC-Arbeitsplatz. Einsätze startest du am PC in FireOS.
+## Kaffeeecke mit Hausmeister Kowalski. Einsätze startest du auf deinem FireOS-Tablet (Taste Tab).
 
 const N := Vector3(0, 0, -1)
 const S := Vector3(0, 0, 1)
@@ -11,11 +11,10 @@ const HALF_Z := 6.0
 const HEIGHT := 3.2
 const COUNTER_TOP := 1.0
 const PC_POS := Vector3(6.62, 0.0, 3.4)      # Schreibtisch an der Ostwand
-const CHAIR_POS := Vector3(5.72, 0.0, 3.4)
 
 var player: Player
 var hud: Hud
-var os_layer: CanvasLayer
+var _tablet: TabletOS
 var funke: Interactable
 var loeschi: Interactable
 var kowalski: Interactable
@@ -26,11 +25,9 @@ var flicker_light: OmniLight3D
 var exit_leaf: Interactable
 var _t := 0.0
 var _in_os := false
-var _seat_cam: Camera3D
 var _exit_busy := false
 var _marker: QuestMarker
 var _came_from_mission: bool = false
-var _pc_marker: QuestMarker
 var _lights_on := true
 var _fan_on := true
 var _sitting := false
@@ -70,9 +67,9 @@ func _ready() -> void:
 	Game.spawn_tag = ""
 	if Game.intro_done:
 		if first:
-			hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause", 6.0)
+			hud.toast("WASD laufen · Maus umschauen · E benutzen · Tab Tablet · Shift rennen · Esc Pause", 6.0)
 		elif from_mission:
-			hud.toast("Zurück an deinem Arbeitsplatz!", 4.0)
+			hud.toast("Zurück in der Lobby!", 4.0)
 		else:
 			hud.toast("Willkommen zurück, %s." % Game.player_name, 4.0)
 	else:
@@ -86,7 +83,7 @@ func _ready() -> void:
 	if Game.intro_done and FireApps.unread_count() > 0:
 		await get_tree().create_timer(1.2).timeout
 		var n := FireApps.unread_count()
-		hud.notify("mail", "%d neue Mail%s" % [n, "s" if n > 1 else ""], "Setz dich an deinen PC und öffne das Postfach in FireOS.")
+		hud.notify("mail", "%d neue Mail%s" % [n, "s" if n > 1 else ""], "Drück Tab und öffne auf deinem Tablet das Postfach.")
 	audit_if_requested()
 
 
@@ -232,7 +229,7 @@ func _build_stamp_wall() -> void:
 		_look("stempelwand")
 		var n := Game.stamp_count()
 		_say("Stempelwand", ["Hier hängt für jeden geschafften Einsatz ein Stempel. Du hast %d von %d, dein Rang: %s." % [n, Game.mission_count(), Game.rank_name()],
-			"Deine Sterne, Bestzeiten und Erfolge findest du am PC im Brandschutz-Pass."]))
+			"Deine Sterne, Bestzeiten und Erfolge findest du auf deinem Tablet im Brandschutz-Pass."]))
 	place("moebel_pflanze", Vector3(6.45, 0, -5.5), S, "floor", "", 1.5)
 
 
@@ -351,65 +348,14 @@ func _build_lounge() -> void:
 
 # ---------------------------------------------------------------- Dein Arbeitsplatz (Südosten)
 func _build_workplace() -> void:
-	var desk := place("moebel_schreibtisch", Vector3(HALF_X - 0.36, 0, PC_POS.z), W, "floor", "Am PC arbeiten (FireOS)")
-	desk.interacted.connect(func(_p: Node) -> void: _sit_down())
-	var screen := place("moebel_monitor", Vector3(HALF_X - 0.3, 0, PC_POS.z), W, "top", "Am PC arbeiten (FireOS)", 1.0, desk)
-	screen.interacted.connect(func(_p: Node) -> void: _sit_down())
-	place("moebel_tastatur", Vector3(HALF_X - 0.62, 0, PC_POS.z), W, "top", "", 1.0, desk, false)
-	place("moebel_maus", Vector3(HALF_X - 0.62, 0, PC_POS.z + 0.34), W, "top", "", 1.0, desk, false)
-	_build_screen(screen)
-	place("moebel_buerostuhl", CHAIR_POS, E, "floor", "", 1.0, null, false)
-	var sign_m := solid_box(Vector3(0.04, 0.55, 1.5), Vector3(HALF_X - 0.02, 2.1, PC_POS.z), pixel_material("dunkel"), false)
+	var sign_m := solid_box(Vector3(0.04, 0.55, 1.9), Vector3(HALF_X - 0.02, 2.1, PC_POS.z), pixel_material("dunkel"), false)
 	sign_m.set_meta("audit_skip", true)
-	sign_text("DEIN ARBEITSPLATZ", Vector3(HALF_X - 0.04, 2.22, PC_POS.z), W, 0.13, UiTheme.C_YELLOW)
-	sign_text("FireOS · Einsätze starten", Vector3(HALF_X - 0.04, 1.98, PC_POS.z), W, 0.11, UiTheme.C_CREAM)
+	sign_text("DEIN FIREOS-TABLET", Vector3(HALF_X - 0.04, 2.22, PC_POS.z), W, 0.13, UiTheme.C_YELLOW)
+	sign_text("Taste Tab · Einsätze starten", Vector3(HALF_X - 0.04, 1.98, PC_POS.z), W, 0.11, UiTheme.C_CREAM)
+	place("moebel_bank", Vector3(HALF_X - 0.4, 0, 3.6), W, "floor", "", 1.0, null, true)
+	place("moebel_regal", Vector3(HALF_X, 0, 2.15), W, "wall_floor", "", 1.0, null, true)
 	place("moebel_aktenschrank", Vector3(HALF_X, 0, 4.75), W, "wall_floor", "Aktenschrank öffnen")
 	plants.append(place("moebel_pflanze", Vector3(6.45, 0, 5.45), S, "floor", "", 1.5))
-
-
-## Bildschirm-Inhalt am PC: FireOS-Hintergrund, bei ungelesener Post blinkt ein Mail-Hinweis.
-var _mail_screen: Node3D
-var _mail_label: Label3D
-var _mail_check := 0.0
-
-
-func _build_screen(screen: Node3D) -> void:
-	var top := screen.global_position.y
-	var x := HALF_X - 0.3 - 0.035
-	var cy := top + 0.335
-	var bg := solid_box(Vector3(0.004, 0.27, 0.48), Vector3(x + 0.002, cy, PC_POS.z), _flat_unshaded(Color("1f4e80")), false)
-	bg.set_meta("audit_skip", true)
-	var os_l := sign_text("FireOS", Vector3(x - 0.002, cy + 0.085, PC_POS.z), W, 0.06, UiTheme.C_ORANGE)
-	os_l.set_meta("small_ok", true)
-	_mail_screen = Node3D.new()
-	add_child(_mail_screen)
-	var spr := Sprite3D.new()
-	spr.texture = PixelIcons.tex("mail")
-	spr.pixel_size = 0.008
-	spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	spr.shaded = false
-	spr.position = Vector3(x - 0.003, cy + 0.005, PC_POS.z)
-	spr.rotation.y = yaw_for(W) + PI
-	_mail_screen.add_child(spr)
-	_mail_label = sign_text("NEUE MAIL", Vector3(x - 0.003, cy - 0.085, PC_POS.z), W, 0.05, UiTheme.C_YELLOW)
-	_mail_label.reparent(_mail_screen)
-	_mail_label.set_meta("small_ok", true)
-	_update_mail_screen()
-
-
-func _flat_unshaded(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return m
-
-
-func _update_mail_screen() -> void:
-	if _mail_screen == null:
-		return
-	var n := FireApps.unread_count() if Game.intro_done else 0
-	_mail_screen.visible = n > 0
-	_mail_label.text = "%d NEUE MAIL%s" % [n, "S" if n > 1 else ""]
 
 
 # ---------------------------------------------------------------- Ostwand: Ausgang und Sicherheitstechnik
@@ -488,11 +434,6 @@ func _unlock_all() -> void:
 	_all_interactables(self, all)
 	for it: Interactable in all:
 		it.enabled = true
-	# Nach der Einführung zeigt ein Ausrufezeichen den PC, bis man sich zum ersten Mal hinsetzt
-	if Game.stamp_count() == 0:
-		for s in models_named("moebel_monitor"):
-			if s.prompt_text != "":
-				_pc_marker = _bang(s, 1.0)
 
 
 # ---------------------------------------------------------------- Leben in der Lobby
@@ -551,7 +492,7 @@ func _add_lobby_life() -> void:
 	for n in models_named("schild_brandschutzordnung"):
 		n.interacted.connect(func(_p: Node) -> void:
 			_look("bso")
-			_say("Brandschutzordnung", ["Teil A für alle: Ruhe bewahren. Brand melden. In Sicherheit bringen. Löschversuch unternehmen.", "Die ganze Ordnung findest du am PC in FireOS."]))
+			_say("Brandschutzordnung", ["Teil A für alle: Ruhe bewahren. Brand melden. In Sicherheit bringen. Löschversuch unternehmen.", "Die ganze Ordnung findest du auf deinem Tablet in FireOS."]))
 	for n in models_named("schild_fluchtplan"):
 		n.interacted.connect(func(_p: Node) -> void:
 			_look("fluchtplan")
@@ -608,6 +549,12 @@ func _stand_up_sofa() -> void:
 	tw.tween_callback(func() -> void: player.set_controls(true))
 
 
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("tablet") and _can_open_tablet():
+		get_viewport().set_input_as_handled()
+		_open_tablet()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _sitting and event.is_action_pressed("interact"):
 		_stand_up_sofa()
@@ -645,7 +592,7 @@ func _talk_funke(_p: Node) -> void:
 	var total := Game.mission_count()
 	var lines: Array = []
 	if n == 0:
-		lines = ["%s, deine Einsätze startest du am PC an deinem Arbeitsplatz, drüben an der Ostwand. Fang am besten mit M1 an." % Game.player_name]
+		lines = ["%s, deine Einsätze startest du auf deinem Tablet. Drück einfach Tab. Fang am besten mit M1 an." % Game.player_name]
 	elif n < total:
 		var nr := Game.next_rank()
 		lines = ["Du hast schon %d von %d Stempeln, %s. Dein Rang: %s." % [n, total, Game.player_name, Game.rank_name()]]
@@ -672,14 +619,33 @@ func _ask_name() -> void:
 		Game.save_game()
 		_unlock_all()
 		_say("Frau Funke", ["%s, ein schöner Name! Ich trage ihn gleich in deinen Brandschutz-Pass ein." % nm,
-			"Deine Einsätze startest du am PC an deinem Arbeitsplatz, drüben an der Ostwand. Dort findest du auch deinen Pass, dein Postfach und ein Quiz-Training.",
+			"Hier ist dein Tablet mit FireOS. Du hast es immer dabei: Drück Tab, um es zu nehmen. Darauf startest du deine Einsätze und findest deinen Pass, dein Postfach und ein Quiz-Training.",
 			"Fehler sind erlaubt, ich erkläre dir danach immer, warum. Und Löschi hier hilft dir gern weiter.",
-			"Dann mal los, %s!" % nm], "dialog_blip_high"), CONNECT_ONE_SHOT)
+			"Bevor es losgeht, zeigt dir Löschi im Übungsraum kurz die Grundlagen. Viel Spaß, %s!" % nm], "dialog_blip_high")
+		hud.dialog_finished.connect(_start_tutorial, CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 	hud.ask_name(Game.player_name if Game.player_name != "Azubi" else "")
+
+
+func _start_tutorial() -> void:
+	player.set_controls(false)
+	Game.spawn_tag = "mission"
+	Game.goto_scene_with_loading(Game.TUTORIAL_SCENE)
 
 
 func _talk_loeschi(_p: Node) -> void:
 	_look("loeschi")
+	if Game.intro_done:
+		player.set_controls(false)
+		hud.choose_box("Löschi", ["Gib mir einen Tipp", "Grundlagen-Übung (noch einmal) machen"], func(i: int) -> void:
+			if i == 1:
+				_start_tutorial()
+			else:
+				_loeschi_tip())
+		return
+	_loeschi_tip()
+
+
+func _loeschi_tip() -> void:
 	var tips := [
 		"Im Brandfall: Ruhe bewahren, Brand melden, in Sicherheit bringen, Löschversuch unternehmen.",
 		"Das Branddreieck: Brennstoff, Sauerstoff und Wärme. Nimmst du eines weg, geht das Feuer aus.",
@@ -715,66 +681,25 @@ func _go_outside() -> void:
 		Game.goto_scene_with_loading(Game.OUTSIDE_SCENE))
 
 
-# ---------------------------------------------------------------- PC / FireOS
-func _sit_down() -> void:
+# ---------------------------------------------------------------- Tablet / FireOS
+func _can_open_tablet() -> bool:
+	return Game.intro_done and not _in_os and not _sitting and not _ceremony and not _exit_busy \
+		and not hud.is_dialog_open() and not get_tree().paused and player.controls_enabled
+
+
+func _open_tablet() -> void:
 	if _in_os:
 		return
 	_in_os = true
-	if _pc_marker:
-		_pc_marker.queue_free()
-		_pc_marker = null
-	player.set_controls(false)
-	hud.blocked = true
-	hud.set_prompt("")
-	_seat_cam = Camera3D.new()
-	_seat_cam.fov = 70.0
-	add_child(_seat_cam)
-	_seat_cam.global_transform = player.camera.global_transform
-	_seat_cam.make_current()
-	var target := Transform3D(Basis.IDENTITY, Vector3(CHAIR_POS.x + 0.1, 1.3, CHAIR_POS.z)).looking_at(Vector3(HALF_X - 0.3, 1.05, CHAIR_POS.z), Vector3.UP)
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(_seat_cam, "global_transform", target, 0.8)
-	tw.tween_callback(_open_os)
-	Sfx.play("window_open")
-
-
-func _open_os() -> void:
-	Sfx.play_music("theme_os", 1.0)
-	os_layer = CanvasLayer.new()
-	os_layer.layer = 20
-	add_child(os_layer)
-	var os := FireOS.new()
-	os_layer.add_child(os)
-	os.shutdown_requested.connect(_stand_up)
-	os.mission_requested.connect(func(i: int) -> void:
-		Game.spawn_tag = "mission"
-		Game.goto_scene_with_loading(Game.MISSION_SCENES[i]))
-
-
-func _stand_up() -> void:
-	if os_layer:
-		os_layer.queue_free()
-		os_layer = null
-	Sfx.play_music("theme_lobby", 1.0)
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(_seat_cam, "global_transform", player.camera.global_transform, 0.7)
-	tw.tween_callback(func() -> void:
-		player.camera.make_current()
-		_seat_cam.queue_free()
+	_tablet = TabletOS.open(self, player, hud)
+	_tablet.closed.connect(func() -> void:
 		_in_os = false
-		hud.blocked = false
-		player.set_controls(true))
+		_tablet = null)
 
 
 # ---------------------------------------------------------------- Animationen
 func _process(delta: float) -> void:
 	_t += delta
-	_mail_check -= delta
-	if _mail_check <= 0.0:
-		_mail_check = 1.0
-		_update_mail_screen()
-	if _mail_screen and _mail_screen.visible:
-		_mail_label.modulate.a = 1.0 if int(_t * 2.0) % 2 == 0 else 0.35
 	if fan_blade and _fan_on:
 		fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():
@@ -822,7 +747,7 @@ func _turn_to_player(n: Node3D, delta: float) -> void:
 
 # ---------------------------------------------------------------- Testhilfen
 func _debug_hooks() -> void:
-	## LNA_DEBUG=cam:x,y,z,tx,ty,tz (Standbild), os (am PC), talk (Frau Funke)
+	## LNA_DEBUG=cam:x,y,z,tx,ty,tz (Standbild), os (Tablet), talk (Frau Funke)
 	var dbg := OS.get_environment("LNA_DEBUG")
 	if dbg == "":
 		return
@@ -851,11 +776,11 @@ func _debug_hooks() -> void:
 	elif dbg == "os":
 		Game.intro_done = true
 		_unlock_all()
-		_sit_down()
+		_open_tablet()
 	elif dbg == "talk":
 		_talk_funke(null)
 	elif dbg.begins_with("loop:"):
-		# Testlauf wie ein Spieler: PC -> FireOS -> Einsatz starten -> Mission -> zurück in die Lobby
+		# Testlauf wie ein Spieler: Tablet -> FireOS -> Einsatz starten -> Mission -> zurück in die Lobby
 		if _came_from_mission:
 			print("LOOP lobby spawn=from_mission pos=%s stamps=%s results=%s" % [player.global_position, Game.stamps, Game.results.keys()])
 			await get_tree().create_timer(0.5).timeout
@@ -863,6 +788,6 @@ func _debug_hooks() -> void:
 			return
 		Game.intro_done = true
 		_unlock_all()
-		_sit_down()
+		_open_tablet()
 		await get_tree().create_timer(5.0).timeout
 		FireApps.start_mission.call(int(dbg.substr(5)))

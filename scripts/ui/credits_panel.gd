@@ -10,7 +10,7 @@ const WEBSITE := "vensin.dev"
 const WEBSITE_URL := "https://vensin.dev"
 const GITHUB := "github.com/vxnsin"
 const GITHUB_URL := "https://github.com/vxnsin"
-const REPO_URL := "https://github.com/vxnsin/lass-nichts-anbrennen-v2"
+const REPO_URL := "https://github.com/vxnsin/funkenflug"
 const AVATAR := "res://assets/ui/avatar.png"
 
 

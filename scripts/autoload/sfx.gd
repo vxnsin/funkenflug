@@ -39,6 +39,9 @@ func apply_volumes() -> void:
 			m.volume_db = music_db
 
 
+const LOOP_BEGIN := {"theme_menu": 9.6}
+
+
 func _load_wav(path: String, loop: bool) -> AudioStream:
 	if _cache.has(path):
 		return _cache[path]
@@ -47,7 +50,8 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 	var s := load(path) as AudioStreamWAV
 	if s and loop:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_begin = 0
+		# Manche Stücke haben ein Intro, das nur beim ersten Mal läuft (Sekunden, siehe make_audio.py)
+		s.loop_begin = int(float(LOOP_BEGIN.get(path.get_file().get_basename(), 0.0)) * s.mix_rate)
 		# loop_end zählt Samples (Frames), nicht Bytes
 		var bytes_per := (2 if s.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if s.stereo else 1)
 		s.loop_end = int(s.data.size() / bytes_per)

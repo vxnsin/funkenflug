@@ -60,7 +60,8 @@ func _ready() -> void:
 	_logo.texture = load("res://assets/ui/logo.png")
 	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_logo.size = Vector2(308, 112) * 1.25
+	var ls := (_logo.texture as Texture2D).get_size()
+	_logo.size = Vector2(ls.x / ls.y * 140.0, 140.0)
 	_logo.position = Vector2((960.0 - _logo.size.x) / 2.0, 14)
 	add_child(_logo)
 

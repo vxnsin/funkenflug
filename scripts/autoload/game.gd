@@ -7,6 +7,7 @@ const LOADING_SCENE := "res://scenes/ui/loading.tscn"
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
 const OUTSIDE_SCENE := "res://scenes/world/outside.tscn"
+const TUTORIAL_SCENE := "res://scenes/missions/m0_einweisung.tscn"
 const MISSION_SCENES: Array = [
 	"res://scenes/missions/m1_branddreieck.tscn", "res://scenes/missions/m2_gefahrensuche.tscn",
 	"res://scenes/missions/m3_akku_alarm.tscn", "res://scenes/missions/m4_fettbrand.tscn",
@@ -41,6 +42,7 @@ var mails_read: Dictionary = {}
 ## Draußen: gelöste Rallye-Stationen (id -> true) und gefundene Abzeichen ("0".."9" -> true)
 var outside_done: Dictionary = {}
 var badges: Dictionary = {}
+var tutorial_done: bool = false   # Grundlagen-Übung mit Löschi gemacht
 var ceremony_done: bool = false   # Abschlussfeier nach allen acht Einsätzen gesehen
 var next_scene_path: String = ""
 ## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
@@ -135,7 +137,7 @@ func _register_inputs() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "interact": [KEY_E, KEY_F],
-		"pause": [KEY_ESCAPE], "drop": [KEY_Q, KEY_G],
+		"pause": [KEY_ESCAPE], "drop": [KEY_Q, KEY_G], "tablet": [KEY_TAB],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):
@@ -188,13 +190,24 @@ func save_game() -> void:
 	f.store_string(JSON.stringify({
 		"mouse_sensitivity": mouse_sensitivity, "master_volume": master_volume, "music_volume": music_volume,
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
-		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "stamps": stamps,
+		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "tutorial_done": tutorial_done, "stamps": stamps,
 		"results": results, "achievements": achievements, "looked_at": looked_at, "quiz_best": quiz_best, "mails_read": mails_read,
 		"outside_done": outside_done, "badges": badges, "ceremony_done": ceremony_done,
 	}))
 
 
+## Das Spiel hieß früher anders, Godot legt Spielstände nach dem Projektnamen ab.
+## Gibt es hier noch keinen Spielstand, wird der alte einmalig übernommen.
+func _migrate_old_save() -> void:
+	if SAVE_PATH != "user://savegame.json" or FileAccess.file_exists(SAVE_PATH):
+		return
+	var old := OS.get_user_data_dir().get_base_dir().path_join("Lass nichts anbrennen").path_join("savegame.json")
+	if FileAccess.file_exists(old):
+		DirAccess.copy_absolute(old, ProjectSettings.globalize_path(SAVE_PATH))
+
+
 func load_game() -> void:
+	_migrate_old_save()
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
@@ -212,6 +225,7 @@ func load_game() -> void:
 	fullscreen = bool(data.get("fullscreen", fullscreen))
 	player_name = str(data.get("player_name", player_name))
 	intro_done = bool(data.get("intro_done", intro_done))
+	tutorial_done = bool(data.get("tutorial_done", tutorial_done))
 	var s: Variant = data.get("stamps", stamps)
 	if typeof(s) == TYPE_ARRAY:
 		# Alte Spielstände hatten nur fünf Stempel: auffüllen statt verwerfen

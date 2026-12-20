@@ -45,6 +45,7 @@ func start(l: WorldBuilder, p: Player, h: Hud, original_funke: Node3D, finished:
 	tw.tween_property(black, "color:a", 0.0, 0.8)
 	tw.tween_callback(func() -> void:
 		black.queue_free()
+		Sfx.play_music("theme_feier", 1.2)
 		Sfx.play("fanfare", 1.0, -2.0)
 		_speech())
 
@@ -156,6 +157,7 @@ func _guest_talks() -> void:
 	var step := [Callable()]
 	step[0] = func() -> void:
 		if i[0] >= talks.size():
+			_ring = Sfx.loop("ringtone_loop", -3.0)
 			_say("Frau Funke", ["Moment, hörst du das? Dein Tablet klingelt! Geh ruhig ran, %s." % Game.player_name], _video_call, "dialog_blip_high")
 			return
 		var t: Array = talks[i[0]]
@@ -189,7 +191,8 @@ func _video_call() -> void:
 	_layer.add_child(_call_root)
 	var d := DeviceUI.build(_call_root, "tablet", "FireOS · Videoanruf")
 	var v: VBoxContainer = d["v"]
-	_ring = Sfx.loop("ringtone_loop", -4.0)
+	if _ring == null or not is_instance_valid(_ring):
+		_ring = Sfx.loop("ringtone_loop", -3.0)
 	# Eingehender Anruf
 	var inc := VBoxContainer.new()
 	inc.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -260,10 +263,10 @@ func _video_call() -> void:
 func _in_call(v: VBoxContainer) -> void:
 	var nm := Game.player_name
 	var lines := ["Hi %s! Ich bin Luis, alias Vensin. Ich habe dieses Spiel ganz allein gebaut: die Welt, die Missionen, die Musik, einfach alles." % nm,
-		"Danke, dass du Lass nichts anbrennen bis zum Ende gespielt hast! Das bedeutet mir echt viel.",
+		"Danke, dass du Funkenflug bis zum Ende gespielt hast! Das bedeutet mir echt viel.",
 		"Ich hoffe, du nimmst etwas mit ins echte Leben: Rauchmelder testen, Fluchtwege freihalten und im Notfall sofort die 112.",
 		"Wenn du Lust hast, schau dir auch meine anderen Projekte an: auf vensin.dev und auf GitHub unter vxnsin.",
-		"Bis bald, und denk dran: Lass nichts anbrennen!"]
+		"Bis bald, und denk dran: Brandschutz geht uns alle an!"]
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 16)
 	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -296,7 +299,7 @@ func _in_call(v: VBoxContainer) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(col)
 	col.add_child(UiTheme.label("Luis (Vensin)", 22, UiTheme.C_YELLOW))
-	col.add_child(UiTheme.label("Entwickler von Lass nichts anbrennen", 13, Color("8fa3c4")))
+	col.add_child(UiTheme.label("Entwickler von Funkenflug", 13, Color("8fa3c4")))
 	_sub = UiTheme.label("", 17, UiTheme.C_WHITE)
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub.custom_minimum_size = Vector2(330, 130)

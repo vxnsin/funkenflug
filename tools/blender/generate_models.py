@@ -1,4 +1,4 @@
-"""Erzeugt alle Innenraum-Modelle für "Lass nichts anbrennen" (Pixel-Look, 32 px/m).
+"""Erzeugt alle Innenraum-Modelle für "Funkenflug" (Pixel-Look, 32 px/m).
 
 Aufruf (aus dem Repo-Wurzelordner):
     Blender -b -P tools/blender/generate_models.py [-- name1 name2 ...]

@@ -40,19 +40,14 @@ var _bmz_led: Label3D
 var _lamp: SpotLight3D
 var f_lader: Dictionary
 var _alarm_snd: AudioStreamPlayer
-# Schlauch-Hilfe am Löschfahrzeug
+# Löschfahrzeug: Die Mannschaft verlegt den Schlauch selbst (Animation im Hintergrund)
 var _side := 1.0
 var _shutter: Node3D
-var _comp_btn: Interactable
-var _roll_btn: Interactable
 var _roll: Node3D
-var _coupling: Interactable
 var _ma: Interactable
-var _held_roll: Node3D
 var _hose: Node3D
 var _hose_phase := 0
 var _comp_light: OmniLight3D
-var _mark: Node3D
 
 
 func _setup() -> void:
@@ -156,7 +151,7 @@ func _build() -> void:
 	omni(Vector3(HX + 4.0, 3.6, 3.5), 1.2, 9.0, Color("ffd49a"))
 	# --- Gabelstapler-Ladegerät brennt
 	f_lader = fire_on(_charger, "E", "Ladegerät (Strom an!)", 1.0)
-	set_tasks(["Brandmeldezentrale ablesen", "Ursache finden", "Strom abschalten (Not-Aus)", "Entstehungsbrand löschen", "Notruf 112", "Tor öffnen, Feuerwehr einweisen", "Schlauch vom Löschfahrzeug holen"])
+	set_tasks(["Brandmeldezentrale ablesen", "Ursache finden", "Strom abschalten (Not-Aus)", "Entstehungsbrand löschen", "Notruf 112", "Tor öffnen, Feuerwehr einweisen"])
 
 
 func _dim(l: Label3D) -> void:
@@ -353,23 +348,12 @@ func _brief() -> void:
 				_ff_mark.visible = false
 			task_done(5)
 			say("Einsatzleiter", ["Danke, das ist eine super Einweisung! Wir übernehmen.",
-				"Kannst du kurz mit anpacken? Öffne am Löschfahrzeug den Geräteraum G3 und hol einen B-Schlauch raus. Unser Maschinist kuppelt ihn an die Pumpe."], _hose_start))
+				"Bleib hier am Tor stehen und schau zu, wie wir loslegen. Du hast genug geleistet heute Nacht!"], _hose_start))
 
 
 # ---------------------------------------------------------------- Geräteraum, Schlauch, Pumpe
 func _tl(v: Vector3) -> Vector3:
 	return _truck.to_global(v)
-
-
-func _hidden_btn(size: Vector3, local: Vector3, prompt: String) -> Interactable:
-	var b := solid_box(size, Vector3.ZERO, pixel_material("rot"), true) as Interactable
-	b.remove_meta("solid")
-	b.set_meta("audit_skip", true)
-	b.get_child(0).visible = false
-	b.reparent(_truck, false)
-	b.position = local
-	b.prompt_text = prompt
-	return b
 
 
 const TRUCK_COLS := {"hellgrau": "b9bcc2", "grau": "6f747c", "dunkelgrau": "3b3f46", "metall": "8d939c", "silber": "d5d9de", "rot": "c0302a"}
@@ -489,69 +473,53 @@ func _truck_parked() -> void:
 
 
 func _hose_start() -> void:
+	## Ablauf ohne Spieler-Eingaben: Maschinist öffnet G3, holt den B-Schlauch, kuppelt ihn an, der Schlauch wird ausgerollt.
 	_hose_phase = 1
-	_comp_btn = _hidden_btn(Vector3(0.12, 1.5, 1.3), Vector3(_side * 1.3, 1.95, 0.2), "Geräteraum G3 öffnen")
-	_comp_btn.interacted.connect(func(_p: Node) -> void: _open_compartment())
-	_mark = QuestMarker.attach(_comp_btn)
-	hud.toast("Löschfahrzeug: Geräteraum G3 an der Seite zur Halle öffnen.", 4.0)
+	hud.toast("Die Feuerwehr legt los. Schau zu!", 3.5)
+	var at_comp := _tl(Vector3(_side * 1.9, 0, 0.2))
+	var at_pump := _tl(Vector3(_side * 1.9, 0, 1.7))
+	var face_truck := (_tl(Vector3.ZERO) - _tl(Vector3(_side, 0, 0))).normalized()
+	face_truck.y = 0.0
+	npc_walk(_ma, [at_comp], 1.4, func() -> void:
+		_open_compartment(func() -> void:
+			_take_roll(func() -> void:
+				npc_walk(_ma, [at_pump], 1.2, func() -> void:
+					_couple(), face_truck))), face_truck)
 
 
-func _open_compartment() -> void:
-	if _hose_phase != 1:
-		return
+func _open_compartment(then: Callable) -> void:
 	_hose_phase = 2
-	_comp_btn.prompt_text = ""
-	_comp_btn.collision_layer = 0
-	if _mark:
-		_mark.queue_free()
 	Sfx.play("interact", 0.55)
 	Sfx.play("ui_click", 0.6, -4.0)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.4)
 	tw.tween_property(_shutter, "scale:y", 0.05, 1.1)
 	tw.parallel().tween_property(_comp_light, "light_energy", 0.5, 0.6)
-	tw.tween_callback(func() -> void:
-		_roll_btn = _hidden_btn(Vector3(0.35, 0.52, 0.55), Vector3(_side * 1.05, 1.46, -0.1), "B-Schlauch nehmen")
-		_roll_btn.interacted.connect(func(_p: Node) -> void: _take_roll())
-		_mark = QuestMarker.attach(_roll_btn, -0.4))
+	tw.tween_interval(0.4)
+	tw.tween_callback(then)
 
 
-func _take_roll() -> void:
-	if _hose_phase != 2:
-		return
+func _take_roll(then: Callable) -> void:
 	_hose_phase = 3
-	_roll_btn.prompt_text = ""
-	_roll_btn.collision_layer = 0
-	if _mark:
-		_mark.queue_free()
-	Sfx.play("pickup")
-	_roll.visible = false
-	# Rolle vor der Kamera tragen
-	_held_roll = _make_roll()
-	_held_roll.scale = Vector3.ONE * 0.7
-	_held_roll.rotation = Vector3(0, PI / 2, PI / 2)
-	_held_roll.position = Vector3(0.28, -0.3, -0.6)
-	player.camera.add_child(_held_roll)
-	_coupling = _hidden_btn(Vector3(0.3, 0.4, 0.5), Vector3(_side * 1.42, 0.96, 1.7), "Schlauch an die Pumpe kuppeln")
-	_coupling.interacted.connect(func(_p: Node) -> void: _couple())
-	_mark = QuestMarker.attach(_coupling, -0.6)
-	_ma.prompt_text = ""
-	say("Maschinist", ["Super, danke! Hier unten am Druckabgang ankuppeln. Die Storz-Kupplung einstecken und drehen, bis sie einrastet."])
+	Sfx.play("pickup", 0.8, -6.0)
+	# Der Maschinist zieht die Rolle heraus und trägt sie vor dem Bauch
+	var g := _roll.global_transform
+	_roll.reparent(self)
+	_roll.global_transform = g
+	var hold := _ma.global_transform * Vector3(0, 1.05, -0.38)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_roll, "global_position", hold, 0.6)
+	tw.parallel().tween_property(_roll, "rotation", Vector3(0, _ma.rotation.y, PI / 2), 0.6)
+	tw.tween_callback(func() -> void:
+		_roll.reparent(_ma)
+		then.call())
 
 
 func _couple() -> void:
-	if _hose_phase != 3:
-		return
 	_hose_phase = 4
-	_coupling.prompt_text = ""
-	_coupling.collision_layer = 0
-	if _mark:
-		_mark.queue_free()
-	if _held_roll:
-		_held_roll.queue_free()
 	Sfx.play("ui_click", 0.7)
 	Sfx.play("interact", 1.2)
-	task_done(6)
-	# Schlauch rollt vom Druckabgang über den Hof bis zum Verteiler vor dem Tor aus
+	# Rolle wird am Druckabgang angesetzt und rollt dann über den Hof bis zum Verteiler vor dem Tor aus
 	var p0 := _tl(Vector3(_side * 1.48, 0.96, 1.7))
 	var p1 := _tl(Vector3(_side * 1.75, 0.05, 1.7))
 	var pts: Array = [p0, p1, Vector3(HX + 4.8, 0.05, -1.4), Vector3(HX + 3.4, 0.05, 1.9), Vector3(HX + 1.9, 0.05, 2.0)]
@@ -566,7 +534,7 @@ func _couple() -> void:
 	var total := 0.0
 	for i in pts.size() - 1:
 		total += (pts[i + 1] as Vector3).distance_to(pts[i])
-	var lay := func(t: float, th: float) -> void:
+	var lay := func(t: float, th: float) -> Vector3:
 		if _hose:
 			_hose.queue_free()
 		var left := total * t
@@ -582,24 +550,36 @@ func _couple() -> void:
 				part.append(a.lerp(b, left / l))
 				break
 		_hose = cable(part, Color("d8cfb8"), th)
+		return part[-1]
+	# Die Rolle rollt vor dem Schlauchende her und wird dabei kleiner
+	var g := _roll.global_transform
+	_roll.reparent(self)
+	_roll.global_transform = g
+	_roll.rotation = Vector3(0, 0, PI / 2)
 	var tw := create_tween()
-	tw.tween_method(func(t: float) -> void: lay.call(t, 0.05), 0.0, 1.0, 2.2)
+	tw.tween_method(func(t: float) -> void:
+		var tip: Vector3 = lay.call(t, 0.05)
+		_roll.global_position = tip + Vector3(0, 0.24 * (1.0 - t) + 0.02, 0)
+		_roll.scale = Vector3.ONE * maxf(1.0 - t * 0.85, 0.15)
+		_roll.rotate_object_local(Vector3.UP, 0.25), 0.0, 1.0, 3.0)
 	tw.tween_callback(func() -> void:
+		_roll.visible = false
 		verteiler.visible = true
 		Sfx.play("pickup", 0.8)
-		say("Maschinist", ["Gekuppelt! Wasser marsch!"], func() -> void:
-			Sfx.play("spray", 0.5, -6.0)
-			# Schlauch füllt sich mit Wasser und wird prall
-			var fill := create_tween()
-			fill.tween_method(func(th: float) -> void: lay.call(1.0, th), 0.05, 0.09, 1.0)
-			fill.tween_callback(_crew_go_in)))
+		hud.toast("Maschinist: Gekuppelt! Wasser marsch!", 3.0)
+		Sfx.play("spray", 0.5, -6.0)
+		# Schlauch füllt sich mit Wasser und wird prall
+		var fill := create_tween()
+		fill.tween_method(func(th: float) -> void: lay.call(1.0, th), 0.05, 0.09, 1.2)
+		fill.tween_interval(0.8)
+		fill.tween_callback(_crew_go_in))
 
 
 func _crew_go_in() -> void:
 	for k in _trupp.size():
 		npc_walk(_trupp[k], [Vector3(HX + 1.0, 0, 0.3 - k * 0.5), Vector3(HX - 1.5, 0, -k * 0.5), Vector3(8.2 - k * 0.6, 0, -3.2)], 1.6)
-	say("Einsatzleiter", ["Klasse, mit dir als Helfer ging das richtig schnell! Angriffstrupp: Akku kühlen, Halle kontrollieren!"], func() -> void:
-		finish(true, "Mission 8 bestanden", ["Allein in der Nachtschicht hast du alles richtig gemacht: Anzeige gelesen, Ursache gefunden, Strom aus, gelöscht, Notruf, Feuerwehr eingewiesen und beim Schlauch geholfen.",
+	say("Einsatzleiter", ["Angriffstrupp: Akku kühlen, Halle kontrollieren! Und dir nochmal danke, mit deiner Einweisung ging das richtig schnell."], func() -> void:
+		finish(true, "Mission 8 bestanden", ["Allein in der Nachtschicht hast du alles richtig gemacht: Anzeige gelesen, Ursache gefunden, Strom aus, gelöscht, Notruf und die Feuerwehr genau eingewiesen.",
 			"Merke: Brandmeldeanlage nie selbst zurücksetzen. Bei Elektrobränden erst den Strom weg. Die Feuerwehr an der Zufahrt erwarten."]))
 
 
@@ -631,14 +611,6 @@ func _debug_auto() -> void:
 		await get_tree().create_timer(0.3).timeout
 	_dbg_answer = 0
 	_brief()
-	while _hose_phase < 1:
-		await get_tree().create_timer(0.2).timeout
-	_open_compartment()
-	await get_tree().create_timer(1.4).timeout
-	_take_roll()
-	while hud.is_dialog_open():
-		await get_tree().create_timer(0.2).timeout
-	_couple()
 
 
 func _dbg_cam(from: Vector3, to: Vector3) -> void:

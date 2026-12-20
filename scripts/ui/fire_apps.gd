@@ -288,7 +288,7 @@ static func mail_list() -> Array:
 	var n := Game.player_name
 	var out: Array = [
 		{"id": "welcome", "von": "Frau Funke", "betreff": "Willkommen im Team!", "text": "Hallo %s,\n\nschön, dass du da bist! Ich zeige dir, wie wir bei der BrandNeu Versand GmbH für Brandschutz sorgen. Fehler sind erlaubt, ich erkläre dir danach immer, warum.\n\nDeine Einsätze startest du hier in FireOS im Programm Einsätze. Fang am besten mit M1 an.\n\nBeste Grüße\nFrau Funke\nBrandschutzbeauftragte" % n},
-		{"id": "it", "von": "IT-Support", "betreff": "Dein FireOS-Zugang", "text": "Dein Zugang ist freigeschaltet. Mit Esc oder über das Startmenü fährst du den Rechner wieder herunter.\n\nKleiner Hinweis von uns: Mehrfachsteckdosen nicht hintereinander stecken und Ladegeräte nie auf Papier legen!"},
+		{"id": "it", "von": "IT-Support", "betreff": "Dein FireOS-Zugang", "text": "Dein Tablet ist eingerichtet. Mit Tab nimmst du es in die Hand, mit Tab, Esc oder über das Startmenü legst du es wieder weg.\n\nKleiner Hinweis von uns: Mehrfachsteckdosen nicht hintereinander stecken und Ladegeräte nie auf Papier legen!"},
 	]
 	var follow := {
 		0: ["Frau Funke", "Branddreieck geschafft", "Super, %s! Jetzt weißt du, warum ein Feuer ausgeht, wenn eine Seite des Branddreiecks fehlt. Als Nächstes schauen wir uns im Büro um: Dort verstecken sich mehr Gefahren, als man denkt (M2)."],

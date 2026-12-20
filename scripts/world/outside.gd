@@ -88,6 +88,7 @@ var _t := 0.0
 var _cars: Array[Dictionary] = []
 var _trees: Array[Node3D] = []
 var _go_busy := false
+var _tablet: TabletOS
 var _targets := {}            # Station-id -> Interactable
 var _markers := {}            # Station-id -> QuestMarker
 var _badge_nodes := {}        # "i" -> Sprite3D
@@ -519,6 +520,15 @@ func _spawn_player() -> void:
 	hud.pause_changed.connect(func(paused: bool) -> void:
 		if not paused:
 			player.set_controls(true))
+
+
+func _input(event: InputEvent) -> void:
+	## Tab: FireOS-Tablet nehmen (auch draußen)
+	if event.is_action_pressed("tablet") and _tablet == null and not _go_busy and Game.intro_done \
+			and not hud.is_dialog_open() and not get_tree().paused and player.controls_enabled:
+		get_viewport().set_input_as_handled()
+		_tablet = TabletOS.open(self, player, hud)
+		_tablet.closed.connect(func() -> void: _tablet = null)
 
 
 func _enter_company() -> void:

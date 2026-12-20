@@ -76,6 +76,10 @@ class Img:
 
 # ---------------------------------------------------------------- 5x7-Schrift (nur die Buchstaben für den Titel)
 FONT = {
+    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+    "G": [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."],
     "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
     "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
     "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
@@ -163,14 +167,19 @@ def flame():
 
 # ---------------------------------------------------------------- Logo
 def make_logo():
-    t1 = outlined(text_img("LASS NICHTS", hexc("fcbf49")), hexc("fcbf49"), hexc("f77f00"), hexc("5a0f0f"), hexc("2a0707"))
-    t2 = outlined(text_img("ANBRENNEN", hexc("fcbf49")), hexc("fcbf49"), hexc("f77f00"), hexc("5a0f0f"), hexc("2a0707"))
-    W = max(t1.w, t2.w + 16) + 2
-    logo = Img(W, t1.h + t2.h + 2)
-    logo.blit(t1, 1, 0)
-    logo.blit(t2, 1, t1.h - 1)
-    # Flamme rechts neben ANBRENNEN, Löschi kleiner Gruß
-    logo.blit(flame(), 1 + t2.w, t1.h - 6)
+    """Wortmarke "Funkenflug": zwei Zeilen, unten eine Flamme neben FLUG, Funken fliegen darüber."""
+    t1 = outlined(text_img("FUNKEN", hexc("fcbf49")), hexc("fcbf49"), hexc("f77f00"), hexc("5a0f0f"), hexc("2a0707"))
+    t2 = outlined(text_img("FLUG", hexc("fcbf49")), hexc("fcbf49"), hexc("f77f00"), hexc("5a0f0f"), hexc("2a0707"))
+    fl = flame()
+    W = max(t1.w, t2.w + fl.w) + 8
+    logo = Img(W, t1.h + t2.h + 4)
+    logo.blit(t1, (W - t1.w) // 2, 3)
+    x2 = (W - (t2.w + fl.w)) // 2
+    logo.blit(t2, x2, t1.h + 2)
+    logo.blit(fl, x2 + t2.w, t1.h - 2)
+    # Funken
+    for (x, y, c) in ((W - 4, 1, "fcbf49"), (W - 7, 4, "f77f00"), (2, 2, "f77f00"), (W - 2, 6, "d62828"), (5, 0, "fcbf49")):
+        logo.set(x, y, hexc(c))
     return logo
 
 
@@ -282,7 +291,34 @@ def make_icon():
     return im
 
 
+def make_wordmark_svg(path):
+    """README-Wortmarke als Pixel-SVG (hell/dunkel): Flamme links, FUNKEN in Textfarbe, FLUG in Orange."""
+    px = 6
+    rects = []
+    for y, row in enumerate(FLAME):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                cls = "c" if ch in "YW" else "f"
+                rects.append((x * px + 6, y * px + 6, cls))
+    x0 = 16 * px
+    for i, ch in enumerate("FUNKENFLUG"):
+        g = FONT.get(ch)
+        cls = "t" if i < 6 else "a"
+        for y, row in enumerate(g):
+            for x, c in enumerate(row):
+                if c == "#":
+                    rects.append((x0 + (i * 6 + x) * px, 30 + y * px, cls))
+    w = x0 + 10 * 6 * px
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d 96" width="%d" height="96" role="img" aria-label="Funkenflug" shape-rendering="crispEdges">' % (w, w),
+           '<style>.t{fill:#24292f}.a{fill:#e8590c}.f{fill:#e8590c}.c{fill:#ffc53d}@media (prefers-color-scheme:dark){.t{fill:#f0f3f6}.a{fill:#ff7a2f}.f{fill:#ff7a2f}}</style>']
+    out += ['<rect x="%d" y="%d" width="%d" height="%d" class="%s"/>' % (x, y, px, px, c) for (x, y, c) in rects]
+    out.append("</svg>")
+    with open(path, "w") as f:
+        f.write("".join(out) + "\n")
+
+
 if __name__ == "__main__":
+    make_wordmark_svg(os.path.join(ROOT, "docs", "assets", "wordmark.svg"))
     logo = make_logo()
     logo.scaled(4).save(os.path.join(UI, "logo.png"))
     make_scene(with_logo=False, truck=False).scaled(4).save(os.path.join(UI, "menu_bg.png"))

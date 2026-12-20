@@ -246,9 +246,16 @@ def _():
 
 @sfx("ringtone_loop")
 def _():
-    # FireOS-Klingelton: kleine Melodie, dann Pause
-    mel = arp(["E6", "B5", "E6", "G6", "E6", "B5"], 0.09, "square", 0.28, 0.08, 0.25, 3.0)
-    return cat(mel, silence(0.25), mel, silence(0.9))
+    # FireOS-Klingelton: zwei schnelle Glocken-Triller (wie ein Telefon), darüber ein kleines Glockenspiel-Motiv
+    def trill(dur):
+        parts = []
+        n = int(dur / 0.04)
+        for i in range(n):
+            f = 1320 if i % 2 == 0 else 1660
+            parts.append(mix(tone(f, 0.04, "tri", vol=0.32, decay=0.5), tone(f * 2, 0.04, "square", 0.5, 0.06, decay=1.0)))
+        return cat(*parts)
+    bell = arp(["G5", "C6", "E6", "G6"], 0.11, "tri", 0.42, 0.3, 0.5, 2.5)
+    return cat(mix(trill(0.9), bell), silence(0.22), trill(0.9), silence(1.3))
 
 
 @sfx("smoke_detector")
@@ -527,7 +534,8 @@ def drum_bar(style, fill=False):
 
 @music("theme_menu")
 def _():
-    # Aufbau: Intro, Strophe, Aufbau, Refrain, Strophe, Aufbau, Refrain, Breakdown (30 Takte, Schleife)
+    # Aufbau: Intro (nur beim ersten Mal), Strophe, Aufbau, Refrain, Strophe, Aufbau, Refrain, langer Breakdown,
+    # Refrain, Breakdown. Die Schleife springt danach zurück an den Anfang der ersten Strophe (MENU_LOOP_BARS).
     sections = []
     sections += [("soft", [0, 1, 2, 3], None)]   # ruhiger Anfang: nur Arpeggio, Bass, leise Drums
     sections += [("verse", [V1, V2, V1, V3], None)]
@@ -536,7 +544,9 @@ def _():
     sections += [("verse", [V1, V2, V1, V3], None)]
     sections += [("pre", [pre_pattern(0), pre_pattern(3), pre_pattern(5), pre_pattern(7)], None)]
     sections += [("chorus", [8, 11, 15, 10], "chorus")]
-    sections += [("break", [BD, BD, BD2, BD2], None)]
+    sections += [("break", [BD, BD, BD2, BD2, BD, BD, BD2, BD2], None)]
+    sections += [("chorus", [8, 11, 15, 10], "chorus")]
+    sections += [("break", [BD, BD, BD2, BD2, BD, BD, BD2, BD2], "lead")]
     G, BASS, DR, LEAD = [], [], [], []
     bar_i = 0
     chorus_n = 0
@@ -585,6 +595,13 @@ def _():
                     at(tone(f * 0.5 if nn > 7 else f, SL * 0.9, "tri", vol=0.4, decay=3.0), t0 + si * SL, BASS)
                 style = {"intro": "intro", "verse": "verse", "pre": "pre", "break": "break"}[kind]
                 at(drum_bar(style, fill=last and kind in ("pre", "break")), t0, DR)
+                # zweite Hälfte des Breakdowns: Leadstimme darüber, beim zweiten Breakdown von Anfang an
+                if kind == "break" and (bi >= 4 or extra == "lead"):
+                    mel = [[("D5", 0, 6), ("F5", 6, 2), ("E5", 8, 4), ("D5", 12, 4)], [("A5", 0, 8), ("G5", 8, 4), ("F5", 12, 4)],
+                           [("F5", 0, 6), ("E5", 6, 2), ("D5", 8, 4), ("C5", 12, 4)], [("D5", 0, 12), ("A4", 12, 4)]][bi % 4]
+                    for n_, st, ln in mel:
+                        at(tone(freq(n_), SL * ln * 0.95, "square", 0.25, 0.17, decay=1.6, vibrato=0.8), t0 + st * SL, LEAD)
+                        at(tone(freq(n_) * 2, SL * ln * 0.95, "tri", 0.5, 0.06, decay=1.6), t0 + st * SL, LEAD)
                 if kind == "verse" and last:
                     # Plattenteller-Scratches vor dem Aufbau
                     for si, (f0, sl) in enumerate([(1400, -9000), (500, 7000), (1200, -8000), (600, 9000), (1500, -12000), (400, 10000)]):
@@ -600,16 +617,21 @@ def _():
     # Nahtlose Schleife: alles, was über das Ende hinausklingt (Becken, Akkorde), kommt an den Anfang zurück
     # (sonst wird das Stück am Ende hart abgeschnitten und der Neustart klingt "mitten drin").
     loop_len = int(bar_i * 16 * SL * SR)
+    loop_start = int(MENU_LOOP_BARS * 16 * SL * SR)   # Schleife beginnt an der ersten Strophe, das ruhige Intro kommt nur einmal
     tail = out[loop_len:]
     out = out[:loop_len]
     for i, v in enumerate(tail):
-        if i < len(out):
-            out[i] += v
+        if loop_start + i < len(out):
+            out[loop_start + i] += v
     fade = int(0.004 * SR)
-    for i in range(fade):          # winzige Ein-/Ausblendung gegen Klicks an der Naht
+    for i in range(fade):          # winzige Einblendung am Anfang und Ausblendung am Ende gegen Klicks
         out[i] *= i / fade
         out[-1 - i] *= i / fade
+    print("theme_menu: %.1f s, Schleife ab %.2f s" % (len(out) / SR, loop_start / SR))
     return out
+
+
+MENU_LOOP_BARS = 4
 
 
 @music("theme_lobby")
@@ -632,6 +654,19 @@ def _():
         [(1, 1, 0), (2, 1, 0), (3, 2, 0)],
     ]
     return song(78, prog, pats, "half", "updown", [(0, "k"), (2, "s"), (1, "h"), (3, "h")], lead_kind="tri", lead_vol=0.3, arp_vol=0.09, bass_vol=0.26, lead_octave=4)
+
+
+@music("theme_feier")
+def _():
+    # Abschlussfeier: fröhlich, schnell, Dur, mit Partytrommeln
+    prog = [("C", "maj"), ("G", "maj"), ("A", "min"), ("F", "maj"), ("C", "maj"), ("F", "maj"), ("G", "dom7"), ("C", "maj")] * 2
+    pats = [
+        [(0, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (0, 0.5, 1), (2, 1, 0), (1, 1, 0)],
+        [(2, 0.5, 0), (1, 0.5, 0), (0, 1, 0), (2, 1, 0), (None, 1, 0)],
+        [(0, 0.5, 1), (2, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (0, 2, 1)],
+        [(1, 1, 0), (2, 0.5, 0), (3, 0.5, 0), (2, 1, 0), (0, 1, 1)],
+    ]
+    return song(138, prog, pats, "walk", "up", DR_ROCK, lead_kind="square", lead_duty=0.25, lead_vol=0.27, arp_vol=0.1, bass_vol=0.3, lead_octave=5)
 
 
 @music("jingle_mission")

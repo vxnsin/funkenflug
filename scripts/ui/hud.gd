@@ -360,7 +360,7 @@ func _pause_controls() -> void:
 		ch.queue_free()
 	_pause_header("STEUERUNG")
 	var rows := [["W A S D", "Laufen"], ["Maus", "Umschauen"], ["E", "Benutzen, Sprechen, Weiter"], ["Shift", "Rennen"],
-		["Strg", "Ducken"], ["Esc", "Pause / PC herunterfahren"]]
+		["Strg", "Ducken"], ["Tab", "Tablet (FireOS) nehmen / weglegen"], ["Esc", "Pause / Tablet weglegen"]]
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 18)
