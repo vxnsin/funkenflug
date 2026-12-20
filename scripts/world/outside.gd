@@ -31,6 +31,7 @@ func _ready() -> void:
 		cam.far = 400.0
 		cam.make_current()
 	hud.toast("Du bist draußen. Geh zurück zur Firma, um in die Lobby zu kommen.", 6.0)
+	audit_if_requested()
 
 
 func _build_ground() -> void:
@@ -76,8 +77,8 @@ func _build_company() -> void:
 	door.interacted.connect(func(_p: Node) -> void: _enter_company())
 	prop("prop_flaggenmast", Vector3(8, 0, 3), S, true)
 	prop("prop_fahrradstaender", Vector3(-12, 0, 4), S, true)
-	prop("prop_fahrrad", Vector3(-12, 0, 4), E, false)
-	prop("prop_fahrrad", Vector3(-12.5, 0, 4), E, false)
+	place("prop_fahrrad", Vector3(-12.45, 0, 4.15), S, "floor", "", 1.0, null, false)
+	place("prop_fahrrad", Vector3(-11.55, 0, 4.15), S, "floor", "", 1.0, null, false)
 	prop("prop_bank_aussen", Vector3(10, 0, 4), S, true)
 	prop("prop_muelltonne", Vector3(13, 0, -1), S, true)
 	prop("prop_gelbe_tonne", Vector3(14, 0, -1), S, true)
@@ -89,14 +90,14 @@ func _build_company() -> void:
 		hud.show_dialog("Sammelplatz", ["Hier treffen sich alle Beschäftigten bei einer Räumung. Dort wird durchgezählt, damit niemand im Gebäude vergessen wird.", "Den Sammelplatz sollte jeder vorher kennen."]))
 	solid_box(Vector3(8, 0.03, 8), Vector3(-24, 0.04, 9), pixel_material("kies", 1.0), false)
 	# Lager und Tor
-	prop("haus_lagerhalle", Vector3(30, 0, -8), W, true)
-	prop("haus_garage", Vector3(18, 0, -5), S, true)
+	prop("haus_lagerhalle", Vector3(30, 0, -10), W, true)
+	prop("haus_garage", Vector3(12.5, 0, -5), S, true)
 	prop("prop_tor_firma", Vector3(40, 0, 15), S, true)
 	# Parkplatz
 	var colors := ["fahrzeug_auto_rot", "fahrzeug_auto_blau", "fahrzeug_auto_weiss", "fahrzeug_auto_gruen", "fahrzeug_transporter"]
 	for i in 5:
 		prop(colors[i], Vector3(14 + i * 4.2, 0, 11), S if i % 2 == 0 else N, true)
-	prop("fahrzeug_lkw", Vector3(34, 0, 8), W, true)
+	prop("fahrzeug_lkw", Vector3(37, 0, 8.6), W, true)
 
 
 func _build_street() -> void:
@@ -124,8 +125,8 @@ func _build_neighbourhood() -> void:
 	prop("haus_berufsschule", Vector3(-8, 0, -34), S, true)
 	prop("haus_kiosk", Vector3(-30, 0, 33.5), N, true)
 	prop("haus_feuerwache", Vector3(-48, 0, 8), E, true)
-	prop("fahrzeug_feuerwehr", Vector3(-38, 0, 8), E, true)
-	prop("fahrzeug_feuerwehr", Vector3(-38, 0, 16), E, true)
+	prop("fahrzeug_feuerwehr", Vector3(-37.5, 0, 8), E, true)
+	prop("fahrzeug_feuerwehr", Vector3(-37.5, 0, 16), E, true)
 	prop("prop_verkehrsschild_feuerwehr", Vector3(-30, 0, 4), E, true)
 	for i in 3:
 		prop("haus_gartenhaus", Vector3(-44 + i * 6.0, 0, 56), N, true)

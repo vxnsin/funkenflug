@@ -295,5 +295,12 @@ func _debug_auto() -> void:
 		await get_tree().create_timer(0.2).timeout
 	await get_tree().create_timer(0.6).timeout
 	_inspect("kette")
-	player.global_position = Vector3(HX + 4.0, 0.05, 0)
+	await get_tree().create_timer(1.0).timeout
+	# Echter Durchgangstest durch die geöffnete Notausgangstür (kein Teleport)
+	player.global_position = Vector3(HX - 1.2, 0.05, 0)
+	await get_tree().physics_frame
+	print("PASS m6 notausgang blocked=%s" % player.test_move(player.global_transform, Vector3(4.5, 0, 0)))
 	_dbg_answer = 1
+	player.set_controls(false)
+	var tw := create_tween()
+	tw.tween_property(player, "global_position", Vector3(HX + 4.0, 0.05, 0), 1.5)

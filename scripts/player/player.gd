@@ -20,6 +20,7 @@ var _pitch: float = 0.0
 var _bob: float = 0.0
 var _step_t: float = 0.0
 var _eye: float = EYE
+var _safe_pos: Vector3 = Vector3.INF   # letzte sichere Stelle auf festem Boden
 
 
 func _ready() -> void:
@@ -78,6 +79,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Sicherheitsnetz: Wer über eine Kante ins Leere fällt, steht wieder an der letzten sicheren Stelle.
+	if is_on_floor():
+		_safe_pos = global_position
+	elif global_position.y < -4.0 and _safe_pos != Vector3.INF:
+		global_position = _safe_pos
+		velocity = Vector3.ZERO
 	if not controls_enabled:
 		if not is_on_floor():
 			velocity.y -= GRAVITY * delta

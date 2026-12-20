@@ -9,7 +9,7 @@ const STATIONS := [
 		"a": ["Passt schon, halb voll reicht", "Nicht zurückhängen: benutzte Löscher melden und neu füllen lassen", "Weg damit in den Müll, ohne Bescheid zu sagen"], "c": 1,
 		"e": "Ein angebrauchter Löscher verliert Druck und reicht im Ernstfall vielleicht nur ein paar Sekunden. Immer melden und austauschen lassen.",
 		"ok": "Okay, ich sag dem Hausmeister Bescheid!"},
-	{"pos": Vector3(1.2, 0, -3.4), "face": Vector3(1, 0, 0),
+	{"pos": Vector3(1.2, 0, -3.4), "face": Vector3(1, 0, 0), "via": Vector3(2.5, 0, -2.3),
 		"tim": "Für die Übung an der Feuerwanne stell ich mich hier hin. Der Ventilator bläst mir zwar ins Gesicht, aber so sehe ich die Flammen gut.",
 		"q": "Wo soll Tim beim Löschen stehen?",
 		"a": ["Mit dem Wind im Rücken", "Mit dem Wind von vorn, dann sieht er besser", "Egal, Hauptsache ganz nah dran"], "c": 0,
@@ -195,7 +195,13 @@ func _next_station() -> void:
 		_walk_tim(Vector3(-4.6, 0, 2.2), W, _start_fire)
 		return
 	var st: Dictionary = STATIONS[_station]
-	_walk_tim(st["pos"], st["face"])
+	if st.has("via"):
+		# Umweg um Feuerwanne und Ventilator herum
+		_walk_tim(st["via"], st["face"], func() -> void:
+			_tim_mark.visible = false
+			_walk_tim(st["pos"], st["face"]))
+	else:
+		_walk_tim(st["pos"], st["face"])
 
 
 # ---------------------------------------------------------------- Phase 2: echter Brand

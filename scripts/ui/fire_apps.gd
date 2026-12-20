@@ -125,6 +125,8 @@ static func _pass() -> Control:
 	var p5 := _pass_certificate()
 	p5.name = "Urkunde"
 	tabs.add_child(p5)
+	if OS.get_environment("LNA_OS_TAB") != "":
+		tabs.set_deferred("current_tab", int(OS.get_environment("LNA_OS_TAB")))
 	return tabs
 
 

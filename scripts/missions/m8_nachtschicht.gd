@@ -341,6 +341,10 @@ func _debug_auto() -> void:
 	while not _called:
 		await get_tree().create_timer(0.2).timeout
 	_open_gate()
+	await get_tree().create_timer(3.0).timeout
+	player.global_position = Vector3(HX - 1.2, 0.05, 0)
+	await get_tree().physics_frame
+	print("PASS m8 tor blocked=%s" % player.test_move(player.global_transform, Vector3(4.0, 0, 0)))
 	while not _truck_here:
 		await get_tree().create_timer(0.3).timeout
 	_dbg_answer = 0
