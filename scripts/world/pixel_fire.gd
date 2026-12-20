@@ -3,52 +3,122 @@ extends RefCounted
 ## Animierte Pixel-Flammen und Rauchwolken als Billboards (immer zur Kamera gedreht), passend zum 8-Bit-Look.
 ## Die Bilder werden einmal beim ersten Gebrauch erzeugt und dann wiederverwendet.
 
-const W := 16
-const H := 24
-const FRAMES := 8
+const W := 24
+const H := 32
+const FRAMES := 12
 static var _fire_frames: SpriteFrames
 static var _smoke_frames: SpriteFrames
+static var _glow_tex: Texture2D
 
-const FIRE_COLS := [Color("fff6d0"), Color("ffd84a"), Color("ff9a1f"), Color("e8471c"), Color("9c1f14")]
+# Kern -> Rand: weißgelb, gelb, orange, rot, dunkelrot
+const FIRE_COLS := [Color("fff8d6"), Color("ffd23f"), Color("ff8c1a"), Color("e0401a"), Color("8e1a12")]
+
+
+static func _heat(x: float, y: float, ph: float) -> float:
+	## Wärme an einer Pixelstelle (0 = nichts, 1 = heißester Kern). Ganz ohne Zufall,
+	## damit klare Pixel-Flächen statt Rauschen entstehen.
+	var t := y / float(H)                                   # 0 unten, 1 oben
+	var cx := W / 2.0 + sin(ph + t * 3.2) * t * 2.0         # Flamme wiegt oben hin und her
+	var dx := absf(x + 0.5 - cx)
+	var half := (8.6 * pow(maxf(1.0 - t, 0.0), 0.6) + 0.4) * minf(1.0, 0.75 + t * 2.5)
+	var body := 1.0 - dx / half
+	# zwei Wellen ergeben Flammenzungen, die nach oben züngeln
+	var tong := 0.6 * sin((x + 0.5) * 0.95 - ph * 2.0 + t * 1.5) + 0.4 * sin((x + 0.5) * 1.7 + ph * 3.0 - t * 2.0)
+	var h := body * (1.15 - t * 0.9)
+	if body > -0.6:
+		h += tong * 0.55 * t
+	return h
 
 
 static func _fire() -> SpriteFrames:
 	if _fire_frames:
 		return _fire_frames
 	var sf := SpriteFrames.new()
-	sf.set_animation_speed("default", 10.0)
+	sf.set_animation_speed("default", 12.0)
 	sf.set_animation_loop("default", true)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4711
 	for f in FRAMES:
 		var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		var ph := f * TAU / FRAMES
 		for y in H:
-			var t := float(y) / (H - 1)               # 0 unten, 1 oben
-			var yy := H - 1 - y
-			var half := (1.0 - pow(t, 0.75)) * 6.8 + 0.6
-			var sway := sin(ph + t * 5.0) * t * 2.4 + sin(ph * 2.0 + t * 9.0) * t * 0.8
 			for x in W:
-				var dx := absf(x + 0.5 - (W / 2.0 + sway)) / half
-				var heat := 1.0 - dx - t * 0.55 + rng.randf_range(-0.12, 0.12)
-				if heat <= 0.05:
-					continue
-				var idx := 0
-				if heat > 0.85: idx = 0
-				elif heat > 0.62: idx = 1
-				elif heat > 0.38: idx = 2
-				elif heat > 0.18: idx = 3
-				else: idx = 4
-				img.set_pixel(x, yy, FIRE_COLS[idx])
-		# Funken
-		for k in 3:
-			var sx := rng.randi_range(3, W - 4)
-			var sy := rng.randi_range(0, 6)
-			img.set_pixel(sx, sy, FIRE_COLS[rng.randi_range(1, 2)])
+				var h := _heat(x, y, ph)
+				# abgelöste Flammenstücke, die nach oben steigen
+				for k in 2:
+					var life := fposmod(float(f) / FRAMES + k * 0.5, 1.0)
+					var by := H * (0.6 + life * 0.36)
+					var bx := W / 2.0 + (k * 2 - 1) * (1.5 + life * 1.5)
+					var r := 2.2 * (1.0 - life) + 0.3
+					var d := Vector2(x + 0.5 - bx, y + 0.5 - by).length()
+					h = maxf(h, (1.0 - d / r) * 0.5)
+				var idx := -1
+				if h > 0.78: idx = 0
+				elif h > 0.56: idx = 1
+				elif h > 0.34: idx = 2
+				elif h > 0.16: idx = 3
+				elif h > 0.06: idx = 4
+				if idx >= 0:
+					img.set_pixel(x, H - 1 - y, FIRE_COLS[idx])
 		sf.add_frame("default", ImageTexture.create_from_image(img))
 	_fire_frames = sf
 	return sf
+
+
+## Weicher, runder Lichtschein hinter den Flammen.
+static func glow(size_m: float) -> Sprite3D:
+	if _glow_tex == null:
+		var n := 32
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length() / (n / 2.0)
+				var a := clampf(1.0 - d, 0.0, 1.0)
+				a = floorf(a * a * 5.0) / 5.0          # in Stufen, passend zum Pixel-Look
+				img.set_pixel(x, y, Color(1.0, 0.55, 0.15, a * 0.55))
+		_glow_tex = ImageTexture.create_from_image(img)
+	var s := Sprite3D.new()
+	s.texture = _glow_tex
+	s.pixel_size = size_m / 32.0
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.shaded = false
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	s.transparent = true
+	return s
+
+
+## Aufsteigende Funken (kleine Pixel-Würfel).
+static func embers(size_m: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = int(10 * size_m) + 4
+	p.lifetime = 1.2
+	p.local_coords = false
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mat.emission_box_extents = Vector3(0.18, 0.05, 0.18) * size_m
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 18.0
+	mat.initial_velocity_min = 0.6 * size_m
+	mat.initial_velocity_max = 1.3 * size_m
+	mat.gravity = Vector3(0, 0.3, 0)
+	mat.scale_min = 0.6
+	mat.scale_max = 1.2
+	var grad := Gradient.new()
+	grad.set_color(0, Color("ffd23f"))
+	grad.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = grad
+	mat.color_ramp = gt
+	p.process_material = mat
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.035
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.vertex_color_use_as_albedo = true
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.material = sm
+	p.draw_pass_1 = bm
+	return p
 
 
 static func _smoke() -> SpriteFrames:

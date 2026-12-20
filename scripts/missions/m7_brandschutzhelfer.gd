@@ -38,7 +38,7 @@ var _tim_tasked: bool = false
 var _power_on: bool = true
 var _rekindled: bool = false
 var _tim: Interactable
-var _tim_mark: Label3D
+var _tim_mark: QuestMarker
 var _notaus: Interactable
 var _loet_bank: Interactable
 var _korb: Interactable
@@ -126,19 +126,7 @@ func _build() -> void:
 	var st: Dictionary = STATIONS[0]
 	_tim = place("figur_azubi", st["pos"], st["face"], "floor", "Mit Tim sprechen")
 	_tim.interacted.connect(func(_p: Node) -> void: _talk_tim())
-	_tim_mark = Label3D.new()
-	_tim_mark.text = "!"
-	_tim_mark.pixel_size = 0.003
-	_tim_mark.font_size = 80
-	_tim_mark.modulate = UiTheme.C_YELLOW
-	_tim_mark.outline_modulate = UiTheme.C_DARK_RED
-	_tim_mark.outline_size = 14
-	_tim_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_tim_mark.no_depth_test = true
-	_tim_mark.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_tim_mark.position = Vector3(0, 1.95, 0)
-	_tim_mark.set_meta("small_ok", true)
-	_tim.add_child(_tim_mark)
+	_tim_mark = QuestMarker.attach(_tim)
 	set_tasks(["Tim einweisen: 0 von 4 Stationen"])
 
 

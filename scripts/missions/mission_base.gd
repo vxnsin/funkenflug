@@ -80,6 +80,15 @@ var _lbl_title: Label
 var _lbl_tasks: Label
 var _lbl_time: Label
 var _lbl_held: Label
+var _tasks_box: VBoxContainer
+var _held_panel: PanelContainer
+var _held_icon: TextureRect
+var _held_bar: ProgressBar
+var _held_hint: Label
+var _lbl_strikes: Label
+var _tool: HeldTool
+var _spray_probe: bool = false   # HeldTool fragt: Darf hier mit diesem Mittel gelöscht werden?
+var _spray_ok: bool = false
 var _flash_rect: ColorRect
 var _tasks: Array = []   # [{"t": Text, "d": bool}]
 var _busy: int = 0
@@ -148,6 +157,20 @@ func _ready() -> void:
 		var p := dbg.substr(4).split(",")
 		await get_tree().create_timer(0.5).timeout
 		_dbg_cam(Vector3(float(p[0]), float(p[1]), float(p[2])), Vector3(float(p[3]), float(p[4]), float(p[5])))
+		return
+	if dbg.begins_with("view:"):
+		# Testansicht aus Spielersicht: LNA_DEBUG=view:x,y,z,tx,ty,tz  (+ LNA_HELD=co2, LNA_SPRAY=1)
+		var q := dbg.substr(5).split(",")
+		await get_tree().create_timer(0.3).timeout
+		running = true
+		_on_start()
+		player.global_position = Vector3(float(q[0]), float(q[1]), float(q[2]))
+		var tgt := Vector3(float(q[3]), float(q[4]), float(q[5]))
+		player.look_at_point(tgt)
+		var eye := player.global_position + Vector3(0, Player.EYE, 0)
+		player.head.rotation.x = atan2(tgt.y - eye.y, Vector2(tgt.x - eye.x, tgt.z - eye.z).length())
+		if OS.get_environment("LNA_HELD") != "":
+			set_held(OS.get_environment("LNA_HELD"))
 		return
 	if dbg == "auto" or dbg.begins_with("loop:"):
 		await get_tree().create_timer(0.5).timeout
@@ -290,6 +313,19 @@ func _spawn_player() -> void:
 			_refresh_controls())
 
 
+func _panel(border: Color = UiTheme.C_ORANGE) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.1, 0.14, 0.86), border, 3, 8))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _outlined(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", UiTheme.C_BG)
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
 	_ui.layer = 4
@@ -299,32 +335,89 @@ func _build_ui() -> void:
 	_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_ui_root)
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.1, 0.14, 0.82), UiTheme.C_ORANGE, 3, 8))
+	# --- oben links: Einsatz und Aufgaben
+	var p := _panel()
 	p.position = Vector2(10, 10)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
+	v.add_theme_constant_override("separation", 4)
 	v.custom_minimum_size = Vector2(300, 0)
 	p.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	v.add_child(head)
+	head.add_child(PixelIcons.rect("flame", 20))
 	_lbl_title = UiTheme.label("M%d · %s" % [index + 1, title], 16, UiTheme.C_YELLOW)
-	v.add_child(_lbl_title)
-	_lbl_tasks = UiTheme.label("", 13, UiTheme.C_WHITE)
+	head.add_child(_lbl_title)
+	var sep := ColorRect.new()
+	sep.color = Color(UiTheme.C_ORANGE, 0.5)
+	sep.custom_minimum_size = Vector2(0, 2)
+	v.add_child(sep)
+	_tasks_box = VBoxContainer.new()
+	_tasks_box.add_theme_constant_override("separation", 3)
+	v.add_child(_tasks_box)
+	_lbl_tasks = UiTheme.label("", 13, UiTheme.C_WHITE)   # alt, unsichtbar (für Kompatibilität)
+	_lbl_tasks.visible = false
 	v.add_child(_lbl_tasks)
+	# --- oben rechts: Zeit und Fehler
+	var tp := _panel()
+	tp.anchor_left = 1.0
+	tp.anchor_right = 1.0
+	tp.offset_left = -190
+	tp.offset_right = -10
+	tp.offset_top = 10
+	_ui_root.add_child(tp)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 6)
+	th.alignment = BoxContainer.ALIGNMENT_END
+	tp.add_child(th)
+	th.add_child(PixelIcons.rect("clock", 22))
 	_lbl_time = UiTheme.label("", 22, UiTheme.C_YELLOW)
-	_lbl_time.add_theme_color_override("font_outline_color", UiTheme.C_BG)
-	_lbl_time.add_theme_constant_override("outline_size", 6)
-	_lbl_time.position = Vector2(850, 8)
-	_lbl_time.size = Vector2(100, 28)
-	_lbl_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_ui_root.add_child(_lbl_time)
+	_lbl_time.custom_minimum_size = Vector2(62, 0)
+	th.add_child(_lbl_time)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(6, 0)
+	th.add_child(gap)
+	th.add_child(PixelIcons.rect("cross", 18))
+	_lbl_strikes = UiTheme.label("0", 22, UiTheme.C_WHITE)
+	th.add_child(_lbl_strikes)
+	# --- unten links: was man in der Hand hält
+	_held_panel = _panel(UiTheme.C_RED)
+	_held_panel.anchor_top = 1.0
+	_held_panel.anchor_bottom = 1.0
+	_held_panel.offset_left = 10
+	_held_panel.offset_top = -92
+	_held_panel.offset_bottom = -10
+	_held_panel.visible = false
+	_ui_root.add_child(_held_panel)
+	var hh := HBoxContainer.new()
+	hh.add_theme_constant_override("separation", 10)
+	_held_panel.add_child(hh)
+	_held_icon = PixelIcons.rect("loescher", 48)
+	hh.add_child(_held_icon)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 3)
+	hv.custom_minimum_size = Vector2(230, 0)
+	hh.add_child(hv)
 	_lbl_held = UiTheme.label("", 15, UiTheme.C_CREAM)
-	_lbl_held.add_theme_color_override("font_outline_color", UiTheme.C_BG)
-	_lbl_held.add_theme_constant_override("outline_size", 6)
-	_lbl_held.position = Vector2(10, 500)
-	_lbl_held.size = Vector2(400, 24)
-	_ui_root.add_child(_lbl_held)
+	hv.add_child(_lbl_held)
+	_held_bar = ProgressBar.new()
+	_held_bar.show_percentage = false
+	_held_bar.custom_minimum_size = Vector2(230, 14)
+	_held_bar.max_value = 1.0
+	_held_bar.step = 0.0
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = UiTheme.C_BG
+	bg.border_color = UiTheme.C_GREY
+	bg.set_border_width_all(2)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = UiTheme.C_GREEN
+	_held_bar.add_theme_stylebox_override("background", bg)
+	_held_bar.add_theme_stylebox_override("fill", fg)
+	_held_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hv.add_child(_held_bar)
+	_held_hint = UiTheme.label("", 12, UiTheme.C_GREY)
+	hv.add_child(_held_hint)
 	_flash_rect = ColorRect.new()
 	_flash_rect.color = Color(1, 0, 0, 0)
 	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -345,6 +438,14 @@ func _process(delta: float) -> void:
 		var s := int(ceilf(maxf(time_left, 0.0)))
 		_lbl_time.text = "%d:%02d" % [s / 60, s % 60]
 		_lbl_time.add_theme_color_override("font_color", UiTheme.C_RED if time_left < 30.0 else UiTheme.C_YELLOW)
+		_lbl_strikes.text = str(strikes)
+		_lbl_strikes.add_theme_color_override("font_color", UiTheme.C_RED if strikes > 0 else UiTheme.C_WHITE)
+	if _tool and is_instance_valid(_tool) and HeldTool.is_spray(held):
+		var r := _tool.content / maxf(_tool.capacity, 0.01)
+		_held_bar.value = r
+		var fill := _held_bar.get_theme_stylebox("fill") as StyleBoxFlat
+		fill.bg_color = UiTheme.C_GREEN if r > 0.5 else (UiTheme.C_YELLOW if r > 0.2 else UiTheme.C_RED)
+		_held_hint.text = "Leer!" if r <= 0.0 else ("Sprüht ..." if _tool.spraying else "Linke Maustaste halten: sprühen")
 	for f: Dictionary in fires:
 		if f["out"]:
 			continue
@@ -383,17 +484,39 @@ func rename_task(i: int, text: String) -> void:
 
 
 func _refresh_tasks() -> void:
-	if _lbl_tasks == null:
+	if _tasks_box == null:
 		return
-	var s := ""
+	for c in _tasks_box.get_children():
+		c.queue_free()
 	for t: Dictionary in _tasks:
-		s += ("[x] " if t["d"] else "[ ] ") + str(t["t"]) + "\n"
-	_lbl_tasks.text = s.strip_edges()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.add_child(PixelIcons.rect("check" if t["d"] else "box", 14))
+		var l := UiTheme.label(str(t["t"]), 13, UiTheme.C_GREY if t["d"] else UiTheme.C_WHITE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(276, 0)
+		row.add_child(l)
+		_tasks_box.add_child(row)
+
+
+const HELD_ICONS := {"decke": "decke", "deckel": "deckel", "eimer": "eimer"}
 
 
 func set_held(key: String) -> void:
 	held = key
-	_lbl_held.text = "" if key == "" else "In der Hand: %s" % HELD_NAMES.get(key, key)
+	if _tool and is_instance_valid(_tool):
+		_tool.queue_free()
+		_tool = null
+	if key != "" and player and player.camera:
+		_tool = HeldTool.new()
+		player.camera.add_child(_tool)
+		_tool.setup(self, key)
+	if _held_panel:
+		_held_panel.visible = key != ""
+		_lbl_held.text = HELD_NAMES.get(key, key)
+		_held_icon.texture = PixelIcons.tex(HELD_ICONS.get(key, "loescher"))
+		_held_bar.visible = HeldTool.is_spray(key)
+		_held_hint.text = "Linke Maustaste halten: sprühen" if HeldTool.is_spray(key) else "E am Brand: benutzen"
 	Sfx.play("pickup")
 
 
@@ -567,8 +690,14 @@ func spawn_fire(pos: Vector3, cls: String, fire_title: String, size: float = 1.5
 	var root := Node3D.new()
 	body.add_child(root)
 	var flames: Array = []
-	var offs := [Vector3(0, 0, 0), Vector3(0.11, 0, 0.07), Vector3(-0.1, 0, -0.08)]
-	var hs := [0.62, 0.46, 0.5]
+	var gl := PixelFire.glow(size * 1.1)
+	gl.position.y = 0.32 * size
+	root.add_child(gl)
+	var em := PixelFire.embers(size)
+	em.position.y = 0.3 * size
+	root.add_child(em)
+	var offs := [Vector3(0, 0, 0), Vector3(0.17, 0, 0.05), Vector3(-0.17, 0, -0.05)]
+	var hs := [0.72, 0.42, 0.46]
 	for k in 3:
 		var f := PixelFire.flame(hs[k] * size)
 		f.position = offs[k] * size
@@ -644,6 +773,16 @@ func try_extinguish(fire: Dictionary) -> void:
 	var rules: Dictionary = RULES.get(fire["cls"], {})
 	var key := "wasser" if held == "eimer" else held
 	var res: String = str(rules.get(key, "Das hilft hier nicht."))
+	if _spray_probe:
+		# Der Spieler sprüht gerade selbst: nur prüfen, ob das Mittel passt
+		if res == "ok":
+			_spray_ok = true
+		else:
+			penalty(15, res, fire)
+		return
+	if HeldTool.is_spray(held) and OS.get_environment("LNA_DEBUG") == "":
+		toast("Halte die linke Maustaste gedrückt und ziel auf die Glut unten am Brand.", 3.5)
+		return
 	var tpos := (fire["body"] as Node3D).global_position
 	if res == "ok":
 		if held != "decke" and held != "deckel":

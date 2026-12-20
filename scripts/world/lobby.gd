@@ -28,9 +28,9 @@ var _t := 0.0
 var _in_os := false
 var _seat_cam: Camera3D
 var _exit_busy := false
-var _marker: Label3D
+var _marker: QuestMarker
 var _came_from_mission: bool = false
-var _pc_marker: Label3D
+var _pc_marker: QuestMarker
 var _lights_on := true
 var _fan_on := true
 var _sitting := false
@@ -229,33 +229,65 @@ func _build_stamp_wall() -> void:
 
 # ---------------------------------------------------------------- Löscher-Ausstellung (Mitte rechts)
 const EXHIBIT := [
-	["item_feuerloescher_wasser", "WASSER", "A", "Wasserlöscher: für feste Stoffe wie Holz, Papier und Stoff (Brandklasse A). Nie bei Fett!"],
-	["item_feuerloescher_schaum", "SCHAUM", "A B", "Schaumlöscher: für feste Stoffe und brennbare Flüssigkeiten (A und B). Der Schaum deckt die Flüssigkeit ab und nimmt ihr den Sauerstoff."],
-	["item_feuerloescher_co2", "CO2", "B", "CO2-Löscher: für Flüssigkeiten (B) und gut für Elektrogeräte, weil er keine Rückstände hinterlässt. In kleinen Räumen besteht Erstickungsgefahr!"],
-	["item_feuerloescher_abc", "PULVER", "A B C", "ABC-Pulverlöscher: für feste Stoffe, Flüssigkeiten und Gase. Sehr vielseitig, aber das Pulver macht viel Schmutz und kann Elektronik beschädigen."],
-	["item_feuerloescher_fett", "FETT", "F", "Fettbrandlöscher: speziell für brennende Speiseöle und -fette (Brandklasse F), zum Beispiel in der Küche."],
+	["WASSER", "A", Color("2a9d4f"), "Der Wasserlöscher ist für Sachen wie Holz, Papier und Stoff (Brandklasse A). Aber Achtung: Wasser niemals auf brennendes Fett!"],
+	["SCHAUM", "A B", Color("f2e3b8"), "Der Schaumlöscher schafft feste Stoffe und brennende Flüssigkeiten (A und B). Der Schaum legt sich wie eine Decke drüber, und das Feuer bekommt keine Luft mehr."],
+	["CO2", "B", Color("1d1f23"), "Der CO2-Löscher ist gut für Flüssigkeiten (B) und Elektrogeräte, weil er nichts verschmutzt. In kleinen Räumen aufpassen: CO2 verdrängt die Luft zum Atmen!"],
+	["PULVER", "A B C", Color("3a86c8"), "Der ABC-Pulverlöscher ist ein Allrounder: feste Stoffe, Flüssigkeiten und Gase. Nachteil: Danach ist alles voller Pulver, und Elektronik kann kaputtgehen."],
+	["FETT", "F", Color("f77f00"), "Der Fettbrandlöscher ist der Spezialist für brennendes Speiseöl und Fett in der Küche (Brandklasse F)."],
 ]
 
 
+## Gerahmtes Wandbild an der Nordwand (links): welcher Löscher für welchen Brand?
 func _build_extinguisher_display() -> void:
-	var cx := 3.4
-	var cz := -1.1
-	var base := solid_box(Vector3(3.2, 0.12, 0.8), Vector3(cx, 0.06, cz), pixel_material("dunkel")) as Interactable
-	var panel := solid_box(Vector3(3.2, 1.3, 0.06), Vector3(cx, 0.12 + 0.65, cz - 0.37), pixel_material("papier"))
-	panel.set_meta("audit_skip", true)
-	sign_text("WELCHER LÖSCHER WOFÜR?", Vector3(cx, 1.28, cz - 0.34), S, 0.14, UiTheme.C_DARK_RED)
+	var cx := -4.3
+	var z := -HALF_Z
+	var w := 3.5
+	var h := 1.8
+	var cy := 1.6
+	var wood := pixel_material("holz")
+	# Rahmen
+	for f in [[Vector3(w + 0.16, 0.08, 0.06), Vector3(cx, cy + h / 2 + 0.04, z + 0.03)],
+			[Vector3(w + 0.16, 0.08, 0.06), Vector3(cx, cy - h / 2 - 0.04, z + 0.03)],
+			[Vector3(0.08, h, 0.06), Vector3(cx - w / 2 - 0.04, cy, z + 0.03)],
+			[Vector3(0.08, h, 0.06), Vector3(cx + w / 2 + 0.04, cy, z + 0.03)]]:
+		solid_box(f[0], f[1], wood, false).set_meta("audit_skip", true)
+	var paper := solid_box(Vector3(w, h, 0.03), Vector3(cx, cy, z + 0.015), pixel_material("papier"), false)
+	paper.set_meta("audit_skip", true)
+	var band := solid_box(Vector3(w, 0.34, 0.01), Vector3(cx, cy + h / 2 - 0.17, z + 0.035), _flat(UiTheme.C_RED), false)
+	band.set_meta("audit_skip", true)
+	sign_text("WELCHER LÖSCHER WOFÜR?", Vector3(cx, cy + h / 2 - 0.17, z + 0.045), S, 0.15, UiTheme.C_WHITE)
 	for i in EXHIBIT.size():
 		var e: Array = EXHIBIT[i]
-		var x := cx - 1.24 + i * 0.62
-		var ext := place(e[0], Vector3(x, 0, cz + 0.06), S, "top", "%s-Löscher ansehen" % str(e[1]).capitalize(), 1.0, base)
-		sign_text(e[1], Vector3(x, 1.06, cz - 0.34), S, 0.11, Color("1d1f23"))
-		sign_text(e[2], Vector3(x, 0.88, cz - 0.34), S, 0.13, UiTheme.C_RED)
+		var x := cx - w / 2 + 0.35 + i * (w - 0.7) / 4.0
+		var spr := Sprite3D.new()
+		spr.texture = PixelIcons.tex_with("loescher_gross", "x", e[2])
+		spr.pixel_size = 0.042
+		spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		spr.shaded = false
+		spr.position = Vector3(x, cy + 0.12, z + 0.04)
+		add_child(spr)
+		sign_text(e[0], Vector3(x, cy - 0.38, z + 0.04), S, 0.12, Color("1d1f23"))
+		sign_text(e[1], Vector3(x, cy - 0.62, z + 0.04), S, 0.15, UiTheme.C_RED)
+		var hit := Interactable.new()
+		hit.position = Vector3(x, cy - 0.1, z + 0.08)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.6, 1.2, 0.08)
+		cs.shape = bs
+		hit.add_child(cs)
+		add_child(hit)
 		var text: String = e[3]
-		ext.interacted.connect(func(_p: Node) -> void:
+		var nm: String = str(e[0]).capitalize()
+		make_interactive(hit, "%s-Löscher ansehen" % nm, func(_p: Node) -> void:
 			_look("loescher_%d" % i)
 			Sfx.play("pickup", 1.1, -6.0)
-			_squash(ext, 0.06)
-			_say("Löscher-Ausstellung", [text]))
+			_say("Wandbild: Welcher Löscher?", [text]))
+
+
+func _flat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	return m
 
 
 # ---------------------------------------------------------------- Schulungsecke (Westen)
@@ -388,20 +420,8 @@ func _lock_until_intro() -> void:
 	_marker = _bang(funke, 1.8)
 
 
-func _bang(target: Node3D, h: float) -> Label3D:
-	var m := Label3D.new()
-	m.text = "!"
-	m.pixel_size = 0.003
-	m.font_size = 80
-	m.modulate = UiTheme.C_YELLOW
-	m.outline_modulate = UiTheme.C_DARK_RED
-	m.outline_size = 14
-	m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	m.no_depth_test = true
-	m.position = Vector3(0, h, 0)
-	target.add_child(m)
-	return m
+func _bang(target: Node3D, _h: float = 0.0) -> QuestMarker:
+	return QuestMarker.attach(target)
 
 
 func _unlock_all() -> void:
@@ -677,13 +697,6 @@ func _stand_up() -> void:
 # ---------------------------------------------------------------- Animationen
 func _process(delta: float) -> void:
 	_t += delta
-	if _marker and player and funke:
-		var dist := player.global_position.distance_to(funke.global_position)
-		var k := clampf(dist / 4.0, 0.5, 3.0)
-		_marker.scale = Vector3.ONE * k
-		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
-	if _pc_marker:
-		_pc_marker.position.y = 0.9 + sin(_t * 3.0) * 0.05
 	if fan_blade and _fan_on:
 		fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():

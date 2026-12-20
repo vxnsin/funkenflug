@@ -481,6 +481,14 @@ def drum_bar(style, fill=False):
         hit("c", 0, 0.9)
         for s_ in (12, 14):
             hit("k", s_)
+    elif style.startswith("soft"):
+        lvl = 0.35 + 0.15 * int(style[4:])
+        for s_ in (0, 8):
+            hit("k", s_, lvl)
+        for s_ in range(0, 16, 2):
+            hit("h", s_, lvl * 0.7)
+        if style == "soft3":
+            hit("s", 12, 0.5)
     elif style == "intro":
         for s_ in (0, 4, 8, 10, 12, 14):
             hit("k", s_)
@@ -498,7 +506,7 @@ def drum_bar(style, fill=False):
 def _():
     # Aufbau: Intro, Strophe, Aufbau, Refrain, Strophe, Aufbau, Refrain, Breakdown (30 Takte, Schleife)
     sections = []
-    sections += [("intro", [V1, V2], None)]
+    sections += [("soft", [0, 1, 2, 3], None)]   # ruhiger Anfang: nur Arpeggio, Bass, leise Drums
     sections += [("verse", [V1, V2, V1, V3], None)]
     sections += [("pre", [pre_pattern(0), pre_pattern(3), pre_pattern(5), pre_pattern(7)], None)]
     sections += [("chorus", [8, 11, 15, 10], "chorus")]   # Wurzeln der Powerchords: Bb, D#?, siehe unten
@@ -513,7 +521,16 @@ def _():
         for bi, b in enumerate(bars):
             t0 = bar_i * 16 * SL
             last = bi == len(bars) - 1
-            if kind == "chorus":
+            if kind == "soft":
+                # leises Arpeggio über Dm - Bb - F - C, wird von Takt zu Takt etwas lauter
+                chords = [["D4", "F4", "A4", "D5"], ["A#3", "D4", "F4", "A#4"], ["F4", "A4", "C5", "F5"], ["C4", "E4", "G4", "C5"]][bi]
+                for si in range(16):
+                    nn = chords[[0, 1, 2, 3, 2, 1][si % 6] if si % 8 < 6 else (si % 4)]
+                    at(tone(freq(nn), SL * 1.6, "square", 0.25, 0.07 + 0.02 * bi, decay=3.0), t0 + si * SL, LEAD)
+                root = [0, -4, 3, -2][bi]
+                at(tone(semi(D2, root), SL * 15, "tri", vol=0.18 + 0.06 * bi, decay=0.8), t0, BASS)
+                at(drum_bar("soft%d" % bi, fill=last), t0, DR)
+            elif kind == "chorus":
                 root = [0 + 12, -4 + 12, 3 + 12, -2 + 12][bi]       # Dm, Bb, F, C (eine Oktave höher, offen)
                 f = semi(D2, root)
                 at(power(f, SL * 6.0, 0.42), t0, G)
@@ -556,7 +573,7 @@ def _():
                         at(tone(freq(nn), SL * 0.8, "square", 0.125, 0.05 + 0.012 * bi, decay=4), t0 + si * SL, LEAD)
             bar_i += 1
     out = mix(distort(G, 2.8, 0.62), BASS, DR, LEAD)
-    out = [math.tanh(v * 1.9) * 0.92 for v in out]   # Lautheit anheben, Spitzen (Becken) weich begrenzen
+    out = [math.tanh(v * 1.25) * 0.8 for v in out]   # Lautheit anheben, Spitzen (Becken) weich begrenzen
     # Nahtlose Schleife: alles, was über das Ende hinausklingt (Becken, Akkorde), kommt an den Anfang zurück
     # (sonst wird das Stück am Ende hart abgeschnitten und der Neustart klingt "mitten drin").
     loop_len = int(bar_i * 16 * SL * SR)

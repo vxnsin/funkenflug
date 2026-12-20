@@ -48,7 +48,9 @@ func _load_wav(path: String, loop: bool) -> AudioStream:
 	if s and loop:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
-		s.loop_end = s.data.size()
+		# loop_end zählt Samples (Frames), nicht Bytes
+		var bytes_per := (2 if s.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if s.stereo else 1)
+		s.loop_end = int(s.data.size() / bytes_per)
 	_cache[path] = s
 	return s
 
