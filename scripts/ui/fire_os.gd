@@ -230,9 +230,14 @@ func _build_boot() -> void:
 	tw.tween_callback(func() -> void:
 		_boot.queue_free()
 		_booted = true
-		open_app("missions")
+		var dbg_app := OS.get_environment("LNA_OS_APP")
+		if dbg_app != "":
+			open_app(dbg_app)
+			return
 		if FireApps.unread_count() > 0:
-			open_app("mail"))
+			open_app("mail")
+		else:
+			open_app("missions"))
 
 
 func open_app(id: String) -> void:
@@ -250,7 +255,7 @@ func open_app(id: String) -> void:
 	var sz: Vector2 = def["size"]
 	win.setup(id, FireApps.title_of(id), FireApps.build(id), sz)
 	var n := _open.size()
-	win.position = Vector2(150 + n * 28, 24 + n * 26)
+	win.position = Vector2(222 + n * 24, 14 + n * 22)
 	win.close_requested.connect(_close_win)
 	win.focused.connect(_focus)
 	_open[id] = win
