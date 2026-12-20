@@ -133,12 +133,16 @@ func _debug_auto() -> void:
 func _ready() -> void:
 	_setup()
 	time_left = time_limit
-	set_indoor_environment(Color("fff0dc"), 0.7)
+	set_indoor_environment(Color("fff0dc"), 0.5)
 	_build_room()
 	_build()
+	_place_lamps()
 	_spawn_player()
 	_build_ui()
 	Sfx.play_music("theme_lobby", 1.0)
+	if OS.get_environment("LNA_AUDIT") != "":
+		audit_if_requested()
+		return
 	var dbg := OS.get_environment("LNA_DEBUG")
 	if dbg.begins_with("cam:"):
 		var p := dbg.substr(4).split(",")
@@ -189,6 +193,30 @@ func _dbg_cam(from: Vector3, to: Vector3) -> void:
 	hud.visible = false
 
 
+var _lamp_spots: Array = []
+
+
+## Deckenlampen erst nach _build() setzen und dabei Stellen auslassen, an denen eine Zwischenwand oder ein hohes Möbel steht.
+func _place_lamps() -> void:
+	var blockers: Array = []
+	for c in get_children():
+		if c is Node3D and (c.has_meta("solid") or c.has_meta("model")):
+			var bb := combined_aabb(c, self)
+			if bb.end.y > H - 0.3 and bb.size.y > 0.5:
+				blockers.append(bb)
+	for p: Vector3 in _lamp_spots:
+		var lamp_box := AABB(p + Vector3(-0.45, -0.25, -0.2), Vector3(0.9, 0.25, 0.4))
+		var free := true
+		for bb: AABB in blockers:
+			if bb.grow(0.05).intersects(lamp_box):
+				free = false
+				break
+		if not free:
+			p.z += 0.7 if p.z < 0 else -0.7
+		place("moebel_deckenlampe", p, S, "ceiling", "", 1.0, null, false)
+		omni(Vector3(p.x, H - 0.5, p.z), 0.65, 7.0)
+
+
 func _build_room() -> void:
 	var fm := pixel_material(floor_kind)
 	var wm := pixel_material(wall_kind)
@@ -212,15 +240,14 @@ func _build_room() -> void:
 		solid_box(Vector3(HX * 2.0, 0.12, 0.04), Vector3(0, 1.05, z), ac, false)
 	exit_leaf = make_door("flucht", Vector3(0, 0, HZ - 0.08), N, 1.0, "Mission verlassen (zurück zur Lobby)")
 	exit_leaf.interacted.connect(func(_p: Node) -> void: _ask_leave())
-	prop("schild_notausgang", Vector3(0, 2.38, HZ - 0.05), N, false)
+	place("schild_notausgang", Vector3(0, 2.5, HZ), N, "wall", "", 1.2, null, false)
 	var nx := maxi(1, int(HX / 4.0))
 	var nz := maxi(1, int(HZ / 3.5))
 	for ix in nx * 2:
 		for iz in nz * 2:
 			var x := -HX + (ix + 0.5) * (HX * 2.0 / (nx * 2))
 			var z := -HZ + (iz + 0.5) * (HZ * 2.0 / (nz * 2))
-			prop("moebel_deckenlampe", Vector3(x, H - 0.05, z), S, false)
-			omni(Vector3(x, H - 0.5, z), 0.8, 7.0)
+			_lamp_spots.append(Vector3(x, H, z))
 
 
 func _spawn_player() -> void:
@@ -298,9 +325,7 @@ func _process(delta: float) -> void:
 		var fl: Array = f["flames"]
 		for i in fl.size():
 			var n: Node3D = fl[i]
-			var k := float(f["size"]) * (0.8 + 0.2 * i)
-			n.scale = Vector3(k * (1.0 + 0.12 * sin(_t * 9.0 + i * 2.0 + float(f["phase"]))), k * (1.0 + 0.22 * sin(_t * 7.0 + i * 1.3 + float(f["phase"]))), k * (1.0 + 0.12 * cos(_t * 8.0 + i)))
-			n.rotation.y = _t * (1.5 + i)
+			n.scale = Vector3(1.0 + 0.06 * sin(_t * 5.0 + i * 2.0 + float(f["phase"])), 1.0 + 0.1 * sin(_t * 6.3 + i * 1.3 + float(f["phase"])), 1.0)
 		(f["light"] as OmniLight3D).light_energy = 1.4 + 0.5 * sin(_t * 13.0 + float(f["phase"]))
 
 
@@ -452,16 +477,19 @@ func run_quiz(questions: Array, done: Callable) -> void:
 
 
 # ---------------------------------------------------------------- Aufnehmbare Dinge
-func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float = 1.0) -> Interactable:
+## Legt etwas Aufnehmbares hin. on/support wie bei place(): "floor", "top" (auf support) oder "wall" (pos auf der Wandfläche).
+func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float = 1.0, on: String = "floor", support: Node3D = null) -> Interactable:
 	var body: Interactable
 	if HELD_MODELS.has(key):
-		body = prop(HELD_MODELS[key], pos, facing, true, "%s nehmen" % HELD_NAMES[key], scale_f)
+		body = place(HELD_MODELS[key], pos, facing, on, "%s nehmen" % HELD_NAMES[key], scale_f, support)
 	else:
 		# einfacher Metalldeckel
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color("9aa0a8")
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		body = solid_box(Vector3(0.4, 0.04, 0.4), pos + Vector3(0, 0.02, 0), m, true) as Interactable
+		var y := top_of(support) if support else pos.y
+		body = solid_box(Vector3(0.4, 0.04, 0.4), Vector3(pos.x, y + 0.02, pos.z), m, true) as Interactable
+		body.remove_meta("solid")
 		body.prompt_text = "%s nehmen" % HELD_NAMES[key]
 		var knob := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -477,10 +505,32 @@ func make_pickup(key: String, pos: Vector3, facing: Vector3 = S, scale_f: float 
 
 
 # ---------------------------------------------------------------- Feuer
+## Eine Rauchwolke (Pixel-Billboard), die langsam auf und ab treibt.
+func smoke_cloud(pos: Vector3, size_m: float) -> Node3D:
+	var sp := PixelFire.smoke(size_m)
+	sp.position = pos
+	add_child(sp)
+	var tw := create_tween().set_loops()
+	tw.tween_property(sp, "position", pos + Vector3(randf_range(-0.3, 0.3), 0.25, randf_range(-0.2, 0.2)), randf_range(2.5, 4.0)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "position", pos, randf_range(2.5, 4.0)).set_trans(Tween.TRANS_SINE)
+	return sp
+
+
+func top_of(n: Node3D) -> float:
+	return combined_aabb(n, self).end.y
+
+
+## Feuer genau auf der Oberseite eines Gegenstands (Mitte der Grundfläche), sink = wie tief es in einem Behälter sitzt.
+func fire_on(n: Node3D, cls: String, fire_title: String, size: float = 1.5, sink: float = 0.0) -> Dictionary:
+	var a := combined_aabb(n, self)
+	return spawn_fire(Vector3(a.get_center().x, a.end.y - sink, a.get_center().z), cls, fire_title, size)
+
+
 func spawn_fire(pos: Vector3, cls: String, fire_title: String, size: float = 1.5) -> Dictionary:
 	var body := Interactable.new()
 	body.position = pos
 	body.prompt_text = "Brand (%s)" % fire_title
+	body.set_meta("fire", true)
 	add_child(body)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
@@ -491,9 +541,10 @@ func spawn_fire(pos: Vector3, cls: String, fire_title: String, size: float = 1.5
 	var root := Node3D.new()
 	body.add_child(root)
 	var flames: Array = []
-	var offs := [Vector3(0, 0, 0), Vector3(0.12, 0, 0.08), Vector3(-0.1, 0, -0.1)]
+	var offs := [Vector3(0, 0, 0), Vector3(0.11, 0, 0.07), Vector3(-0.1, 0, -0.08)]
+	var hs := [0.62, 0.46, 0.5]
 	for k in 3:
-		var f := load_model("bau_flamme")
+		var f := PixelFire.flame(hs[k] * size)
 		f.position = offs[k] * size
 		root.add_child(f)
 		flames.append(f)

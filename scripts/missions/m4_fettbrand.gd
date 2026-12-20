@@ -39,38 +39,50 @@ func _intro() -> Array:
 
 
 func _build() -> void:
-	# Küchenzeile an der Nordwand
-	prop("deko_kuehlschrank", Vector3(-7.2, 0, -5.2), S, true)
-	prop("moebel_haengeschrank", Vector3(-4.4, 1.5, -HZ + 0.2), S, false)
-	_herd = prop("moebel_herd", Vector3(-5.0, 0, -5.0), S, true, "Herd ausschalten")
+	# --- Küchenzeile an der Nordwand
+	sign_text("PAUSENKÜCHE", Vector3(0, 2.75, -HZ + 0.03), S, 0.26, UiTheme.C_RED)
+	place("deko_kuehlschrank", Vector3(-7.2, 0, -HZ), S, "wall_floor")
+	_herd = place("moebel_herd", Vector3(-5.6, 0, -HZ), S, "wall_floor", "Herd ausschalten")
 	_herd.interacted.connect(func(_p: Node) -> void: _herd_off())
-	prop("moebel_topf_oel", Vector3(-5.0, 0.92, -5.0), S, false)
-	f_fett = spawn_fire(Vector3(-5.0, 1.15, -5.0), "F", "Topf mit brennendem Öl", 1.5)
-	prop("moebel_spuele", Vector3(-2.8, 0, -5.2), S, true, "Wasser holen")
-	var sp := models_named("moebel_spuele")[0]
+	var topf := place("moebel_topf_oel", Vector3(-5.6, 0, -HZ + 0.35), S, "top", "", 1.0, _herd, false)
+	f_fett = fire_on(topf, "F", "Topf mit brennendem Öl", 1.5, 0.04)
+	var sp := place("moebel_spuele", Vector3(-3.6, 0, -HZ), S, "wall_floor", "Wasser holen")
 	sp.interacted.connect(func(_p: Node) -> void:
 		set_held("eimer")
 		toast("Du füllst einen Eimer mit Wasser.", 3.0))
-	prop("deko_mikrowelle", Vector3(-1.2, 0.92, -5.4), S, false)
-	prop("moebel_kaffeemaschine", Vector3(0.2, 0.92, -5.4), S, false)
-	prop("moebel_esstisch", Vector3(-1.0, 0, -2.6), S, true)
-	prop("moebel_esstisch", Vector3(1.8, 0, -2.6), S, true)
-	prop("moebel_buerostuhl", Vector3(-1.0, 0, -1.7), N, false)
-	prop("moebel_wasserspender", Vector3(3.5, 0, -5.4), S, true)
-	prop("moebel_pflanze", Vector3(HX - 0.6, 0, -5.4), S, true)
-	prop("schild_feuer_verboten", Vector3(-HX + 0.05, 1.8, -1.5), E, false)
-	label3d("PAUSENKÜCHE", Vector3(0, 2.7, -HZ + 0.1), S, 0.014, 56, UiTheme.C_RED)
-	# Hilfsmittel: Deckel auf dem Tisch, Löschdecke an der Wand
-	make_pickup("deckel", Vector3(-1.4, 0.8, -2.6))
-	prop("schild_loescher", Vector3(-HX + 0.05, 1.45, -3.5), E, false)
-	make_pickup("decke", Vector3(-HX + 0.3, 1.0, -3.5), E)
-	# Löscherwand an der Ostwand
+	# Arbeitsplatte mit Mikrowelle und Kaffeemaschine
+	var korpus := solid_box(Vector3(3.0, 0.86, 0.6), Vector3(-1.05, 0.43, -HZ + 0.3), pixel_material("hell"))
+	var platte := solid_box(Vector3(3.04, 0.05, 0.64), Vector3(-1.05, 0.885, -HZ + 0.32), pixel_material("holz_hell", 3.0))
+	platte.set_meta("support_for", korpus)
+	place("deko_mikrowelle", Vector3(-1.9, 0, -HZ + 0.3), S, "top", "", 1.0, platte, false)
+	place("moebel_kaffeemaschine", Vector3(-0.4, 0, -HZ + 0.3), S, "top", "", 1.0, platte, false)
+	place("moebel_haengeschrank", Vector3(-1.05, 1.95, -HZ), S, "wall", "", 1.0, null, false)
+	place("moebel_wasserspender", Vector3(2.2, 0, -HZ), S, "wall_floor")
+	place("moebel_pflanze", Vector3(HX - 0.6, 0, -5.3), S, "floor", "", 1.5)
+	# --- Essbereich
+	var t1 := place("moebel_esstisch", Vector3(-1.0, 0, -2.2), S)
+	place("moebel_esstisch", Vector3(2.4, 0, -2.2), S)
+	for cx in [-1.4, -0.6]:
+		place("deko_stuhl_schlicht", Vector3(cx, 0, -1.4), N, "floor", "", 1.0, null, false)
+	for cx in [2.0, 2.8]:
+		place("deko_stuhl_schlicht", Vector3(cx, 0, -1.4), N, "floor", "", 1.0, null, false)
+	make_pickup("deckel", Vector3(-1.2, 0, -2.2), S, 1.0, "top", t1)
+	# --- Westwand: Löschdecke, Verbotsschild
+	make_pickup("decke", Vector3(-HX, 1.3, -3.0), E, 2.2, "wall")
+	sign_text("LÖSCHDECKE", Vector3(-HX + 0.03, 1.9, -3.0), E, 0.13, UiTheme.C_RED)
+	place("schild_feuer_verboten", Vector3(-HX, 1.7, -0.6), E, "wall", "", 1.2, null, false)
+	# --- Ostwand: Löscher-Wand mit Beschriftung
+	var board := solid_box(Vector3(0.04, 1.9, 4.9), Vector3(HX - 0.02, 1.35, 0.0), pixel_material("hell"), false)
+	board.set_meta("audit_skip", true)
+	var rim := solid_box(Vector3(0.03, 0.32, 4.9), Vector3(HX - 0.04, 2.14, 0.0), pixel_material("rot"), false)
+	rim.set_meta("audit_skip", true)
+	sign_text("LÖSCHER-WAND", Vector3(HX - 0.06, 2.14, 0.0), W, 0.2, UiTheme.C_WHITE)
 	var keys := ["wasser", "schaum", "co2", "abc", "fett"]
+	var names := ["WASSER", "SCHAUM", "CO2", "PULVER", "FETT"]
 	for i in keys.size():
 		var z := -1.8 + i * 0.9
-		prop("moebel_feuerloescher_halter", Vector3(HX - 0.1, 0.5, z), W, false)
-		make_pickup(keys[i], Vector3(HX - 0.3, 0.95, z), W)
-	label3d("LÖSCHER-WAND", Vector3(HX - 0.12, 2.3, 0.1), W, 0.008, 56, UiTheme.C_YELLOW)
+		make_pickup(keys[i], Vector3(HX - 0.04, 1.0, z), W, 1.35, "wall")
+		sign_text(names[i], Vector3(HX - 0.07, 1.68, z), W, 0.12, Color("33363d"))
 	set_tasks(["Fettbrand am Herd löschen"])
 
 
@@ -115,15 +127,15 @@ func _start_phase2() -> void:
 		earn("fettprofi")
 	set_tasks(["Fettbrand am Herd löschen", "Papierkorb löschen", "Brennende Flüssigkeit löschen", "Elektrobrand löschen"])
 	task_done(0)
-	prop("moebel_papierkorb", Vector3(3.0, 0, -0.5), S, true)
-	spawn_fire(Vector3(3.0, 0.32, -0.5), "A", "Papierkorb", 1.3)
-	prop("moebel_metalltonne", Vector3(3.0, 0, 2.0), S, true)
-	label3d("Lösungsmittel", Vector3(3.0, 0.9, 1.7), S, 0.006, 48, UiTheme.C_YELLOW)
-	spawn_fire(Vector3(3.0, 0.62, 2.0), "B", "Fass mit Lösungsmittel", 1.4)
-	prop("moebel_schreibtisch", Vector3(-1.0, 0, 3.0), S, true)
-	prop("moebel_steckdosenleiste", Vector3(-1.0, 0.76, 3.0), S, false)
-	prop("moebel_laptop", Vector3(-1.5, 0.76, 3.0), S, false)
-	spawn_fire(Vector3(-1.0, 0.84, 3.0), "E", "Brennende Steckdosenleiste", 1.2)
+	var korb := place("moebel_papierkorb", Vector3(3.2, 0, 0.4), S)
+	fire_on(korb, "A", "Papierkorb", 1.3, 0.05)
+	var fass := place("moebel_metalltonne", Vector3(4.2, 0, 2.6), S)
+	sign_text("LÖSUNGSMITTEL", Vector3(4.2, 0.42, 2.6 + 0.29), S, 0.1, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	fire_on(fass, "B", "Fass mit Lösungsmittel", 1.4, 0.1)
+	var desk := place("moebel_schreibtisch", Vector3(-1.5, 0, 3.0), S)
+	var leiste := place("moebel_steckdosenleiste", Vector3(-1.3, 0, 3.0), S, "top", "", 1.3, desk, false)
+	place("moebel_laptop", Vector3(-1.9, 0, 3.0), S, "top", "", 1.0, desk, false)
+	fire_on(leiste, "E", "Brennende Steckdosenleiste", 1.2)
 
 
 func _quiz() -> void:

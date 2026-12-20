@@ -43,6 +43,7 @@ static func pixel_material(kind: String, tiles_per_m: float = 2.0) -> StandardMa
 		"rot": base = Color("c0302a")
 		"gruen": base = Color("2a9d4f")
 		"dunkel": base = Color("33363d")
+		"karton": base = Color("c8955a")
 		_: base = Color.WHITE
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -390,3 +391,36 @@ func set_outdoor_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)
+
+
+## Füllt ein Lagerregal (moebel_lagerregal) mit Kartons auf seinen drei Böden. Nur Optik, ohne Kollision.
+func fill_shelf(regal: Node3D, seed_v: int = 1, fill: float = 0.8) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var a := combined_aabb(regal, self)
+	var along_x := a.size.x >= a.size.z
+	var length: float = maxf(a.size.x, a.size.z) - 0.2
+	var depth: float = minf(a.size.x, a.size.z) - 0.2
+	var mats := [pixel_material("karton", 3.0), pixel_material("holz_hell", 3.0)]
+	var c := a.get_center()
+	for shelf_y in [0.15, 0.95, 1.75]:
+		var cur := -length / 2.0
+		while cur < length / 2.0 - 0.25:
+			var w := rng.randf_range(0.28, 0.55)
+			if cur + w > length / 2.0:
+				break
+			if rng.randf() > fill:
+				cur += w
+				continue
+			var h := rng.randf_range(0.22, 0.6 if shelf_y < 1.7 else 0.5)
+			var d := rng.randf_range(0.4, depth)
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(w, h, d) if along_x else Vector3(d, h, w)
+			mi.mesh = bm
+			mi.material_override = mats[rng.randi() % 2]
+			var along := cur + w / 2.0
+			mi.position = Vector3(c.x + (along if along_x else 0.0), a.position.y + shelf_y + h / 2.0, c.z + (0.0 if along_x else along))
+			add_child(mi)
+			cur += w + 0.05
+

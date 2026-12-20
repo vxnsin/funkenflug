@@ -22,8 +22,8 @@ func _setup() -> void:
 	index = 0
 	title = "Das Branddreieck"
 	time_limit = 300.0
-	HX = 7.0
-	HZ = 5.0
+	HX = 6.0
+	HZ = 4.5
 	floor_kind = "fliese"
 
 
@@ -35,39 +35,63 @@ func _intro() -> Array:
 
 
 func _build() -> void:
-	# Rückwand: Werkzeugwand, Abzug, Regale
-	prop("moebel_werkzeugwand", Vector3(4.0, 0.0, -HZ + 0.06), S, false)
-	prop("moebel_abzug_schrank", Vector3(1.8, 0, -HZ + 0.5), S, true)
-	prop("moebel_regal", Vector3(-6.5, 0, -3.5), E, true)
-	prop("moebel_regal", Vector3(-6.5, 0, -1.5), E, true)
-	prop("moebel_palette", Vector3(6.3, 0, 3.4), S, true)
-	prop("moebel_kartons_stapel", Vector3(6.2, 0, 2.0), W, true)
-	prop("schild_warnung_feuergefahr", Vector3(-HX + 0.05, 1.7, 1.5), E, false)
-	label3d("DAS BRANDDREIECK", Vector3(-0.5, 2.8, -HZ + 0.1), S, 0.012, 56, UiTheme.C_YELLOW)
-	label3d("Brennstoff + Sauerstoff + Zündquelle", Vector3(-0.5, 2.45, -HZ + 0.1), S, 0.008, 56, UiTheme.C_WHITE)
-	# Station 1: Papier in der Metalltonne, Deckel liegt auf der Werkbank
-	prop("moebel_werkbank", Vector3(-4.5, 0, -HZ + 0.6), S, true)
-	prop("moebel_metalltonne", Vector3(-4.5, 0, -2.0), S, true)
-	f_tonne = spawn_fire(Vector3(-4.5, 0.62, -2.0), "A", "Papier in der Metalltonne", 1.7)
-	make_pickup("deckel", Vector3(-3.7, 0.94, -HZ + 0.6))
-	# Station 2: Gasbrenner mit Gasflasche und Ventil
-	prop("moebel_labortisch", Vector3(0.6, 0, -2.4), S, true)
-	prop("moebel_gasbrenner", Vector3(0.6, 0.9, -2.4), S, false)
-	f_gas = spawn_fire(Vector3(0.75, 1.05, -2.4), "C", "Flamme am Gasbrenner", 1.2)
-	prop("moebel_gasflasche", Vector3(2.4, 0, -2.6), S, true)
-	var vm := StandardMaterial3D.new()
-	vm.albedo_color = Color("d62828")
-	vm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	var valve := solid_box(Vector3(0.22, 0.12, 0.12), Vector3(2.4, 1.18, -2.45), vm, true) as Interactable
+	# --- Nordwand: Branddreieck als große Lehrtafel
+	var board := solid_box(Vector3(3.6, 1.5, 0.04), Vector3(0, 2.05, -HZ + 0.02), pixel_material("dunkel"), false)
+	board.set_meta("audit_skip", true)
+	sign_text("DAS BRANDDREIECK", Vector3(0, 2.6, -HZ + 0.04), S, 0.2, UiTheme.C_YELLOW)
+	var tri := pixel_material("rot")
+	for side in [[Vector3(-0.45, 2.0, 0), 1.25, 1.05], [Vector3(0.45, 2.0, 0), 1.25, -1.05], [Vector3(0, 1.48, 0), 1.6, 0.0]]:
+		var bar := solid_box(Vector3(side[1], 0.05, 0.02), Vector3(side[0].x, side[0].y, -HZ + 0.05), tri, false)
+		bar.rotation.z = side[2]
+		bar.set_meta("audit_skip", true)
+	sign_text("BRENNSTOFF", Vector3(-1.25, 1.42, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
+	sign_text("SAUERSTOFF", Vector3(1.25, 1.42, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
+	sign_text("WÄRME", Vector3(0, 2.32, -HZ + 0.04), S, 0.12, UiTheme.C_CREAM)
+	# --- Station 1 (Westen): Papier brennt in der Metalltonne, Deckel liegt auf der Werkbank
+	var bench := place("moebel_werkbank", Vector3(-4.2, 0, -HZ), S, "wall_floor")
+	place("moebel_werkzeugwand", Vector3(-4.2, 1.75, -HZ), S, "wall", "", 1.0, null, false)
+	var tonne := place("moebel_metalltonne", Vector3(-4.2, 0, -1.9), S)
+	f_tonne = fire_on(tonne, "A", "Papier in der Metalltonne", 1.6, 0.12)
+	make_pickup("deckel", Vector3(-3.5, 0, -HZ + 0.35), S, 1.0, "top", bench)
+	place("moebel_papierstapel", Vector3(-4.9, 0, -HZ + 0.35), S, "top", "", 1.0, bench, false)
+	sign_text("1", Vector3(-4.2, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	# --- Station 2 (Mitte): Gasbrenner auf dem Labortisch, Gasflasche mit Ventil daneben
+	var lab := place("moebel_labortisch", Vector3(0.0, 0, -2.0), S)
+	var burner := place("moebel_gasbrenner", Vector3(0.0, 0, -2.0), S, "top", "", 1.0, lab, false)
+	f_gas = fire_on(burner, "C", "Flamme am Gasbrenner", 1.1)
+	var bottle := place("moebel_gasflasche", Vector3(1.5, 0, -2.25), S)
+	var vm := pixel_material("rot")
+	var vy := top_of(bottle)
+	var valve := solid_box(Vector3(0.2, 0.1, 0.12), Vector3(1.5, vy + 0.05, -2.25), vm, true) as Interactable
+	valve.remove_meta("solid")
 	valve.prompt_text = "Gasventil schließen"
 	valve.interacted.connect(func(_p: Node) -> void: _close_valve(valve))
-	label3d("GAS", Vector3(2.4, 1.38, -2.62), S, 0.006, 56, UiTheme.C_YELLOW)
-	# Station 3: brennender Papierkorb, Wasserlöscher an der Wand
-	prop("moebel_papierkorb", Vector3(4.5, 0, -2.0), S, true)
-	f_korb = spawn_fire(Vector3(4.5, 0.3, -2.0), "A", "Brennender Papierkorb", 1.5)
-	prop("moebel_feuerloescher_halter", Vector3(HX - 0.1, 0.5, 0.4), W, false)
-	make_pickup("wasser", Vector3(HX - 0.3, 0.95, 0.4), W)
-	prop("schild_loescher", Vector3(HX - 0.04, 1.8, 0.4), W, false)
+	var hose := solid_box(Vector3(0.9, 0.03, 0.03), Vector3(1.0, 0.015, -2.25), pixel_material("dunkel"), false)
+	hose.set_meta("audit_skip", true)
+	place("schild_warnung_feuergefahr", Vector3(2.1, 1.6, -HZ), S, "wall", "", 1.0, null, false)
+	sign_text("GAS", Vector3(2.1, 1.25, -HZ + 0.03), S, 0.13, UiTheme.C_RED)
+	place("deko_stuhl_schlicht", Vector3(-0.6, 0, -1.2), N, "floor", "", 1.0, null, false)
+	place("moebel_abzug_schrank", Vector3(3.05, 0, -HZ), S, "wall_floor")
+	# --- Station 3 (Osten): brennender Papierkorb, Wasserlöscher an der Wand
+	var korb := place("moebel_papierkorb", Vector3(4.3, 0, -1.9), S)
+	f_korb = fire_on(korb, "A", "Brennender Papierkorb", 1.4, 0.05)
+	make_pickup("wasser", Vector3(HX, 0.85, 0.0), W, 1.0, "wall")
+	place("schild_loescher", Vector3(HX, 1.6, 0.0), W, "wall", "", 1.0, null, false)
+	place("moebel_schreibtisch", Vector3(4.6, 0, -HZ), S, "wall_floor")
+	var lap := models_named("moebel_schreibtisch")[0]
+	place("moebel_laptop", Vector3(4.9, 0, -HZ + 0.35), S, "top", "", 1.0, lap, false)
+	sign_text("3", Vector3(4.6, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	sign_text("2", Vector3(-2.15, 2.45, -HZ + 0.03), S, 0.3, UiTheme.C_ORANGE)
+	# --- Ausstattung: Regale an der Westwand, Lager in der Südostecke
+	place("moebel_regal", Vector3(-HX, 0, -0.2), E, "wall_floor")
+	place("moebel_regal", Vector3(-HX, 0, 1.2), E, "wall_floor")
+	place("schild_rauchen_verboten", Vector3(-HX, 1.6, 2.6), E, "wall", "", 1.0, null, false)
+	place("moebel_palette", Vector3(4.8, 0, 2.9), S)
+	var stack := place("moebel_kartons_stapel", Vector3(4.8, 0, 2.9), S, "top", "", 1.0, models_named("moebel_palette")[0])
+	stack.set_meta("support", models_named("moebel_palette")[0])
+	place("moebel_pflanze", Vector3(-5.4, 0, 3.7), S, "floor", "", 1.5)
+	place("moebel_rauchmelder", Vector3(-2.5, H, 0.5), S, "ceiling", "", 1.0, null, false)
+	place("moebel_rauchmelder", Vector3(2.5, H, 0.5), S, "ceiling", "", 1.0, null, false)
 	set_tasks(["Papier in der Tonne löschen", "Gasflamme löschen", "Papierkorb löschen", "Quiz zum Branddreieck"])
 
 

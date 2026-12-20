@@ -56,67 +56,63 @@ func _build() -> void:
 	_env.fog_enabled = true
 	_env.fog_light_color = Color("66605a")
 	_env.fog_density = 0.0
-	# Hallenausstattung
+	# --- Hallenausstattung: zwei Regalreihen, Förderband, Stapler
 	for i in 3:
-		prop("moebel_lagerregal", Vector3(-8.5 + i * 3.0, 0, 1.5), S, true)
-		prop("moebel_lagerregal", Vector3(2.5 + i * 3.0, 0, 1.5), S, true)
-	prop("deko_foerderband", Vector3(-6.0, 0, 5.0), E, true)
-	prop("deko_gabelstapler", Vector3(7.5, 0, 4.0), W, true)
-	prop("deko_hubwagen", Vector3(-1.5, 0, 4.5), N, true)
-	prop("moebel_palette", Vector3(-9.5, 0, -2.0), S, true)
-	prop("moebel_kartons_stapel", Vector3(-9.5, 0.15, -2.0), S, true)
-	prop("moebel_palette", Vector3(9.5, 0, -1.0), S, true)
-	prop("moebel_kartons_stapel", Vector3(9.5, 0.15, -1.0), S, true)
-	prop("moebel_rollwagen", Vector3(5.0, 0, 5.5), S, true)
-	prop("schild_fluchtweg_pfeil", Vector3(0, 2.8, HZ - 0.12), N, false)
-	prop("schild_notausgang", Vector3(0, 2.8, HZ - 0.05), N, false)
-	prop("schild_brandmelder", Vector3(HX - 0.05, 1.9, 4.0), W, false)
-	label3d("LOGISTIKZENTRUM · HALLE 1", Vector3(0, 3.5, -HZ + 0.1), S, 0.018, 56, UiTheme.C_YELLOW)
-	# Feuer hinten in der Halle
-	var spots := [Vector3(-3.0, 0.15, -5.0), Vector3(0.5, 0.15, -5.4), Vector3(4.0, 0.15, -4.6), Vector3(-0.5, 0.15, -3.6)]
-	prop("moebel_palette", Vector3(-3.0, 0, -5.0), S, true)
-	prop("moebel_palette", Vector3(0.5, 0, -5.4), S, true)
-	prop("moebel_kartons_stapel", Vector3(4.0, 0, -4.6), S, true)
+		fill_shelf(place("moebel_lagerregal", Vector3(-8.5 + i * 2.1, 0, 1.5), S), 20 + i)
+		fill_shelf(place("moebel_lagerregal", Vector3(4.3 + i * 2.1, 0, 1.5), S), 30 + i)
+	place("deko_foerderband", Vector3(-6.0, 0, 5.2), E)
+	place("deko_gabelstapler", Vector3(7.6, 0, 4.4), W)
+	place("deko_hubwagen", Vector3(-1.8, 0, 4.8), N)
+	for px in [-9.6, 9.6]:
+		var pal := place("moebel_palette", Vector3(px, 0, -1.6), S)
+		place("moebel_kartons_stapel", Vector3(px, 0, -1.6), S, "top", "", 1.0, pal)
+	place("moebel_rollwagen", Vector3(4.4, 0, 5.6), S)
+	place("schild_fluchtweg_pfeil", Vector3(2.2, 2.6, HZ), N, "wall", "", 1.4, null, false)
+	sign_text("LOGISTIKZENTRUM · HALLE 1", Vector3(-HX + 0.03, 3.3, -1.0), E, 0.3, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	# --- Feuer hinten in der Halle: brennende Paletten mit Ware
+	var spots := [Vector3(-3.2, 0, -5.4), Vector3(0.6, 0, -5.6), Vector3(4.2, 0, -5.0), Vector3(-0.8, 0, -3.4)]
 	for sp: Vector3 in spots:
-		var f := spawn_fire(sp + Vector3(0, 0.3, 0), "A", "Großbrand", 2.4)
+		var pal := place("moebel_palette", sp, S)
+		var st := place("moebel_kartons_stapel", sp, S, "top", "", 1.0, pal)
+		var f := fire_on(st, "A", "Großbrand", 2.4, 0.3)
 		_big_fires.append(f)
 	for k in 5:
-		var cloud := load_model("bau_rauch_wolke")
-		cloud.position = Vector3(-4.0 + k * 2.2, H - 1.0 - (k % 2) * 0.6, -4.0 + (k % 3) * 1.0)
-		cloud.scale = Vector3.ONE * (3.0 + k * 0.4)
-		add_child(cloud)
+		smoke_cloud(Vector3(-4.0 + k * 2.2, H - 0.9 - (k % 2) * 0.4, -4.6 + (k % 3) * 0.8), 2.4 + k * 0.3)
 	_red = omni(Vector3(0, H - 0.6, 0), 0.0, 20.0, Color("ff2020"))
-	# Alarm, Notruftelefon
-	_melder = prop("moebel_druckknopfmelder", Vector3(HX - 0.06, 1.3, 2.0), W, true, "Alarm auslösen")
-	prop("moebel_alarmsirene", Vector3(HX - 0.1, 3.0, 2.0), W, false)
+	# --- Ostwand: Druckknopfmelder mit Sirene
+	_melder = place("moebel_druckknopfmelder", Vector3(HX, 1.4, 2.4), W, "wall", "Alarm auslösen", 1.3)
 	_melder.interacted.connect(func(_p: Node) -> void: _pull_alarm())
-	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color("d62828")
-	pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_phone = solid_box(Vector3(0.3, 0.4, 0.12), Vector3(-HX + 0.2, 1.3, 3.0), pm, true) as Interactable
-	_phone.prompt_text = "Notruf 112 absetzen"
+	place("moebel_alarmsirene", Vector3(HX, 3.1, 2.4), W, "wall", "", 1.2, null, false)
+	place("schild_brandmelder", Vector3(HX, 2.2, 2.4), W, "wall", "", 1.2, null, false)
+	# --- Westwand: Notruftelefon
+	_phone = solid_box(Vector3(0.3, 0.4, 0.12), Vector3(-HX + 0.06, 1.35, 3.0), pixel_material("rot"), true) as Interactable
+	_phone.remove_meta("solid")
 	_phone.rotation.y = yaw_for(E)
-	label3d("112", Vector3(-HX + 0.27, 1.3, 3.0), E, 0.012, 56, UiTheme.C_YELLOW)
+	_phone.prompt_text = "Notruf 112 absetzen"
+	var hoerer := solid_box(Vector3(0.08, 0.3, 0.06), Vector3(-HX + 0.15, 1.35, 2.92), pixel_material("dunkel"), false)
+	hoerer.set_meta("audit_skip", true)
+	sign_text("NOTRUF 112", Vector3(-HX + 0.03, 1.8, 3.0), E, 0.14, UiTheme.C_RED)
 	_phone.interacted.connect(func(_p: Node) -> void: _call_112())
 	# Kollegen
-	var spots2 := [[Vector3(5.5, 0, -1.5), "figur_kollege"], [Vector3(-5.0, 0, -0.2), "figur_kollegin"], [Vector3(8.0, 0, 6.0 - 1.4), "figur_kollege"]]
+	var spots2 := [[Vector3(5.5, 0, -1.5), "figur_kollege"], [Vector3(-5.0, 0, -0.2), "figur_kollegin"], [Vector3(9.4, 0, 6.0), "figur_kollege"]]
 	for s: Array in spots2:
-		var n := prop(str(s[1]), s[0] as Vector3, S, true, "Kollegen warnen")
+		var n := place(str(s[1]), s[0] as Vector3, S, "floor", "Kollegen warnen")
 		n.interacted.connect(func(_p: Node) -> void: _warn(n))
 		_npcs.append(n)
-	_victim = prop("figur_kollegin", Vector3(-3.0, 0.3, 3.2), N, true, "Verletzte versorgen")
+	_victim = prop("figur_kollegin", Vector3(-3.0, 0.3, 3.4), N, true, "Verletzte versorgen")
 	_victim.rotation.x = -PI / 2.0
+	_victim.set_meta("audit_skip", true)
 	_victim.interacted.connect(func(_p: Node) -> void: _first_aid())
 	_exit_hook = _open_exit
 	exit_leaf.prompt_text = "Halle verlassen"
 	# Sammelplatz draußen
 	var gm := pixel_material("gras", 2.0)
 	solid_box(Vector3(34.0, 0.2, 16.0), Vector3(0, -0.1, HZ + 8.3), gm, true)
-	prop("prop_sammelplatz_schild", Vector3(0, 0, HZ + 9.0), N, true)
-	prop("natur_baum_laub", Vector3(-9.0, 0, HZ + 7.0), S, true)
-	prop("natur_baum_laub", Vector3(9.0, 0, HZ + 6.0), S, true)
-	prop("natur_hecke", Vector3(-4.0, 0, HZ + 15.0), S, true)
-	prop("natur_hecke", Vector3(4.0, 0, HZ + 15.0), S, true)
+	place("prop_sammelplatz_schild", Vector3(0, 0, HZ + 9.0), N)
+	place("natur_baum_laub", Vector3(-9.0, 0, HZ + 7.0), S)
+	place("natur_baum_laub", Vector3(9.0, 0, HZ + 6.0), S)
+	place("natur_hecke", Vector3(-4.0, 0, HZ + 15.0), S)
+	place("natur_hecke", Vector3(4.0, 0, HZ + 15.0), S)
 	set_tasks(["Alarm auslösen", "Notruf 112 absetzen", "Kollegen warnen: 0 von 3", "Verletzte Person versorgen", "Sammelplatz erreichen"])
 
 

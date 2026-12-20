@@ -19,7 +19,8 @@ const RETOUREN := [
 var phase: int = 1
 var checked: int = 0
 var _shown: Node3D
-var _table_y: float = 0.94
+var _tisch: Interactable
+var _brand_stapel: Interactable
 var f_fire: Dictionary
 var _fire_t: float = 0.0
 var _alarm_on: bool = false
@@ -47,50 +48,51 @@ func _intro() -> Array:
 
 
 func _build() -> void:
-	prop("moebel_lagerregal", Vector3(-7.4, 0, -1.0), E, true)
-	prop("moebel_lagerregal", Vector3(-7.4, 0, 1.5), E, true)
-	prop("moebel_lagerregal", Vector3(7.4, 0, 1.0), W, true)
-	prop("moebel_palette", Vector3(-5.0, 0, 3.0), S, true)
-	prop("moebel_kartons_stapel", Vector3(-5.0, 0.15, 3.0), S, true)
-	prop("moebel_rollwagen", Vector3(-2.5, 0, 3.5), S, true)
-	prop("deko_hubwagen", Vector3(3.0, 0, 3.8), N, true)
-	prop("deko_foerderband", Vector3(1.0, 0, -4.8), S, true)
-	prop("moebel_kartons_stapel", Vector3(5.0, 0, -4.4), S, true)
-	prop("moebel_kartons_stapel", Vector3(6.0, 0, -4.4), S, true)
-	prop("moebel_lagerregal", Vector3(-1.5, 0, -5.0), S, true)
-	prop("schild_warnung_akku", Vector3(-HX + 0.05, 1.7, -3.5), E, false)
-	prop("schild_rauchen_verboten", Vector3(HX - 0.05, 1.7, -2.0), W, false)
-	prop("schild_fluchtweg_pfeil", Vector3(2.0, 2.4, HZ - 0.12), N, false)
-	label3d("RETOURENLAGER", Vector3(0, 2.7, -HZ + 0.1), S, 0.014, 56, UiTheme.C_YELLOW)
-	# Prüftisch und Quarantänebox
-	var tisch := prop("moebel_werkbank", Vector3(-3.5, 0, -4.4), S, true)
-	tisch.prompt_text = "Nächste Retoure prüfen"
-	tisch.interacted.connect(func(_p: Node) -> void: _next_item())
-	prop("moebel_laptop", Vector3(-4.3, _table_y, -4.4), S, false)
-	var qbox := prop("moebel_akku_quarantaenebox", Vector3(-6.2, 0, -4.2), S, true, "Quarantänebox ansehen")
+	# --- Nordwand: Prüfplatz mit Quarantänebox, Förderband, Retourenregal
+	sign_text("RETOURENLAGER", Vector3(0, 2.75, -HZ + 0.03), S, 0.26, UiTheme.C_YELLOW, 0.0, Color("1d1f23"))
+	_tisch = place("moebel_werkbank", Vector3(-3.4, 0, -HZ), S, "wall_floor", "Nächste Retoure prüfen")
+	_tisch.interacted.connect(func(_p: Node) -> void: _next_item())
+	place("moebel_laptop", Vector3(-4.0, 0, -HZ + 0.3), S, "top", "", 1.0, _tisch, false)
+	sign_text("PRÜFPLATZ", Vector3(-3.4, 1.85, -HZ + 0.03), S, 0.16, UiTheme.C_WHITE, 0.0, Color("1d1f23"))
+	var qbox := place("moebel_akku_quarantaenebox", Vector3(-5.7, 0, -HZ), S, "wall_floor", "Quarantänebox ansehen")
 	qbox.interacted.connect(func(_p: Node) -> void:
 		say("Löschi", ["Die Quarantänebox ist feuerhemmend und mit Sand gefüllt. Beschädigte Akkus kommen hier hinein und bleiben, bis sie sicher entsorgt werden."]))
-	var regal := prop("moebel_lagerregal", Vector3(3.2, 0, -5.0), S, true, "Retourenregal ansehen")
+	place("schild_warnung_akku", Vector3(-5.7, 1.7, -HZ), S, "wall", "", 1.3, null, false)
+	place("deko_foerderband", Vector3(0.6, 0, -4.9), S)
+	var regal := place("moebel_lagerregal", Vector3(3.6, 0, -HZ), S, "wall_floor", "Retourenregal ansehen")
 	regal.interacted.connect(func(_p: Node) -> void:
 		say("Löschi", ["Das Retourenregal. Hier lagern geprüfte, intakte Rücksendungen."]))
-	# Druckknopfmelder, Sirene
-	_melder = prop("moebel_druckknopfmelder", Vector3(HX - 0.06, 1.3, 3.5), W, true, "")
-	prop("moebel_alarmsirene", Vector3(HX - 0.1, 2.5, 3.5), W, false)
+	fill_shelf(regal, 3, 0.6)
+	_brand_stapel = place("moebel_kartons_stapel", Vector3(6.3, 0, -5.3), S)
+	place("moebel_kartons_stapel", Vector3(6.3, 0, -5.3), S, "top", "", 1.0, _brand_stapel, false)
+	# --- Westwand: Lagerregale, Erste Hilfe
+	fill_shelf(place("moebel_lagerregal", Vector3(-HX, 0, -1.4), E, "wall_floor"), 11)
+	fill_shelf(place("moebel_lagerregal", Vector3(-HX, 0, 1.0), E, "wall_floor"), 12)
+	place("moebel_erste_hilfe_kasten", Vector3(-HX, 1.5, 3.4), E, "wall", "", 1.0, null, false)
+	# --- Ostwand: Regal, Rauchverbot, Druckknopfmelder mit Sirene
+	fill_shelf(place("moebel_lagerregal", Vector3(HX, 0, -0.6), W, "wall_floor"), 13)
+	place("schild_rauchen_verboten", Vector3(HX, 1.7, -2.6), W, "wall", "", 1.2, null, false)
+	_melder = place("moebel_druckknopfmelder", Vector3(HX, 1.4, 3.4), W, "wall", "", 1.3)
 	_melder.interacted.connect(func(_p: Node) -> void: _pull_alarm())
-	# Kollegin am Scanner
-	_kollegin = prop("figur_kollegin", Vector3(1.5, 0, 0.5), W, true, "")
+	place("moebel_alarmsirene", Vector3(HX, 2.6, 3.4), W, "wall", "", 1.0, null, false)
+	sign_text("BRANDMELDER", Vector3(HX - 0.03, 1.95, 3.4), W, 0.12, UiTheme.C_RED)
+	# --- Südteil: Palette, Rollwagen, Hubwagen
+	var pal := place("moebel_palette", Vector3(-5.0, 0, 3.8), S)
+	place("moebel_kartons_stapel", Vector3(-5.0, 0, 3.8), S, "top", "", 1.0, pal)
+	place("moebel_rollwagen", Vector3(-2.4, 0, 4.2), S)
+	place("deko_hubwagen", Vector3(4.2, 0, 4.2), N)
+	place("schild_fluchtweg_pfeil", Vector3(1.9, 2.5, HZ), N, "wall", "", 1.2, null, false)
+	# --- Kollegin am Scanner
+	_kollegin = place("figur_kollegin", Vector3(1.6, 0, 0.4), W, "floor", "")
 	_kollegin.interacted.connect(func(_p: Node) -> void: _warn())
-	prop("moebel_erste_hilfe_kasten", Vector3(-HX + 0.1, 1.2, 4.0), E, false)
 	set_tasks(["Retouren prüfen: 0 von %d" % RETOUREN.size()])
 
 
 func _show_item(model: String) -> void:
 	if _shown:
 		_shown.queue_free()
-	_shown = load_model(model)
-	_shown.scale = Vector3.ONE * 3.0
-	_shown.position = Vector3(-3.5, _table_y + 0.02, -4.4)
-	add_child(_shown)
+	_shown = place(model, Vector3(-3.0, 0, -HZ + 0.35), S, "top", "", 3.0, _tisch, false)
+	_shown.set_meta("audit_skip", true)
 
 
 func _next_item() -> void:
@@ -131,13 +133,10 @@ func _start_fire() -> void:
 	say("Frau Funke", ["Alle Retouren sind geprüft. Gut gemacht, %s!" % Game.player_name, "Moment ..."], func() -> void:
 		Sfx.play("smoke_detector")
 		flash(Color(1.0, 0.5, 0.0))
-		f_fire = spawn_fire(Vector3(5.0, 0.8, -4.4), "L", "Akkubrand", 1.0)
+		f_fire = fire_on(_brand_stapel, "L", "Akkubrand", 1.0)
 		_red = omni(Vector3(0, 2.8, 0), 0.0, 14.0, Color("ff2020"))
-		for k in 3:
-			var cloud := load_model("bau_rauch_wolke")
-			cloud.position = Vector3(5.0 + k * 0.3, 1.6 + k * 0.5, -4.2)
-			cloud.scale = Vector3.ONE * (1.6 + k * 0.5)
-			add_child(cloud)
+		for k in 4:
+			smoke_cloud(Vector3(6.0 - k * 0.5, 2.0 + k * 0.25, -5.0 + k * 0.3), 1.4 + k * 0.4)
 		set_tasks(["Alarm auslösen (roter Knopf)", "Kollegin warnen", "Halle verlassen und 112 rufen"])
 		_melder.prompt_text = "Alarm auslösen"
 		_kollegin.prompt_text = "Kollegin warnen"

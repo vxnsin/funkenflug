@@ -4,7 +4,6 @@ extends MissionBase
 const TOTAL := 10
 var items: Dictionary = {}
 var found: int = 0
-var DT: float = 0.75   # Höhe der Schreibtischplatte
 
 
 func _setup() -> void:
@@ -24,40 +23,44 @@ func _intro() -> Array:
 
 
 func _build() -> void:
-	# Trennwand mit Brandschutztür und Durchgang, dahinter der Flur mit dem Ausgang
+	# Trennwand mit Brandschutztür und Durchgang, dahinter der Flur mit dem zweiten Notausgang
 	var wm := pixel_material("wand")
 	var z := 3.2
 	solid_box(Vector3(4.45, H, 0.2), Vector3(-HX + 2.225, H / 2.0, z), wm)
 	solid_box(Vector3(6.45, H, 0.2), Vector3(-3.45 + 3.225, H / 2.0, z), wm)
 	solid_box(Vector3(4.0, H, 0.2), Vector3(HX - 2.0, H / 2.0, z), wm)
-	solid_box(Vector3(1.1, H - 2.15, 0.2), Vector3(-4.0, 2.15 + (H - 2.15) / 2.0, z), wm, false)
-	solid_box(Vector3(2.0, H - 2.15, 0.2), Vector3(4.0, 2.15 + (H - 2.15) / 2.0, z), wm, false)
+	solid_box(Vector3(1.1, H - 2.15, 0.2), Vector3(-4.0, 2.15 + (H - 2.15) / 2.0, z), wm)
+	solid_box(Vector3(2.0, H - 2.15, 0.2), Vector3(4.0, 2.15 + (H - 2.15) / 2.0, z), wm)
 	var leaf := make_door("brandschutz", Vector3(-4.0, 0, z), N, 0.95, "")
-	leaf.rotation.y = deg_to_rad(105.0)
-	var keil := prop("tuer_keil", Vector3(-3.55, 0, z - 0.45), S, true, "Untersuchen")
+	leaf.rotation.y = deg_to_rad(100.0)
+	var keil := place("tuer_keil", Vector3(-3.4, 0, z - 0.55), S, "floor", "Untersuchen", 1.6)
 	_register(keil, "hazard", "keil", "Die Brandschutztür ist mit einem Holzkeil offen gehalten.",
 		"Brandschutztüren müssen von selbst zufallen, damit sich Feuer und Rauch nicht ausbreiten. Ein Keil macht sie wirkungslos.")
-	prop("schild_fluchtweg_pfeil", Vector3(0, 2.4, z + 0.12), S, false)
-	# Schreibtischreihen
+	place("schild_fluchtweg_pfeil", Vector3(4.0, 2.55, z - 0.1), N, "wall", "", 1.2, null, false)
+	sign_text("BÜRO · VERTRIEB", Vector3(0.0, 2.55, -HZ + 0.03), S, 0.2, Color("2b3a55"))
+	# Schreibtischreihen mit Stühlen und Laptops
+	var desks := {}
 	for row in 2:
 		for col in 4:
 			var x := -6.0 + col * 4.0
 			var dz := -4.3 + row * 3.0
-			prop("moebel_schreibtisch", Vector3(x, 0, dz), S, true)
-			prop("moebel_buerostuhl", Vector3(x, 0, dz + 0.9), N, false)
-			prop("moebel_laptop", Vector3(x - 0.2, DT, dz), S, false)
-	# Gefahren
-	var heiz := prop("moebel_heizluefter", Vector3(-6.0, 0, -3.4), N, true, "Untersuchen")
-	prop("moebel_papierstapel", Vector3(-5.5, 0, -3.5), S, false)
+			var d := place("moebel_schreibtisch", Vector3(x, 0, dz), S)
+			desks[Vector2i(col, row)] = d
+			place("moebel_buerostuhl", Vector3(x, 0, dz + 0.85), N, "floor", "", 1.0, null, false)
+			if not (col == 3 and row == 0) and not (col == 0 and row == 1):
+				place("moebel_laptop", Vector3(x - 0.25, 0, dz), S, "top", "", 1.0, d, false)
+	# --- Gefahren
+	var heiz := place("moebel_heizluefter", Vector3(-4.85, 0, -4.35), W, "floor", "Untersuchen", 1.2)
+	place("moebel_papierstapel", Vector3(-4.35, 0, -4.35), S, "floor", "", 1.3, null, false)
 	_register(heiz, "hazard", "heiz", "Ein Heizlüfter läuft direkt neben einem Stapel Papier.",
-		"Heizgeräte brauchen Abstand zu brennbaren Dingen wie Papier und Kartons. Sie gehören nicht unbeaufsichtigt unter den Schreibtisch.")
-	var dose := prop("moebel_steckdosenleiste", Vector3(-2.0, 0, -3.5), S, true, "Untersuchen")
-	prop("moebel_steckdosenleiste", Vector3(-1.55, 0, -3.5), S, false)
+		"Heizgeräte brauchen Abstand zu brennbaren Dingen wie Papier und Kartons. Sie gehören nicht unbeaufsichtigt neben den Schreibtisch.")
+	var dose := place("moebel_steckdosenleiste", Vector3(-0.45, 0, -4.3), S, "floor", "Untersuchen", 1.3)
+	var dose2 := place("moebel_steckdosenleiste", Vector3(0.35, 0, -4.05), S, "floor", "", 1.3, null, false)
+	dose2.rotation.y = yaw_for(S) + 0.5
 	_register(dose, "hazard", "dose", "Eine Mehrfachsteckdose hängt an einer weiteren Mehrfachsteckdose, mit vielen Geräten dran.",
 		"Hintereinander gesteckte Steckdosenleisten überlasten Leitung und Stecker. Das kann Kabel überhitzen und einen Brand auslösen.")
-	var kab_m := StandardMaterial3D.new()
-	kab_m.albedo_color = Color("1d1f23")
-	var kabel := solid_box(Vector3(2.4, 0.03, 0.05), Vector3(2.0, 0.02, -2.6), kab_m, false) as Interactable
+	var kab_m := pixel_material("dunkel")
+	var kabel := solid_box(Vector3(2.4, 0.03, 0.05), Vector3(2.0, 0.015, -2.6), kab_m, false) as Interactable
 	kabel.prompt_text = "Untersuchen"
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
@@ -72,63 +75,71 @@ func _build() -> void:
 	exm.size = Vector3(0.14, 0.035, 0.06)
 	ex.mesh = exm
 	ex.material_override = ex_m
-	ex.position = Vector3(0.2, 0.01, 0)
+	ex.position = Vector3(0.2, 0.0, 0)
 	kabel.add_child(ex)
 	_register(kabel, "hazard", "kabel", "Ein Stromkabel liegt quer über dem Gang. Die Isolierung ist durchgescheuert, Kupfer liegt frei.",
 		"Beschädigte Kabel können Funken schlagen und Brände auslösen. Sie müssen sofort ausgetauscht werden. Außerdem sind sie eine Stolperfalle.")
-	var pb := prop("item_powerbank_geblaeht", Vector3(6.0, DT, -4.3), S, true, "Untersuchen", 2.5)
+	var pb := place("item_powerbank_geblaeht", Vector3(6.1, 0, -4.3), S, "top", "Untersuchen", 2.5, desks[Vector2i(3, 0)])
 	_register(pb, "hazard", "powerbank", "Eine Powerbank liegt auf dem Schreibtisch. Ihr Gehäuse ist aufgebläht.",
 		"Ein aufgeblähter Akku ist defekt und kann sich selbst entzünden. Er gehört in eine Quarantänebox und nicht mehr an die Steckdose.")
-	prop("moebel_papierstapel", Vector3(-6.2, DT, -1.3), S, false)
-	var lad := prop("item_ladegeraet", Vector3(-6.2, DT + 0.18, -1.3), S, true, "Untersuchen", 2.2)
+	var stapel := place("moebel_papierstapel", Vector3(-6.2, 0, -1.3), S, "top", "", 1.0, desks[Vector2i(0, 1)])
+	var lad := place("item_ladegeraet", Vector3(-6.2, 0, -1.3), S, "top", "Untersuchen", 2.0, stapel)
 	_register(lad, "hazard", "lader", "Ein billiges Ladegerät ohne Prüfzeichen steckt in der Dose und liegt auf einem Papierstapel. Es ist heiß.",
 		"Billige Ladegeräte ohne CE-Zeichen können überhitzen. Auf Papier staut sich die Wärme und das Papier kann sich entzünden.")
-	prop("moebel_regal", Vector3(-HX + 0.4, 0, 0.8), E, true)
-	prop("schild_loescher", Vector3(-HX + 0.06, 1.8, 2.3), E, false)
-	prop("item_feuerloescher_abc", Vector3(-HX + 0.4, 0, 2.3), E, false)
-	var kart := prop("moebel_kartons_stapel", Vector3(-HX + 1.1, 0, 2.3), W, true, "Untersuchen")
+	place("moebel_regal", Vector3(-HX, 0, 0.6), E, "wall_floor")
+	place("schild_loescher", Vector3(-HX, 1.75, 2.2), E, "wall", "", 1.0, null, false)
+	place("item_feuerloescher_abc", Vector3(-HX, 0.8, 2.2), E, "wall", "", 1.0, null, false)
+	var kart := place("moebel_kartons_stapel", Vector3(-HX + 0.65, 0, 2.2), W, "floor", "Untersuchen")
 	_register(kart, "hazard", "verdeckt", "Ein Stapel Kartons steht direkt vor dem Feuerlöscher.",
 		"Feuerlöscher müssen jederzeit frei zugänglich sein. Im Ernstfall zählt jede Sekunde.")
-	var tonne := prop("moebel_metalltonne", Vector3(8.2, 0, -0.6), S, true)
-	var akku := prop("item_akku_beschaedigt", Vector3(8.2, 0.64, -0.6), S, true, "Untersuchen", 2.5)
+	var tonne := place("moebel_metalltonne", Vector3(HX - 0.6, 0, -0.6), S)
+	sign_text("PAPIER", Vector3(HX - 0.6, 0.42, -0.6 + 0.27), S, 0.11, UiTheme.C_WHITE, 0.0, Color("1d1f23"))
+	var akku := place("item_akku_beschaedigt", Vector3(HX - 0.6, 0, -0.6), S, "top", "Untersuchen", 2.5, tonne)
 	_register(akku, "hazard", "akku", "In der Papiertonne liegt ein beschädigter Akku, obenauf zwischen Papier.",
 		"Defekte Akkus gehören nie in den normalen Müll. Sie können Kurzschlüsse bekommen und das Papier entzünden. Sie kommen in die Sammelbox für Altbatterien.")
-	tonne.prompt_text = ""
-	var rm := prop("moebel_rauchmelder", Vector3(-3.0, H - 0.05, -0.9), S, true, "Untersuchen")
-	var tape_m := StandardMaterial3D.new()
-	tape_m.albedo_color = Color("b8b8c0")
+	var rm := place("moebel_rauchmelder", Vector3(-3.0, H, -0.9), S, "ceiling", "Untersuchen", 1.5)
 	var tape := MeshInstance3D.new()
 	var tm := BoxMesh.new()
-	tm.size = Vector3(0.24, 0.02, 0.24)
+	tm.size = Vector3(0.28, 0.02, 0.28)
 	tape.mesh = tm
-	tape.material_override = tape_m
-	tape.position = Vector3(0, -0.075, 0)
+	tape.material_override = pixel_material("hell")
+	tape.position = Vector3(0, -0.085, 0)
 	rm.add_child(tape)
 	_register(rm, "hazard", "melder", "Der Rauchmelder an der Decke ist mit Klebeband zugeklebt.",
 		"Ein zugeklebter Rauchmelder schlägt keinen Alarm. Das darf nie sein: Der Melder rettet im Ernstfall Leben.")
-	# Zweiter Notausgang, davor Kartons
+	# Zweiter Notausgang im Flur, davor Kartons
 	var ex_door := make_door("flucht", Vector3(HX - 0.08, 0, 4.6), W, 1.0, "")
-	prop("schild_notausgang", Vector3(HX - 0.05, 2.38, 4.6), W, false)
-	var blk := prop("moebel_kartons_stapel", Vector3(HX - 1.2, 0, 4.6), E, true, "Untersuchen")
-	prop("moebel_kartons_stapel", Vector3(HX - 1.2, 0.78, 4.6), E, false)
+	place("schild_notausgang", Vector3(HX, 2.5, 4.6), W, "wall", "", 1.2, null, false)
+	var blk := place("moebel_kartons_stapel", Vector3(HX - 0.9, 0, 4.6), E, "floor", "Untersuchen")
+	place("moebel_kartons_stapel", Vector3(HX - 0.9, 0, 4.6), E, "top", "", 1.0, blk, false)
 	_register(blk, "hazard", "flucht", "Vor dem Notausgang türmen sich Kartons.",
 		"Fluchtwege und Notausgänge müssen immer frei sein. Wer flüchten muss, darf nicht über Kartons klettern.")
 	ex_door.interacted.connect(func(_p: Node) -> void: pass)
-	# Harmloses
-	var plan := prop("schild_fluchtplan", Vector3(-HX + 0.05, 1.5, -1.0), E, true, "Untersuchen")
+	# --- Harmloses
+	var plan := place("schild_fluchtplan", Vector3(-HX, 1.5, -1.2), E, "wall", "Untersuchen", 1.3)
 	_register(plan, "safe", "plan", "Ein Fluchtplan hängt an der Wand.", "Der Fluchtplan hängt gut sichtbar und zeigt die Fluchtwege. Das ist genau richtig.")
-	var rm2 := prop("moebel_rauchmelder", Vector3(3.0, H - 0.05, -0.9), S, true, "Untersuchen")
+	var rm2 := place("moebel_rauchmelder", Vector3(3.0, H, -0.9), S, "ceiling", "Untersuchen", 1.5)
 	_register(rm2, "safe", "melder_ok", "Ein Rauchmelder an der Decke. Das Lämpchen blinkt.", "Der Rauchmelder ist frei und funktionsbereit. Alles in Ordnung.")
-	prop("moebel_feuerloescher_halter", Vector3(HX - 0.1, 0.5, -3.0), W, false)
-	var fl := prop("item_feuerloescher_abc", Vector3(HX - 0.3, 0.95, -3.0), W, true, "Untersuchen")
+	var fl := place("item_feuerloescher_abc", Vector3(HX, 0.8, -3.0), W, "wall", "Untersuchen")
+	place("schild_loescher", Vector3(HX, 1.6, -3.0), W, "wall", "", 1.0, null, false)
 	_register(fl, "safe", "loescher_ok", "Ein Feuerlöscher hängt an der Wand. Davor ist alles frei.", "Der Löscher ist gut sichtbar und frei zugänglich. Perfekt.")
-	var ls := prop("moebel_akku_ladeschrank", Vector3(HX - 0.5, 0, -5.2), W, true, "Untersuchen")
+	var ls := place("moebel_akku_ladeschrank", Vector3(HX, 0, -5.1), W, "wall_floor", "Untersuchen")
 	_register(ls, "safe", "ladeschrank", "Ein Schrank mit der Aufschrift Akku-Ladeschrank.", "Das ist ein feuerhemmender Ladeschrank. Hier dürfen Akkus geladen werden.")
-	var lg := prop("item_ladegeraet", Vector3(2.0, DT, -4.3), S, true, "Untersuchen", 2.2)
+	var lg := place("item_ladegeraet", Vector3(2.3, 0, -4.3), S, "top", "Untersuchen", 2.0, desks[Vector2i(2, 0)])
 	_register(lg, "safe", "lader_ok", "Ein Ladegerät mit Prüfzeichen liegt frei auf dem Schreibtisch.", "Ein geprüftes Ladegerät auf freier Fläche ist unbedenklich.")
-	var dr := prop("moebel_drucker", Vector3(-0.2, 0, 1.4), S, true, "Untersuchen")
+	var dr := place("moebel_drucker", Vector3(-0.2, 0, 1.5), S, "floor", "Untersuchen")
 	_register(dr, "safe", "drucker", "Ein Drucker steht frei im Raum, mit Abstand zur Wand.", "Der Drucker hat genug Luft zum Kühlen. Alles in Ordnung.")
-	prop("moebel_pflanze", Vector3(HX - 0.5, 0, 2.0), S, true)
+	# --- Ausstattung
+	place("moebel_pflanze", Vector3(HX - 0.5, 0, 2.3), S, "floor", "", 1.5)
+	place("moebel_pflanze", Vector3(-HX + 0.5, 0, -5.4), S, "floor", "", 1.5)
+	place("moebel_aktenschrank", Vector3(-2.0, 0, -HZ), S, "wall_floor")
+	place("moebel_aktenschrank", Vector3(-1.4, 0, -HZ), S, "wall_floor")
+	place("moebel_whiteboard", Vector3(2.4, 1.6, -HZ), S, "wall", "", 1.0, null, false)
+	place("deko_wanduhr", Vector3(-4.0, 2.3, -HZ), S, "wall", "", 1.0, null, false)
+	place("moebel_wasserspender", Vector3(-HX, 0, -3.2), E, "wall_floor")
+	for lx in [-5.0, 0.0, 5.5]:
+		place("moebel_deckenlampe", Vector3(lx, H, 4.6), S, "ceiling", "", 1.0, null, false)
+		omni(Vector3(lx, H - 0.5, 4.6), 0.55, 5.0)
 	set_tasks(["Brandgefahren melden: 0 von %d" % TOTAL])
 
 

@@ -35,6 +35,9 @@ static func _overlap(a: AABB, b: AABB) -> Vector3:
 	return hi - lo
 
 
+static var others: Array = []
+
+
 static func _collect(n: Node, props: Array, solids: Array, labels: Array) -> void:
 	for c in n.get_children():
 		if c is Interactable:
@@ -42,6 +45,8 @@ static func _collect(n: Node, props: Array, solids: Array, labels: Array) -> voi
 				props.append(c)
 			elif c.has_meta("solid"):
 				solids.append(c)
+			elif (c as Interactable).prompt_text != "":
+				others.append(c)
 		if c is Label3D and (c as Label3D).visible:
 			labels.append(c)
 		if not (c is Interactable and c.has_meta("model")):
@@ -59,6 +64,7 @@ static func run(root: Node3D) -> int:
 	var props: Array = []
 	var solids: Array = []
 	var labels: Array = []
+	others = []
 	_collect(root, props, solids, labels)
 	var fails := 0
 	var boxes := {}
@@ -134,10 +140,16 @@ static func run(root: Node3D) -> int:
 	var caps := CapsuleShape3D.new()
 	caps.radius = 0.3
 	caps.height = 1.7
-	for p: Interactable in props + solids:
+	for p: Interactable in props + solids + others:
 		if p.prompt_text == "" or p.has_meta("audit_skip"):
 			continue
-		var c: Vector3 = (boxes[p] if boxes.has(p) else sboxes[p]).get_center()
+		var c: Vector3
+		if boxes.has(p):
+			c = boxes[p].get_center()
+		elif sboxes.has(p):
+			c = sboxes[p].get_center()
+		else:
+			c = _aabb(p, root).get_center() if _aabb(p, root).size.length() > 0.01 else p.global_position
 		var ok := false
 		for d in [0.8, 1.2, 1.7, 2.2]:
 			for k in 16:
