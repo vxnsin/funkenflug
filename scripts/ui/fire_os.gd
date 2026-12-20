@@ -3,6 +3,7 @@ extends Control
 ## FireOS: der Desktop am PC in der Lobby. Programme öffnen sich in verschiebbaren Fenstern.
 
 signal shutdown_requested
+signal mission_requested(index: int)
 
 var _wins: Control
 var _open: Dictionary = {}
@@ -20,6 +21,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	size = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	FireApps.start_mission = func(i: int) -> void: _request_mission(i)
+	FireApps.open_app = func(id: String) -> void: open_app(id)
 	_build_desktop()
 	_build_boot()
 	Sfx.play("os_boot")
@@ -39,7 +42,7 @@ func _build_desktop() -> void:
 
 	# Desktop-Symbole
 	var icons := GridContainer.new()
-	icons.columns = 1
+	icons.columns = 2
 	icons.position = Vector2(14, 12)
 	icons.add_theme_constant_override("v_separation", 10)
 	add_child(icons)
@@ -126,7 +129,13 @@ func _icon(a: Dictionary) -> Control:
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(g)
 	v.add_child(box)
-	var l := UiTheme.label(str(a["name"]).replace("-\n", "-"), 11, UiTheme.C_WHITE)
+	if a["id"] == "mail" and FireApps.unread_count() > 0:
+		var dot := UiTheme.label(" %d " % FireApps.unread_count(), 13, UiTheme.C_WHITE)
+		dot.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.C_RED, UiTheme.C_BG, 2, 0))
+		dot.position = Vector2(62, 0)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(dot)
+	var l := UiTheme.label(str(a["name"]).replace("-\n", "-"), 13, UiTheme.C_WHITE)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,7 +230,9 @@ func _build_boot() -> void:
 	tw.tween_callback(func() -> void:
 		_boot.queue_free()
 		_booted = true
-		open_app("missions"))
+		open_app("missions")
+		if FireApps.unread_count() > 0:
+			open_app("mail"))
 
 
 func open_app(id: String) -> void:
@@ -273,6 +284,32 @@ func _refresh_taskbar() -> void:
 func _toggle_start() -> void:
 	_start_menu.visible = not _start_menu.visible
 	Sfx.play("window_open" if _start_menu.visible else "window_close")
+
+
+func _request_mission(i: int) -> void:
+	if _closing:
+		return
+	var m: Dictionary = Game.MISSIONS[i]
+	if not ResourceLoader.exists(Game.MISSION_SCENES[i]):
+		Sfx.play("ui_error")
+		return
+	_closing = true
+	Sfx.play("ui_confirm")
+	var fade := ColorRect.new()
+	fade.color = Color("0b0a12")
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.modulate.a = 0.0
+	add_child(fade)
+	var l := UiTheme.label("%s · %s\nEinsatz wird gestartet ..." % [m["id"], m["titel"]], 26, UiTheme.C_ORANGE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.set_anchors_preset(Control.PRESET_CENTER)
+	l.position = Vector2(180, 230)
+	l.size = Vector2(600, 80)
+	fade.add_child(l)
+	var tw := create_tween()
+	tw.tween_property(fade, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(0.6)
+	tw.tween_callback(func() -> void: mission_requested.emit(i))
 
 
 func shutdown() -> void:

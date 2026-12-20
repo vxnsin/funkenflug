@@ -89,6 +89,7 @@ var _choose_pick: Callable
 var _t: float = 0.0
 var _leaving: bool = false
 var _exit_hook: Callable
+var _earned: Array = []   # Erfolge, die bei Bestehen freigeschaltet werden
 
 
 # ---------------------------------------------------------------- zum Überschreiben
@@ -610,8 +611,14 @@ func _go_lobby() -> void:
 	var tw := create_tween()
 	tw.tween_interval(0.6)
 	tw.tween_callback(func() -> void:
-		Game.spawn_tag = "from_mission_%d" % index
+		Game.spawn_tag = "from_mission"
 		Game.goto_scene_with_loading(Game.LOBBY_SCENE))
+
+
+## Merkt einen Erfolg vor; er wird freigeschaltet, wenn die Mission bestanden wird.
+func earn(id: String) -> void:
+	if not _earned.has(id):
+		_earned.append(id)
 
 
 func finish(success: bool, heading: String, lines: Array) -> void:
@@ -622,18 +629,20 @@ func finish(success: bool, heading: String, lines: Array) -> void:
 	player.set_controls(false)
 	if success:
 		var first_time: bool = not Game.stamps[index]
-		Game.stamps[index] = true
-		Game.save_game()
+		var rec := Game.record_result(index, time_limit - time_left, time_limit, strikes)
+		for id: String in _earned:
+			if Game.unlock(id):
+				(rec["new"] as Array).append(id)
 		Sfx.play("success")
 		await get_tree().create_timer(0.5).timeout
 		Sfx.play("stamp")
-		_result_panel(true, heading, lines, first_time)
+		_result_panel(true, heading, lines, first_time, rec)
 	else:
 		Sfx.play("fail")
-		_result_panel(false, heading, lines, false)
+		_result_panel(false, heading, lines, false, {})
 
 
-func _result_panel(success: bool, heading: String, lines: Array, first_time: bool) -> void:
+func _result_panel(success: bool, heading: String, lines: Array, first_time: bool, rec: Dictionary) -> void:
 	var layer := Control.new()
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui_root.add_child(layer)
@@ -660,10 +669,20 @@ func _result_panel(success: bool, heading: String, lines: Array, first_time: boo
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(540, 0)
 		v.add_child(b)
-	var left := int(time_left)
-	var stats := "Fehler: %d · Zeit übrig: %d:%02d" % [strikes, left / 60, left % 60]
-	v.add_child(UiTheme.label(stats, 14, UiTheme.C_GREY))
+	var used := int(time_limit - time_left)
+	var stats := "Fehler: %d · Zeit gebraucht: %d:%02d" % [strikes, used / 60, used % 60]
+	v.add_child(UiTheme.label(stats, 16, UiTheme.C_CREAM))
 	if success:
+		var stars: int = rec.get("stars", 1)
+		v.add_child(PixelStars.make(stars, 5.0))
+		var why := "3 Sterne: ohne Fehler und schnell (höchstens 60 % der Zeit). 2 Sterne: höchstens 2 Fehler."
+		var wl := UiTheme.label(why, 13, UiTheme.C_GREY)
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.custom_minimum_size = Vector2(540, 0)
+		v.add_child(wl)
+		for id: String in rec.get("new", []):
+			var a := Game.achievement_def(id)
+			v.add_child(UiTheme.label("Neuer Erfolg: %s – %s" % [a["name"], a["text"]], 15, UiTheme.C_ORANGE))
 		var st := UiTheme.label("STEMPEL M%d im Brandschutz-Pass%s" % [index + 1, " (neu!)" if first_time else ""], 18, UiTheme.C_GREEN)
 		v.add_child(st)
 		st.pivot_offset = Vector2(150, 12)

@@ -175,9 +175,12 @@ func _first_aid() -> void:
 	_victim.prompt_text = ""
 	var step := [Callable()]
 	var i := [0]
+	var strikes_before := strikes
 	step[0] = func() -> void:
 		if i[0] >= ERSTE_HILFE.size():
 			_aid_done = true
+			if strikes == strikes_before:
+				earn("ersthelfer")
 			task_done(3)
 			_victim.rotation.x = 0.0
 			_victim.position.y = 0.0

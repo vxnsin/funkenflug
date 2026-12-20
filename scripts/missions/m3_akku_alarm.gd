@@ -123,6 +123,8 @@ func _next_item() -> void:
 
 func _start_fire() -> void:
 	phase = 2
+	if strikes == 0:
+		earn("akku_profi")
 	task_done(0)
 	if _shown:
 		_shown.queue_free()

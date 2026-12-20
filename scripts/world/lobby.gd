@@ -1,5 +1,6 @@
 extends WorldBuilder
-## Die Lobby der BrandNeu Versand GmbH: begehbarer Hub mit Missionstüren, Frau Funke, Löschi und dem PC mit FireOS.
+## Die Lobby der BrandNeu Versand GmbH: Empfang mit Frau Funke, Stempelwand, Löscher-Ausstellung, Schulungsecke,
+## Kaffeeecke mit Hausmeister Kowalski und dein PC-Arbeitsplatz. Einsätze startest du am PC in FireOS.
 
 const N := Vector3(0, 0, -1)
 const S := Vector3(0, 0, 1)
@@ -8,12 +9,17 @@ const E := Vector3(1, 0, 0)
 const HALF_X := 7.0
 const HALF_Z := 6.0
 const HEIGHT := 3.2
+const COUNTER_TOP := 1.0
+const PC_POS := Vector3(6.62, 0.0, 3.4)      # Schreibtisch an der Ostwand
+const CHAIR_POS := Vector3(5.72, 0.0, 3.4)
 
 var player: Player
 var hud: Hud
 var os_layer: CanvasLayer
-var funke: Node3D
-var loeschi: Node3D
+var funke: Interactable
+var loeschi: Interactable
+var kowalski: Interactable
+var counter: Interactable
 var plants: Array[Node3D] = []
 var fan_blade: Node3D
 var flicker_light: OmniLight3D
@@ -23,58 +29,57 @@ var _in_os := false
 var _seat_cam: Camera3D
 var _exit_busy := false
 var _marker: Label3D
+var _pc_marker: Label3D
 var _lights_on := true
 var _fan_on := true
 var _sitting := false
 var _lamps: Array[OmniLight3D] = []
-var _env: Environment
+var _tip_label: Label3D
+var _funke_head: Node3D
+var _funke_look := 0.0
+var _key_timer := 0.0
+
+const TIPS := [
+	"Fluchtwege und Notausgänge immer frei halten!",
+	"Brandschutztüren nie mit einem Keil offen halten.",
+	"Weißt du, wo der nächste Feuerlöscher hängt?",
+	"Erst melden und in Sicherheit bringen, dann löschen.",
+	"Fett brennt? Niemals Wasser! Deckel drauf.",
+	"Aufgeblähte Akkus gehören in die Quarantänebox.",
+]
 
 
 func _ready() -> void:
-	set_indoor_environment(Color("fff0dc"), 0.7)
+	set_indoor_environment(Color("fff0dc"), 0.5)
 	_build_shell()
-	_build_furniture()
-	_build_people()
+	_build_reception()
+	_build_stamp_wall()
+	_build_extinguisher_display()
+	_build_training_corner()
+	_build_lounge()
+	_build_workplace()
+	_build_east_wall()
 	_spawn_player()
-	_add_interactions()
+	_add_lobby_life()
 	Sfx.play_music("theme_lobby", 1.5)
-	var dbg := OS.get_environment("LNA_DEBUG")
-	if dbg != "":
-		await get_tree().create_timer(0.6).timeout
-		match dbg:
-			"os": _sit_down()
-			"pause": hud.set_paused(true)
-			"talk": _talk_funke(null)
-			"v1": _dbg_cam(Vector3(6.5, 2.9, 5.5), Vector3(-3, 1.0, -3))
-			"v2": _dbg_cam(Vector3(-6.5, 2.9, -5.5), Vector3(3, 1.0, 3))
-			"v3": _dbg_cam(Vector3(6.5, 2.9, -5.5), Vector3(-3, 1.0, 3))
-			"v4": _dbg_cam(Vector3(-6.5, 2.9, 5.5), Vector3(3, 1.0, -3))
-			"v5": _dbg_cam(Vector3(0, 1.6, 0.5), Vector3(-2, 1.4, 6))
-			"name": _talk_funke(null); await get_tree().create_timer(0.3).timeout; hud.dialog_finished.emit()
-			"m1": player.position = Vector3(-0.25, 0.05, -1.6)
-			"m2": player.position = Vector3(0.0, 0.05, 5.0); player.look_at_point(Vector3(-1.4, 1.5, -4.3))
-			"wb": _dbg_cam(Vector3(-4.6, 1.5, -2.0), Vector3(-7, 1.5, -2.0))
-			"d1": _dbg_cam(Vector3(0.0, 1.75, -0.6), Vector3(0.0, 1.1, -4.0))
-			"d2": _dbg_cam(Vector3(3.2, 1.7, -4.5), Vector3(3.5, 2.0, -6.0))
-			"d3": _dbg_cam(Vector3(-4.5, 1.2, 4.0), Vector3(-7.0, 0.9, 4.0))
-			"d4": _dbg_cam(Vector3(-1.0, 1.7, 3.5), Vector3(-1.7, 1.4, 6.0))
-			"lo": _dbg_cam(Vector3(0.62, 1.35, -2.2), Vector3(0.62, 1.2, -3.3))
-			"w1": player.position = Vector3(-0.25, 0.05, 2.0); player.look_at_point(Vector3(-0.25, 1.2, -4.0))
-			"w2": player.position = Vector3(-0.25, 0.05, -1.0); player.look_at_point(Vector3(-0.25, 1.2, -4.0))
-			"sit": _sit_on_sofa()
-			"dark": _toggle_lights()
-			"w3": _dbg_cam(Vector3(-1.6, 1.6, -2.0), Vector3(-0.25, 1.3, -4.0))
-			"flow": _dbg_flow()
-			"close": player.position = Vector3(-1.4, 0.05, -2.6); player.rotation.y = 0.0
 	var first := Game.spawn_tag == ""
+	var from_mission := Game.spawn_tag == "from_mission"
 	Game.spawn_tag = ""
 	if Game.intro_done:
-		hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause" if first else "Willkommen zurück, %s." % Game.player_name, 6.0)
+		if first:
+			hud.toast("WASD laufen · Maus umschauen · E benutzen · Shift rennen · Strg ducken · Esc Pause", 6.0)
+		elif from_mission:
+			hud.toast("Zurück an deinem Arbeitsplatz. Am PC wartet vielleicht neue Post.", 5.0)
+		else:
+			hud.toast("Willkommen zurück, %s." % Game.player_name, 4.0)
 	else:
 		_lock_until_intro()
-		hud.toast("Geh zu Frau Funke und sprich sie mit E an.", 9.0)
+		hud.toast("Geh zum Empfang und sprich Frau Funke mit E an.", 9.0)
+	_debug_hooks()
+	audit_if_requested()
 
 
+# ---------------------------------------------------------------- Raum
 const WINDOW_X := [-5.0, -1.7, 1.7, 5.0]
 const WIN_W := 1.22
 const WIN_Y0 := 0.90
@@ -82,7 +87,7 @@ const WIN_Y1 := 2.02
 
 
 func _south_wall(m: Material) -> void:
-	## Südwand aus Teilen, damit die Fenster echte Öffnungen haben und nicht in der Wand stecken.
+	## Südwand aus Teilen, damit die Fenster echte Öffnungen haben.
 	var z := HALF_Z + 0.15
 	solid_box(Vector3(14.6, WIN_Y0, 0.3), Vector3(0, WIN_Y0 / 2, z), m)
 	solid_box(Vector3(14.6, HEIGHT - WIN_Y1, 0.3), Vector3(0, WIN_Y1 + (HEIGHT - WIN_Y1) / 2, z), m)
@@ -98,15 +103,11 @@ func _south_wall(m: Material) -> void:
 		i += 2
 
 
-# ---------------------------------------------------------------- Raum
 func _build_shell() -> void:
-	var floor_m := pixel_material("fliese")
 	var wall_m := pixel_material("wand")
-	var ceil_m := pixel_material("decke")
 	var base_m := pixel_material("sockel")
-	var accent := pixel_material("wand_rot")
-	solid_box(Vector3(14.6, 0.2, 12.6), Vector3(0, -0.1, 0), floor_m)
-	solid_box(Vector3(14.6, 0.1, 12.6), Vector3(0, HEIGHT + 0.05, 0), ceil_m)
+	solid_box(Vector3(14.6, 0.2, 12.6), Vector3(0, -0.1, 0), pixel_material("fliese"))
+	solid_box(Vector3(14.6, 0.1, 12.6), Vector3(0, HEIGHT + 0.05, 0), pixel_material("decke"))
 	solid_box(Vector3(14.6, HEIGHT, 0.3), Vector3(0, HEIGHT / 2, -HALF_Z - 0.15), wall_m)
 	_south_wall(wall_m)
 	solid_box(Vector3(0.3, HEIGHT, 12.0), Vector3(-HALF_X - 0.15, HEIGHT / 2, 0), wall_m)
@@ -123,183 +124,300 @@ func _build_shell() -> void:
 	sun_m.emission_energy_multiplier = 1.6
 	sun_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	solid_box(Vector3(0.1, 2.4, 1.5), Vector3(HALF_X + 0.9, 1.2, 0), sun_m, false)
-	# Sockelleisten und rotes Band (nur Optik)
-	for z in [-HALF_Z + 0.05, HALF_Z - 0.05]:
-		solid_box(Vector3(14.0, 0.14, 0.08), Vector3(0, 0.07, z), base_m, false)
-		solid_box(Vector3(14.0, 0.12, 0.04), Vector3(0, 1.05, z), accent, false)
-	for x in [-HALF_X + 0.05]:
-		solid_box(Vector3(0.08, 0.14, 12.0), Vector3(x, 0.07, 0), base_m, false)
-		solid_box(Vector3(0.04, 0.12, 12.0), Vector3(x, 1.05, 0), accent, false)
-	solid_box(Vector3(0.08, 0.14, 4.9), Vector3(HALF_X - 0.05, 0.07, -3.55), base_m, false)
-	solid_box(Vector3(0.08, 0.14, 4.9), Vector3(HALF_X - 0.05, 0.07, 3.55), base_m, false)
-	# Deckenlampen mit Licht
-	var i := 0
-	for x in [-4.0, 0.0, 4.0]:
-		for z in [-3.0, 3.0]:
-			prop("moebel_deckenlampe", Vector3(x, HEIGHT - 0.05, z), S, false)
-			var l := omni(Vector3(x, 2.7, z), 0.95, 8.0)
-			_lamps.append(l)
-			if i == 3:
-				flicker_light = l
-			i += 1
-	prop("moebel_rauchmelder", Vector3(-1.5, HEIGHT - 0.05, 0.5), S, false)
-	prop("moebel_sprinkler", Vector3(2.0, HEIGHT - 0.09, -1.0), S, false)
-
-
-func _build_furniture() -> void:
-	# --- Nordwand: fünf Missionstüren
-	var kinds := ["brandschutz", "buero", "glas", "buero", "brandschutz"]
-	var widths := {"buero": 0.9, "brandschutz": 0.95, "flucht": 1.0, "glas": 0.9}
-	for i in 5:
-		var x := -5.0 + i * 2.5
-		var m: Dictionary = Game.MISSIONS[i]
-		var leaf := make_door(kinds[i], Vector3(x, 0, -HALF_Z + 0.08), S, widths[kinds[i]], "%s anschauen" % m["id"])
-		leaf.interacted.connect(func(_p: Node) -> void: _mission_door(i, leaf))
-		label3d(m["id"], Vector3(x, 2.62, -HALF_Z + 0.12), S, 0.012, 56, UiTheme.C_YELLOW)
-	# --- Ostwand: Notausgang nach draußen
-	exit_leaf = make_door("flucht", Vector3(HALF_X - 0.08, 0, 0), W, 1.0, "Nach draußen gehen")
-	exit_leaf.interacted.connect(func(_p: Node) -> void: _go_outside())
-	prop("schild_notausgang", Vector3(HALF_X - 0.05, 2.38, 0), W, false)
-	prop("schild_brandschutzordnung", Vector3(HALF_X - 0.05, 1.3, -2.4), W, false, "Brandschutzordnung lesen").interacted.connect(func(_p: Node) -> void:
-		hud.show_dialog("Brandschutzordnung", ["Teil A: Ruhe bewahren. Brand melden. In Sicherheit bringen. Löschversuch unternehmen.", "Mehr dazu findest du am Computer in FireOS."]))
-	prop("moebel_wandhydrant", Vector3(HALF_X - 0.13, 0, -4.6), W, true, "Wandhydrant ansehen").interacted.connect(func(_p: Node) -> void:
-		hud.show_dialog("Wandhydrant", ["Wandhydranten sind Löschwasser-Entnahmestellen für geschulte Personen. Sie müssen immer frei zugänglich bleiben."]))
-	prop("moebel_erste_hilfe_kasten", Vector3(HALF_X - 0.08, 0, 4.2), W, true, "Erste-Hilfe-Kasten ansehen").interacted.connect(func(_p: Node) -> void:
-		hud.show_dialog("Erste-Hilfe-Kasten", ["Der Verbandkasten hängt gut sichtbar und frei zugänglich. Der Standort ist mit dem grünen Kreuz gekennzeichnet."]))
-	# --- Westwand: Whiteboard, Fluchtplan, Löscher
-	prop("moebel_whiteboard", Vector3(-HALF_X + 0.05, 0, -2.0), E, false)
-	label3d("Willkommen!", Vector3(-HALF_X + 0.11, 1.68, -2.0), E, 0.0042, 48, Color("1d1f23"), Color(0, 0, 0, 0))
-	label3d("Missionen M1 bis M5", Vector3(-HALF_X + 0.11, 1.38, -2.0), E, 0.003, 44, Color("d62828"), Color(0, 0, 0, 0))
-	var plan := prop("schild_fluchtplan", Vector3(-HALF_X + 0.05, 1.3, 1.5), E, false, "Fluchtplan ansehen")
-	plan.interacted.connect(func(_p: Node) -> void:
-		hud.show_dialog("Flucht- und Rettungsplan", ["Der Plan zeigt dir, wo du bist, wo die Fluchtwege verlaufen und wo der Sammelplatz liegt.", "Grüne Zeichen zeigen den Rettungsweg, rote Zeichen Brandschutz-Einrichtungen."]))
-	var ext := prop("item_feuerloescher_abc", Vector3(-HALF_X + 0.14, 0.62, 4.0), E, true, "Feuerlöscher ansehen")
-	ext.interacted.connect(func(_p: Node) -> void:
-		hud.show_dialog("Feuerlöscher (ABC)", ["Ein Pulverlöscher für die Brandklassen A, B und C. Er hängt hier gut sichtbar mit Hinweisschild.", "Wichtig: Nach jedem Einsatz melden, auch wenn er nur teilweise benutzt wurde."]))
-	prop("schild_loescher", Vector3(-HALF_X + 0.04, 1.75, 4.0), E, false)
-	prop("schild_feuer_verboten", Vector3(-HALF_X + 0.04, 1.3, 5.3), E, false)
-	# --- Südwand: Fenster, Sofa-Ecke
+	# Himmel hinter den Fenstern
 	var sky := StandardMaterial3D.new()
 	sky.albedo_color = Color("9fd3f0")
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	solid_box(Vector3(14.6, 3.0, 0.04), Vector3(0, 1.6, HALF_Z + 0.27), sky, false)
+	solid_box(Vector3(14.6, 3.0, 0.04), Vector3(0, 1.6, HALF_Z + 0.4), sky, false)
 	for x: float in WINDOW_X:
-		prop("moebel_fenster", Vector3(x, 0, HALF_Z + 0.10), N, false)
-	prop("deko_teppich", Vector3(-4.2, 0.0, 4.0), S, false, "", 1.0).position.y = 0.0
-	prop("deko_sofa", Vector3(-4.2, -0.1, 5.3), N, true)
-	prop("moebel_esstisch", Vector3(-4.2, 0, 3.3), N, true, "", 0.55)
-	prop("deko_kaffeetasse", Vector3(-4.2, 0.42, 3.3), N, false)
-	var plant1 := prop("moebel_pflanze", Vector3(-6.3, 0, 5.3), S, true, "", 1.6)
-	var plant2 := prop("moebel_pflanze", Vector3(6.3, 0, 5.3), S, true, "", 1.6)
-	var plant3 := prop("moebel_pflanze", Vector3(-6.3, 0, -5.3), S, true, "", 1.6)
-	plants = [plant1, plant2, plant3]
-	prop("moebel_wasserspender", Vector3(-6.3, 0, 2.6), E, true)
-	prop("moebel_papierkorb", Vector3(-6.4, 0, 1.0), S, true)
-	# Ventilator neben dem Sofa: Ständer und drehendes Blatt
-	var fan := prop("moebel_ventilator_stand", Vector3(-2.2, 0, 5.4), N, true)
-	var blade := load_model("moebel_ventilator_blatt")
-	blade.position = Vector3(0, 0.95, -0.09)
-	fan.add_child(blade)
-	fan_blade = blade
-	# --- Mitte: Missionstisch
-	var table := prop("deko_missionstisch", Vector3(0, 0, -3.1), S, true, "Missionstisch benutzen")
-	table.interacted.connect(_table_dialog)
-	prop("moebel_monitor", Vector3(-0.25, 0.93, -3.25), N, false)
-	var kb := StandardMaterial3D.new()
-	kb.albedo_color = Color("2a2d33")
-	solid_box(Vector3(0.36, 0.025, 0.12), Vector3(-0.25, 0.945, -3.52), kb, false)
-	solid_box(Vector3(0.30, 0.004, 0.08), Vector3(-0.25, 0.959, -3.52), pixel_material("sockel", 4.0), false)
-	prop("deko_pass_stempel", Vector3(0.28, 0.93, -2.95), S, false)
-	prop("deko_brandschutzpass", Vector3(0.28, 0.93, -3.15), S, false)
-	# --- Ecke Nordost: PC-Arbeitsplatz
-	var desk := prop("moebel_schreibtisch", Vector3(6.35, 0, 3.0), W, true)
-	var screen := prop("moebel_monitor", Vector3(6.5, 0.76, 3.0), W, true, "Am PC arbeiten (FireOS)")
-	screen.interacted.connect(func(_p: Node) -> void: _sit_down())
-	desk.interacted.connect(func(_p: Node) -> void: _sit_down())
-	desk.prompt_text = "Am PC arbeiten (FireOS)"
-	prop("moebel_buerostuhl", Vector3(5.55, 0, 3.0), E, false)
-	prop("moebel_kaffeemaschine", Vector3(6.55, 0.76, 4.0), W, false)
-	prop("moebel_steckdosenleiste", Vector3(6.85, 0.0, 2.4), W, false)
-	prop("moebel_aktenschrank", Vector3(6.7, 0, 1.7), W, true)
-	# Pflanze im Missionsbereich und Bilder
-	prop("deko_bilderrahmen", Vector3(-3.0, 1.7, -HALF_Z + 0.03), S, false)
-	prop("deko_wanduhr", Vector3(3.5, 2.1, -HALF_Z + 0.03), S, false)
-	prop("moebel_regal", Vector3(3.5, 0, 5.7), N, true)
-	prop("deko_schulbank", Vector3(2.0, 0, 3.4), N, true)
-	prop("deko_schulbank", Vector3(2.0, 0, 4.7), N, true)
+		var f := place("moebel_fenster", Vector3(x, 0, HALF_Z + 0.07), N, "floor", "", 1.0, null, false)
+		f.position.y = WIN_Y0 - 0.04
+		f.set_meta("audit_skip", true)   # sitzt bewusst in der Fensteröffnung
+	# Sockelleisten (nur Optik, liegen flach an der Wand)
+	for z in [-HALF_Z + 0.03, HALF_Z - 0.03]:
+		solid_box(Vector3(14.0, 0.12, 0.06), Vector3(0, 0.06, z), base_m, false)
+	solid_box(Vector3(0.06, 0.12, 12.0), Vector3(-HALF_X + 0.03, 0.06, 0), base_m, false)
+	for zz in [-3.55, 3.55]:
+		solid_box(Vector3(0.06, 0.12, 4.9), Vector3(HALF_X - 0.03, 0.06, zz), base_m, false)
+	# Deckenlampen mit Licht, Rauchmelder, Sprinkler
+	var i := 0
+	for x in [-4.2, 0.0, 4.2]:
+		for z in [-3.0, 2.6]:
+			place("moebel_deckenlampe", Vector3(x, HEIGHT, z), S, "ceiling", "", 1.0, null, false)
+			var l := omni(Vector3(x, 2.6, z), 0.75, 8.0)
+			_lamps.append(l)
+			if i == 5:
+				flicker_light = l
+			i += 1
+	place("moebel_rauchmelder", Vector3(-2.0, HEIGHT, 0.0), S, "ceiling", "", 1.0, null, false)
+	place("moebel_rauchmelder", Vector3(2.6, HEIGHT, 0.4), S, "ceiling", "", 1.0, null, false)
+	place("moebel_sprinkler", Vector3(0.0, HEIGHT, -0.6), S, "ceiling", "", 1.0, null, false)
+	# Läufer vom Eingangsbereich zum Empfang
+	solid_box(Vector3(1.6, 0.01, 5.6), Vector3(0, 0.005, -0.1), pixel_material("teppich"), false)
+	solid_box(Vector3(1.75, 0.008, 5.75), Vector3(0, 0.004, -0.1), pixel_material("dunkel"), false)
 
 
-func _build_people() -> void:
-	funke = prop("figur_frau_funke", Vector3(-0.25, 0, -4.05), S, true, "Mit Frau Funke sprechen", 1.0)
+# ---------------------------------------------------------------- Empfang (Norden)
+func _build_reception() -> void:
+	var red := pixel_material("rot")
+	var wood := pixel_material("holz_hell")
+	# Theke: Korpus und Platte, oben genau auf COUNTER_TOP
+	solid_box(Vector3(3.6, COUNTER_TOP - 0.05, 0.55), Vector3(0, (COUNTER_TOP - 0.05) / 2.0, -3.6), red)
+	counter = solid_box(Vector3(3.8, 0.05, 0.7), Vector3(0, COUNTER_TOP - 0.025, -3.6), wood) as Interactable
+	sign_text("EMPFANG", Vector3(0, 0.62, -3.6 + 0.275), S, 0.2, Color("f6f2e6"))
+	# Frau Funke hinter der Theke, ihr Bildschirm steht vor ihr
+	funke = place("figur_frau_funke", Vector3(0, 0, -4.45), S, "floor", "Mit Frau Funke sprechen")
 	funke.interacted.connect(_talk_funke)
 	_funke_head = load_model("figur_frau_funke_kopf")
 	_funke_head.position = Vector3(0, 1.5, 0)
-	funke.add_child(_funke_head)
-	loeschi = prop("deko_loeschi_maskottchen", Vector3(0.62, 0.93, -3.25), S, true, "Mit Löschi sprechen", 1.0)
+	(funke.get_child(0) as Node3D).add_child(_funke_head)
+	place("moebel_monitor", Vector3(0.62, 0, -3.72), N, "top", "", 1.0, counter, false)
+	loeschi = place("deko_loeschi_maskottchen", Vector3(-1.35, 0, -3.62), S, "top", "Mit Löschi sprechen", 1.0, counter)
 	loeschi.interacted.connect(_talk_loeschi)
+	place("deko_brandschutzpass", Vector3(1.35, 0, -3.5), S, "top", "", 1.6, counter, false)
+	place("deko_pass_stempel", Vector3(1.6, 0, -3.48), S, "top", "", 1.4, counter, false)
+	place("deko_kaffeetasse", Vector3(-0.7, 0, -3.75), S, "top", "", 1.2, counter, false)
+	# Rückwand: Firmenschild, Regal, Aktenschrank, Pflanze
+	var plate := solid_box(Vector3(4.2, 0.7, 0.04), Vector3(0, 2.45, -HALF_Z + 0.02), pixel_material("dunkel"), false)
+	plate.set_meta("audit_skip", true)
+	sign_text("BrandNeu Versand GmbH", Vector3(0, 2.52, -HALF_Z + 0.04), S, 0.26, UiTheme.C_YELLOW)
+	sign_text("Ausbildung · Brandschutz", Vector3(0, 2.24, -HALF_Z + 0.04), S, 0.13, UiTheme.C_CREAM)
+	place("moebel_regal", Vector3(-1.4, 0, -HALF_Z), S, "wall_floor")
+	place("moebel_aktenschrank", Vector3(1.3, 0, -HALF_Z), S, "wall_floor")
+	plants.append(place("moebel_pflanze", Vector3(-2.45, 0, -5.5), S, "floor", "", 1.5))
 
 
+# ---------------------------------------------------------------- Stempelwand (Nordwand rechts)
+func _build_stamp_wall() -> void:
+	var cx := 4.55
+	var board := solid_box(Vector3(3.7, 1.55, 0.05), Vector3(cx, 1.62, -HALF_Z + 0.025), pixel_material("kork"), false)
+	board.set_meta("audit_skip", true)
+	sign_text("DEINE STEMPEL", Vector3(cx, 2.62, -HALF_Z + 0.03), S, 0.17, UiTheme.C_DARK_RED)
+	var paper := pixel_material("papier")
+	for i in Game.mission_count():
+		var col := i % 4
+		var row := i / 4
+		var x := cx - 1.35 + col * 0.9
+		var y := 2.0 - row * 0.72
+		var card := solid_box(Vector3(0.74, 0.6, 0.02), Vector3(x, y, -HALF_Z + 0.06), paper, false)
+		card.set_meta("audit_skip", true)
+		var done: bool = Game.stamps[i]
+		sign_text("M%d" % (i + 1), Vector3(x, y + 0.14, -HALF_Z + 0.07), S, 0.15, Color("1d1f23"))
+		if done:
+			var st := sign_text("ERLEDIGT", Vector3(x, y - 0.12, -HALF_Z + 0.07), S, 0.12, UiTheme.C_RED)
+			st.rotation.z = 0.18
+		else:
+			sign_text("offen", Vector3(x, y - 0.12, -HALF_Z + 0.07), S, 0.12, Color("8d9199"))
+	# Unsichtbare Fläche davor, damit man die Wand mit E ansehen kann
+	var hit := Interactable.new()
+	hit.position = Vector3(cx, 1.62, -HALF_Z + 0.09)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(3.7, 1.55, 0.1)
+	cs.shape = bs
+	hit.add_child(cs)
+	add_child(hit)
+	make_interactive(hit, "Stempelwand ansehen", func(_p: Node) -> void:
+		_look("stempelwand")
+		var n := Game.stamp_count()
+		_say("Stempelwand", ["Hier hängt für jeden geschafften Einsatz ein Stempel. Du hast %d von %d, dein Rang: %s." % [n, Game.mission_count(), Game.rank_name()],
+			"Deine Sterne, Bestzeiten und Erfolge findest du am PC im Brandschutz-Pass."]))
+	place("moebel_pflanze", Vector3(6.45, 0, -5.5), S, "floor", "", 1.5)
+
+
+# ---------------------------------------------------------------- Löscher-Ausstellung (Mitte rechts)
+const EXHIBIT := [
+	["item_feuerloescher_wasser", "WASSER", "A", "Wasserlöscher: für feste Stoffe wie Holz, Papier und Stoff (Brandklasse A). Nie bei Fett!"],
+	["item_feuerloescher_schaum", "SCHAUM", "A B", "Schaumlöscher: für feste Stoffe und brennbare Flüssigkeiten (A und B). Der Schaum deckt die Flüssigkeit ab und nimmt ihr den Sauerstoff."],
+	["item_feuerloescher_co2", "CO2", "B", "CO2-Löscher: für Flüssigkeiten (B) und gut für Elektrogeräte, weil er keine Rückstände hinterlässt. In kleinen Räumen besteht Erstickungsgefahr!"],
+	["item_feuerloescher_abc", "PULVER", "A B C", "ABC-Pulverlöscher: für feste Stoffe, Flüssigkeiten und Gase. Sehr vielseitig, aber das Pulver macht viel Schmutz und kann Elektronik beschädigen."],
+	["item_feuerloescher_fett", "FETT", "F", "Fettbrandlöscher: speziell für brennende Speiseöle und -fette (Brandklasse F), zum Beispiel in der Küche."],
+]
+
+
+func _build_extinguisher_display() -> void:
+	var cx := 3.4
+	var cz := -1.1
+	var base := solid_box(Vector3(3.2, 0.12, 0.8), Vector3(cx, 0.06, cz), pixel_material("dunkel")) as Interactable
+	var panel := solid_box(Vector3(3.2, 1.3, 0.06), Vector3(cx, 0.12 + 0.65, cz - 0.37), pixel_material("papier"))
+	panel.set_meta("audit_skip", true)
+	sign_text("WELCHER LÖSCHER WOFÜR?", Vector3(cx, 1.28, cz - 0.34), S, 0.14, UiTheme.C_DARK_RED)
+	for i in EXHIBIT.size():
+		var e: Array = EXHIBIT[i]
+		var x := cx - 1.24 + i * 0.62
+		var ext := place(e[0], Vector3(x, 0, cz + 0.06), S, "top", "%s-Löscher ansehen" % str(e[1]).capitalize(), 1.0, base)
+		sign_text(e[1], Vector3(x, 1.06, cz - 0.34), S, 0.11, Color("1d1f23"))
+		sign_text(e[2], Vector3(x, 0.88, cz - 0.34), S, 0.13, UiTheme.C_RED)
+		var text: String = e[3]
+		ext.interacted.connect(func(_p: Node) -> void:
+			_look("loescher_%d" % i)
+			Sfx.play("pickup", 1.1, -6.0)
+			_squash(ext, 0.06)
+			_say("Löscher-Ausstellung", [text]))
+
+
+# ---------------------------------------------------------------- Schulungsecke (Westen)
+func _build_training_corner() -> void:
+	var board := place("deko_tafel_klassenzimmer", Vector3(-HALF_X, 1.45, 0.2), E, "wall", "Tafel lesen")
+	sign_text("TIPP DES TAGES", Vector3(-HALF_X + 0.08, 1.82, 0.2), E, 0.13, UiTheme.C_YELLOW)
+	_tip_label = sign_text("", Vector3(-HALF_X + 0.08, 1.4, 0.2), E, 0.12, Color("f1f1ec"), 2.3)
+	_new_tip()
+	board.interacted.connect(func(_p: Node) -> void:
+		_look("tafel")
+		Sfx.play("interact", 1.1)
+		_new_tip())
+	for x in [-4.9, -3.4]:
+		for z in [-0.55, 1.05]:
+			place("deko_schulbank", Vector3(x, 0, z), W, "floor", "Schulbank ansehen")
+	place("moebel_papierkorb", Vector3(-6.7, 0, -1.6), S)
+	place("moebel_wasserspender", Vector3(-HALF_X, 0, 2.3), E, "wall_floor", "Wasser trinken")
+	place("schild_brandschutzordnung", Vector3(-HALF_X, 1.5, -3.2), E, "wall", "Brandschutzordnung lesen")
+	place("schild_fluchtplan", Vector3(-HALF_X, 1.5, -4.4), E, "wall", "Fluchtplan ansehen")
+	plants.append(place("moebel_pflanze", Vector3(-6.45, 0, -5.45), S, "floor", "", 1.5))
+
+
+func _new_tip() -> void:
+	if _tip_label:
+		_tip_label.text = TIPS[randi() % TIPS.size()]
+
+
+# ---------------------------------------------------------------- Sofa-Ecke und Kaffee (Süden)
+func _build_lounge() -> void:
+	place("deko_teppich", Vector3(-4.4, 0, 4.5), S, "floor", "", 1.0, null, false).set_meta("audit_skip", true)
+	place("deko_sofa", Vector3(-4.4, 0, HALF_Z - 0.45), N, "floor", "Hinsetzen")
+	var table := place("moebel_esstisch", Vector3(-4.4, 0, 4.3), N, "floor", "", 0.55)
+	place("deko_kaffeetasse", Vector3(-4.3, 0, 4.3), N, "top", "", 1.0, table, false)
+	var fan := place("moebel_ventilator_stand", Vector3(-2.75, 0, 5.6), N, "floor", "Ventilator an/aus")
+	var blade := load_model("moebel_ventilator_blatt")
+	blade.position = Vector3(0, 0.95, -0.09)
+	(fan.get_child(0) as Node3D).add_child(blade)
+	fan_blade = blade
+	plants.append(place("moebel_pflanze", Vector3(-6.45, 0, 5.45), S, "floor", "Pflanze gießen", 1.5))
+	# Kaffeetheke zwischen den Fenstern
+	var wood := pixel_material("holz_hell")
+	solid_box(Vector3(1.7, 0.86, 0.55), Vector3(0, 0.43, HALF_Z - 0.3), pixel_material("hell"))
+	var top := solid_box(Vector3(1.8, 0.04, 0.6), Vector3(0, 0.88, HALF_Z - 0.3), wood) as Interactable
+	place("moebel_kaffeemaschine", Vector3(-0.45, 0, HALF_Z - 0.35), N, "top", "Kaffee kochen", 1.0, top)
+	place("moebel_wasserkocher", Vector3(0.2, 0, HALF_Z - 0.35), N, "top", "", 1.0, top, false)
+	place("deko_kaffeetasse", Vector3(0.55, 0, HALF_Z - 0.4), N, "top", "", 1.0, top, false)
+	sign_text("KAFFEE", Vector3(0, 0.5, HALF_Z - 0.575), N, 0.14, Color("a8743f"))
+	# Hausmeister Kowalski
+	kowalski = place("figur_kollege", Vector3(1.4, 0, 4.4), W, "floor", "Mit Hausmeister Kowalski sprechen")
+	kowalski.interacted.connect(_talk_kowalski)
+
+
+# ---------------------------------------------------------------- Dein Arbeitsplatz (Südosten)
+func _build_workplace() -> void:
+	var desk := place("moebel_schreibtisch", Vector3(HALF_X - 0.36, 0, PC_POS.z), W, "floor", "Am PC arbeiten (FireOS)")
+	desk.interacted.connect(func(_p: Node) -> void: _sit_down())
+	var screen := place("moebel_monitor", Vector3(HALF_X - 0.3, 0, PC_POS.z), W, "top", "Am PC arbeiten (FireOS)", 1.0, desk)
+	screen.interacted.connect(func(_p: Node) -> void: _sit_down())
+	place("moebel_laptop", Vector3(HALF_X - 0.5, 0, PC_POS.z + 0.48), W, "top", "", 1.0, desk, false)
+	place("moebel_buerostuhl", CHAIR_POS, E, "floor", "", 1.0, null, false)
+	var sign_m := solid_box(Vector3(0.04, 0.55, 1.5), Vector3(HALF_X - 0.02, 2.1, PC_POS.z), pixel_material("dunkel"), false)
+	sign_m.set_meta("audit_skip", true)
+	sign_text("DEIN ARBEITSPLATZ", Vector3(HALF_X - 0.04, 2.22, PC_POS.z), W, 0.13, UiTheme.C_YELLOW)
+	sign_text("FireOS · Einsätze starten", Vector3(HALF_X - 0.04, 1.98, PC_POS.z), W, 0.11, UiTheme.C_CREAM)
+	place("moebel_aktenschrank", Vector3(HALF_X, 0, 4.75), W, "wall_floor", "Aktenschrank öffnen")
+	plants.append(place("moebel_pflanze", Vector3(6.45, 0, 5.45), S, "floor", "", 1.5))
+
+
+# ---------------------------------------------------------------- Ostwand: Ausgang und Sicherheitstechnik
+func _build_east_wall() -> void:
+	exit_leaf = make_door("flucht", Vector3(HALF_X - 0.08, 0, 0), W, 1.0, "Nach draußen gehen")
+	exit_leaf.interacted.connect(func(_p: Node) -> void: _go_outside())
+	place("schild_notausgang", Vector3(HALF_X, 2.55, 0), W, "wall", "", 1.3, null, false)
+	place("moebel_druckknopfmelder", Vector3(HALF_X, 1.4, -1.2), W, "wall", "Druckknopfmelder ansehen", 1.5)
+	place("schild_brandmelder", Vector3(HALF_X, 1.85, -1.2), W, "wall", "", 1.0, null, false)
+	var ext := place("item_feuerloescher_abc", Vector3(HALF_X, 0.95, -2.3), W, "wall", "Feuerlöscher abnehmen")
+	place("schild_loescher", Vector3(HALF_X, 1.65, -2.3), W, "wall", "", 1.0, null, false)
+	place("moebel_wandhydrant", Vector3(HALF_X, 0.95, -4.2), W, "wall", "Wandhydrant ansehen")
+	place("moebel_erste_hilfe_kasten", Vector3(HALF_X, 1.45, 1.3), W, "wall", "Erste-Hilfe-Kasten ansehen", 1.3)
+	var sw := place("deko_tuer_klassenzimmer_schild", Vector3(HALF_X, 1.15, 0.85), W, "wall", "Licht an/aus", 0.5)
+	sw.interacted.connect(func(_p: Node) -> void: _toggle_lights())
+	ext.interacted.connect(func(_p: Node) -> void:
+		_look("loescher_wand")
+		Sfx.play("pickup")
+		_squash(ext, 0.1)
+		_say("Feuerlöscher (ABC)", ["So löschst du richtig: 1. Sicherungsstift ziehen. 2. Düse auf den Brandherd richten. 3. Hebel drücken. 4. Flammen von vorn nach hinten ablöschen.",
+			"Immer mit dem Rücken zum Fluchtweg, und nur löschen, wenn du dich nicht gefährdest. Ich hänge ihn wieder auf."]))
+
+
+# ---------------------------------------------------------------- Spieler
 func _spawn_player() -> void:
 	player = Player.new()
 	add_child(player)
-	if Game.spawn_tag.begins_with("from_mission_"):
-		var mi := int(Game.spawn_tag.substr(13))
-		player.position = Vector3(-5.0 + mi * 2.5, 0.05, -HALF_Z + 1.6)
-		player.rotation.y = yaw_for(S)
-	elif Game.spawn_tag == "from_outside":
-		player.position = Vector3(HALF_X - 1.4, 0.05, 0.0)
-		player.rotation.y = yaw_for(W)
-	else:
-		player.position = Vector3(0, 0.05, 4.4)
+	match Game.spawn_tag:
+		"from_mission":
+			player.position = Vector3(5.0, 0.05, 2.3)
+			player.rotation.y = yaw_for(W)
+		"from_outside":
+			player.position = Vector3(HALF_X - 1.4, 0.05, 0.0)
+			player.rotation.y = yaw_for(W)
+		_:
+			player.position = Vector3(0, 0.05, 2.2)
+			player.rotation.y = yaw_for(N)
 	hud = Hud.new()
 	add_child(hud)
 	player.target_changed.connect(func(t: Interactable) -> void:
 		hud.set_prompt(t.prompt_text if t != null else ""))
 	hud.dialog_finished.connect(func() -> void:
-		if not _in_os:
+		if not _in_os and not _sitting:
 			player.set_controls(true))
 	hud.pause_changed.connect(func(paused: bool) -> void:
-		if not paused and not _in_os:
+		if not paused and not _in_os and not _sitting:
 			player.set_controls(true))
+
+
+func _all_interactables(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Interactable:
+			out.append(c)
+		_all_interactables(c, out)
 
 
 func _lock_until_intro() -> void:
 	## Bis Frau Funke sich vorgestellt hat, ist alles andere gesperrt.
-	for n in get_children():
-		if n is Interactable and n != funke and (n as Interactable).prompt_text != "":
-			(n as Interactable).enabled = false
-		elif n is Node3D and not (n is Interactable):
-			for c in n.get_children():
-				if c is Interactable and (c as Interactable).prompt_text != "":
-					(c as Interactable).enabled = false
-	_marker = Label3D.new()
-	_marker.text = "!"
-	_marker.pixel_size = 0.0035
-	_marker.font_size = 80
-	_marker.modulate = UiTheme.C_YELLOW
-	_marker.outline_modulate = UiTheme.C_DARK_RED
-	_marker.outline_size = 14
-	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_marker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_marker.no_depth_test = true
-	_marker.position = Vector3(0, 2.3, 0)
-	funke.add_child(_marker)
+	var all: Array = []
+	_all_interactables(self, all)
+	for it: Interactable in all:
+		if it != funke and it.prompt_text != "":
+			it.enabled = false
+	_marker = _bang(funke, 2.0)
+
+
+func _bang(target: Node3D, h: float) -> Label3D:
+	var m := Label3D.new()
+	m.text = "!"
+	m.pixel_size = 0.0035
+	m.font_size = 80
+	m.modulate = UiTheme.C_YELLOW
+	m.outline_modulate = UiTheme.C_DARK_RED
+	m.outline_size = 14
+	m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.no_depth_test = true
+	m.position = Vector3(0, h, 0)
+	target.add_child(m)
+	return m
 
 
 func _unlock_all() -> void:
 	if _marker:
 		_marker.queue_free()
 		_marker = null
-	for n in get_children():
-		if n is Interactable:
-			(n as Interactable).enabled = true
-		elif n is Node3D:
-			for c in n.get_children():
-				if c is Interactable:
-					(c as Interactable).enabled = true
+	var all: Array = []
+	_all_interactables(self, all)
+	for it: Interactable in all:
+		it.enabled = true
+	# Nach der Einführung zeigt ein Ausrufezeichen den PC, bis man sich zum ersten Mal hinsetzt
+	if Game.stamp_count() == 0:
+		for s in models_named("moebel_monitor"):
+			if s.prompt_text != "":
+				_pc_marker = _bang(s, 1.0)
 
 
-# ---------------------------------------------------------------- Mehr zum Anfassen
+# ---------------------------------------------------------------- Leben in der Lobby
 func _squash(n: Node3D, amount: float = 0.12) -> void:
 	var base := n.scale
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -307,94 +425,93 @@ func _squash(n: Node3D, amount: float = 0.12) -> void:
 	tw.tween_property(n, "scale", base, 0.25)
 
 
-func _add_interactions() -> void:
+func _look(what: String) -> void:
+	if Game.note_looked_at(what):
+		hud.toast("Neuer Erfolg: Neugierig! (zehn Dinge angesehen)", 4.0)
+		Sfx.play("stamp")
+
+
+func _add_lobby_life() -> void:
 	for n in models_named("moebel_kaffeemaschine"):
-		make_interactive(n, "Kaffee kochen", func(_p: Node) -> void:
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("kaffee")
 			_squash(n)
 			Sfx.play("pickup")
 			Sfx.play("interact", 0.7)
 			hud.toast("Ein frischer Kaffee für %s! Kaffeemaschinen nach Feierabend immer ausschalten." % Game.player_name, 4.0))
 	for n in models_named("moebel_wasserspender"):
-		make_interactive(n, "Wasser trinken", func(_p: Node) -> void:
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("wasser")
 			_squash(n, 0.05)
 			Sfx.play("spray", 1.6, -10.0)
 			hud.toast("Glug glug. Wasser löscht übrigens nur Brandklasse A, bei Fett oder Strom nie!", 4.5))
 	for n in models_named("moebel_ventilator_stand"):
-		make_interactive(n, "Ventilator an/aus", func(_p: Node) -> void:
+		n.interacted.connect(func(_p: Node) -> void:
 			_fan_on = not _fan_on
 			Sfx.play("interact", 1.0 if _fan_on else 0.7)
 			hud.toast("Ventilator %s." % ("an" if _fan_on else "aus"), 2.0))
 	for n in models_named("moebel_pflanze"):
-		make_interactive(n, "Pflanze gießen", func(_p: Node) -> void:
+		if n.prompt_text == "":
+			continue
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("pflanze")
 			Sfx.play("spray", 1.8, -12.0)
 			var tw := create_tween()
 			for a in [0.12, -0.1, 0.07, -0.04, 0.0]:
 				tw.tween_property(n, "rotation:z", a, 0.09)
 			hud.toast("Die Pflanze freut sich. Pflanzen und Töpfe gehören nie in den Fluchtweg.", 4.0))
-	for n in models_named("moebel_papierkorb"):
-		make_interactive(n, "Papierkorb ansehen", func(_p: Node) -> void:
-			_squash(n, 0.08)
-			Sfx.play("interact", 0.8)
-			_say("Papierkorb", ["Papier brennt gut, deshalb gehören nie heiße Asche, Zigarettenreste oder Batterien in den Papierkorb."]))
-	for n in models_named("deko_wanduhr"):
-		make_interactive(n, "Uhr ansehen", func(_p: Node) -> void:
-			var t := Time.get_time_dict_from_system()
-			_say("Wanduhr", ["Es ist %02d:%02d Uhr." % [t["hour"], t["minute"]],
-				"Im Brandfall zählt jede Minute: Die Feuerwehr braucht im Schnitt acht bis zehn Minuten. Deshalb gilt: sofort melden!"]))
-	for n in models_named("moebel_regal"):
-		make_interactive(n, "Regal ansehen", func(_p: Node) -> void:
-			Sfx.play("interact", 0.9)
-			_say("Regal", ["Lagere nichts direkt unter Sprinklern oder Rauchmeldern. Dazwischen müssen mindestens 50 Zentimeter Platz bleiben."]))
 	for n in models_named("moebel_aktenschrank"):
-		make_interactive(n, "Aktenschrank öffnen", func(_p: Node) -> void:
+		if n.prompt_text == "":
+			continue
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("akten")
 			Sfx.play("door_open", 1.4, -8.0)
 			_squash(n, 0.04)
 			_say("Aktenschrank", ["Viel Papier ist viel Brandlast. Deshalb heben wir nur auf, was wir wirklich brauchen, und der Gang davor bleibt frei."]))
 	for n in models_named("deko_schulbank"):
-		make_interactive(n, "Schulbank ansehen", func(_p: Node) -> void:
-			Sfx.play("interact", 1.2)
-			hud.toast("Hier finden später die Unterweisungen statt. Einmal im Jahr ist Pflicht!", 4.0))
-	for n in models_named("moebel_whiteboard"):
-		make_interactive(n, "Whiteboard lesen", func(_p: Node) -> void:
-			var tips := ["Tipp des Tages: Fluchtwege und Notausgänge immer frei halten.", "Tipp des Tages: Brandschutztüren nie mit einem Keil offen halten.",
-				"Tipp des Tages: Kennst du den Standort deines nächsten Feuerlöschers?", "Tipp des Tages: Brand melden, in Sicherheit bringen, dann erst löschen."]
-			Sfx.play("interact", 1.1)
-			_say("Whiteboard", [tips[randi() % tips.size()]]))
-	for n in models_named("item_feuerloescher_abc"):
-		n.interacted.disconnect(n.interacted.get_connections()[0]["callable"])
-		n.prompt_text = "Feuerlöscher abnehmen"
 		n.interacted.connect(func(_p: Node) -> void:
-			Sfx.play("pickup")
-			_squash(n, 0.1)
-			_say("Feuerlöscher (ABC)", ["So löschst du richtig: 1. Sicherungsstift ziehen. 2. Düse auf den Brandherd richten. 3. Hebel drücken. 4. Flammen von vorn nach hinten ablöschen.",
-				"Und: Immer mit dem Rücken zum Fluchtweg, und nur löschen, wenn du dich nicht gefährdest. Ich hänge ihn wieder auf."]))
-	# Löschi: hüpft vor Freude
+			_look("schulbank")
+			Sfx.play("interact", 1.2)
+			hud.toast("Hier finden die Brandschutz-Unterweisungen statt. Mindestens einmal im Jahr ist Pflicht!", 4.0))
+	for n in models_named("schild_brandschutzordnung"):
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("bso")
+			_say("Brandschutzordnung", ["Teil A für alle: Ruhe bewahren. Brand melden. In Sicherheit bringen. Löschversuch unternehmen.", "Die ganze Ordnung findest du am PC in FireOS."]))
+	for n in models_named("schild_fluchtplan"):
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("fluchtplan")
+			_say("Flucht- und Rettungsplan", ["Der Plan zeigt dir, wo du bist, wo die Fluchtwege verlaufen und wo der Sammelplatz liegt.",
+				"Grüne Zeichen zeigen den Rettungsweg, rote Zeichen Brandschutzeinrichtungen wie Löscher und Druckknopfmelder."]))
+	for n in models_named("moebel_druckknopfmelder"):
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("melder")
+			_say("Druckknopfmelder", ["Mit dem Druckknopfmelder löst du den Hausalarm aus: Scheibe einschlagen, Knopf drücken.", "Nur im Ernstfall, deshalb lasse ich jetzt die Finger davon!"]))
+	for n in models_named("moebel_wandhydrant"):
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("hydrant")
+			_say("Wandhydrant", ["Wandhydranten sind Löschwasser-Entnahmestellen für geschulte Personen. Sie müssen immer frei zugänglich bleiben."]))
+	for n in models_named("moebel_erste_hilfe_kasten"):
+		n.interacted.connect(func(_p: Node) -> void:
+			_look("erste_hilfe")
+			_say("Erste-Hilfe-Kasten", ["Der Verbandkasten hängt gut sichtbar und frei zugänglich, markiert mit dem grünen Kreuz.", "Brandwunden kühlst du mit handwarmem Wasser, nicht mit Eis."]))
+	for n in models_named("deko_sofa"):
+		n.interacted.connect(func(_p: Node) -> void: _sit_on_sofa())
 	loeschi.interacted.connect(func(_p: Node) -> void:
 		var tw := create_tween()
-		tw.tween_property(loeschi, "position:y", 0.93 + 0.35, 0.18).set_ease(Tween.EASE_OUT)
-		tw.tween_property(loeschi, "position:y", 0.93, 0.18).set_ease(Tween.EASE_IN)
+		var y0 := loeschi.position.y
+		tw.tween_property(loeschi, "position:y", y0 + 0.3, 0.18).set_ease(Tween.EASE_OUT)
+		tw.tween_property(loeschi, "position:y", y0, 0.18).set_ease(Tween.EASE_IN)
 		Sfx.play("pickup", 1.4))
-	# Lichtschalter neben dem Ausgang
-	var sw_mat := StandardMaterial3D.new()
-	sw_mat.albedo_color = Color("f1f1ec")
-	var plate := solid_box(Vector3(0.03, 0.12, 0.08), Vector3(HALF_X - 0.02, 1.2, -1.2), sw_mat, true) as Interactable
-	make_interactive(plate, "Licht an/aus", func(_p: Node) -> void: _toggle_lights())
-	# Sofa: hinsetzen
-	for n in models_named("deko_sofa"):
-		make_interactive(n, "Hinsetzen", func(_p: Node) -> void: _sit_on_sofa())
 
 
 func _toggle_lights() -> void:
 	_lights_on = not _lights_on
 	Sfx.play("interact", 1.3 if _lights_on else 0.6)
 	for l in _lamps:
-		l.light_energy = 0.95 if _lights_on else 0.0
-	var we: WorldEnvironment = null
+		l.light_energy = 0.75 if _lights_on else 0.0
 	for c in get_children():
 		if c is WorldEnvironment:
-			we = c
-	if we:
-		we.environment.ambient_light_energy = 0.7 if _lights_on else 0.12
+			(c as WorldEnvironment).environment.ambient_light_energy = 0.5 if _lights_on else 0.12
 	hud.toast("Licht %s." % ("an" if _lights_on else "aus"), 1.5)
 
 
@@ -404,20 +521,17 @@ func _sit_on_sofa() -> void:
 	_sitting = true
 	player.set_controls(false)
 	hud.set_prompt("")
-	var start := player.position
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(player, "position", Vector3(-4.2, 0.05, 4.85), 0.6)
+	tw.tween_property(player, "position", Vector3(-4.4, 0.05, 5.05), 0.6)
 	tw.parallel().tween_property(player, "rotation:y", yaw_for(N), 0.6)
 	tw.parallel().tween_property(player.head, "position:y", player.head.position.y - 0.55, 0.6)
-	tw.tween_callback(func() -> void:
-		hud.toast("Du sitzt auf dem Sofa. E drücken zum Aufstehen.", 4.0)
-		set_meta("sofa_start", start))
+	tw.tween_callback(func() -> void: hud.toast("Du sitzt auf dem Sofa. E drücken zum Aufstehen.", 4.0))
 
 
 func _stand_up_sofa() -> void:
 	_sitting = false
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(player, "position", Vector3(-4.2, 0.05, 3.6), 0.5)
+	tw.tween_property(player, "position", Vector3(-4.4, 0.05, 3.4), 0.5)
 	tw.parallel().tween_property(player.head, "position:y", player.head.position.y + 0.55, 0.5)
 	tw.tween_callback(func() -> void: player.set_controls(true))
 
@@ -428,45 +542,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _press(action: String) -> void:
-	var e := InputEventAction.new()
-	e.action = action
-	e.pressed = true
-	Input.parse_input_event(e)
-	await get_tree().create_timer(0.05).timeout
-	e = InputEventAction.new()
-	e.action = action
-	e.pressed = false
-	Input.parse_input_event(e)
-
-
-func _dbg_flow() -> void:
-	player.position = Vector3(-0.25, 0.05, -1.8)
-	player.look_at_point(Vector3(-0.25, 1.2, -4.0))
-	await get_tree().create_timer(0.5).timeout
-	print("FLOW target=", player.ray.get_collider(), " controls=", player.controls_enabled)
-	_talk_funke(null)
-	await get_tree().create_timer(0.3).timeout
-	print("FLOW after interact: dialog=", hud.is_dialog_open(), " controls=", player.controls_enabled)
-	for i in 14:
-		await get_tree().create_timer(1.0).timeout
-		await _press("interact")
-		await get_tree().create_timer(0.4).timeout
-		print("FLOW step ", i, " dialog=", hud.is_dialog_open(), " controls=", player.controls_enabled, " intro=", Game.intro_done)
-		if Game.intro_done == false and not hud.is_dialog_open() and not player.controls_enabled:
-			hud.name_entered.emit("Tester")
-
-
-func _dbg_cam(from: Vector3, to: Vector3) -> void:
-	var cam := Camera3D.new()
-	cam.fov = 85.0
-	add_child(cam)
-	cam.position = from
-	cam.look_at(to)
-	cam.make_current()
-
-
-# ---------------------------------------------------------------- Interaktionen
+# ---------------------------------------------------------------- Gespräche
 func _say(who: String, lines: Array, blip: String = "dialog_blip") -> void:
 	player.set_controls(false)
 	hud.show_dialog(who, lines, blip)
@@ -474,18 +550,24 @@ func _say(who: String, lines: Array, blip: String = "dialog_blip") -> void:
 
 func _talk_funke(_p: Node) -> void:
 	if not Game.intro_done:
-		_say("Frau Funke", ["Hallo und willkommen bei der BrandNeu Versand GmbH! Ich bin Frau Funke, unsere Brandschutzbeauftragte.",
+		_say("Frau Funke", ["Hallo und willkommen bei der BrandNeu Versand GmbH! Ich bin Frau Funke, die Brandschutzbeauftragte.",
 			"Du bist neu im Team? Dann lernst du bei mir, wie man Brände verhindert, erkennt und richtig bekämpft.",
 			"Bevor wir loslegen: Wie heißt du eigentlich?"], "dialog_blip_high")
 		hud.dialog_finished.connect(_ask_name, CONNECT_ONE_SHOT)
 		return
 	var n := Game.stamp_count()
+	var total := Game.mission_count()
+	var lines: Array = []
 	if n == 0:
-		_say("Frau Funke", ["%s, schau dir die Missionen hinter den Türen an der Nordwand an. Am Computer in der Ecke findest du außerdem FireOS." % Game.player_name], "dialog_blip_high")
-	elif n < 5:
-		_say("Frau Funke", ["Du hast schon %d von 5 Stempeln im Brandschutz-Pass, %s. Weiter so!" % [n, Game.player_name]], "dialog_blip_high")
+		lines = ["%s, deine Einsätze startest du am PC an deinem Arbeitsplatz, drüben an der Ostwand. Fang am besten mit M1 an." % Game.player_name]
+	elif n < total:
+		var nr := Game.next_rank()
+		lines = ["Du hast schon %d von %d Stempeln, %s. Dein Rang: %s." % [n, total, Game.player_name, Game.rank_name()]]
+		if not nr.is_empty():
+			lines.append("Noch %d Stempel, dann bist du %s. Schau auch ins Postfach, ich schreibe dir nach jedem Einsatz." % [int(nr[0]) - n, nr[1]])
 	else:
-		_say("Frau Funke", ["Alle fünf Stempel! Ich bin stolz auf dich, %s. Du bist jetzt offiziell Brandschutzprofi." % Game.player_name], "dialog_blip_high")
+		lines = ["Alle %d Stempel! Ich bin stolz auf dich, %s. Deine Urkunde liegt im Brandschutz-Pass." % [total, Game.player_name]]
+	_say("Frau Funke", lines, "dialog_blip_high")
 
 
 func _ask_name() -> void:
@@ -496,52 +578,36 @@ func _ask_name() -> void:
 		Game.save_game()
 		_unlock_all()
 		_say("Frau Funke", ["%s, ein schöner Name! Ich trage ihn gleich in deinen Brandschutz-Pass ein." % nm,
-			"Hinter den fünf Türen an der Nordwand warten deine Missionen. Fehler sind hier erlaubt, ich erkläre dir danach immer, warum.",
-			"Am Computer in der Ecke findest du FireOS mit Missionen, Pass und Brandschutzordnung. Und Löschi hilft dir auch gern weiter.",
+			"Deine Einsätze startest du am PC an deinem Arbeitsplatz, drüben an der Ostwand. Dort findest du auch deinen Pass, dein Postfach und ein Quiz-Training.",
+			"Fehler sind erlaubt, ich erkläre dir danach immer, warum. Und Löschi hier hilft dir gern weiter.",
 			"Dann mal los, %s!" % nm], "dialog_blip_high"), CONNECT_ONE_SHOT)
 	hud.ask_name(Game.player_name if Game.player_name != "Azubi" else "")
 
 
 func _talk_loeschi(_p: Node) -> void:
+	_look("loeschi")
 	var tips := [
 		"Im Brandfall: Ruhe bewahren, Brand melden, in Sicherheit bringen, Löschversuch unternehmen.",
-		"Das Branddreieck: Brennstoff, Sauerstoff und Zündquelle. Nimmst du eines weg, geht das Feuer aus.",
+		"Das Branddreieck: Brennstoff, Sauerstoff und Wärme. Nimmst du eines weg, geht das Feuer aus.",
 		"Fettbrände niemals mit Wasser löschen! Deckel drauf oder Löschdecke benutzen.",
 		"Fluchtwege sind heilig. Hier darf nie etwas im Weg stehen.",
+		"Schau dir mal die Löscher-Ausstellung an. Jeder Löscher passt zu anderen Bränden.",
 	]
 	_say("Löschi", ["Hallo %s, ich bin Löschi!" % Game.player_name, tips[randi() % tips.size()]], "dialog_blip_low")
 
 
-func _table_dialog(_p: Node) -> void:
-	_say("Missionstisch", ["Hier liegt dein Brandschutz-Pass. Du hast %d von 5 Stempeln." % Game.stamp_count(),
-		"Die Missionen M1 bis M5 stehen hinter den Türen an der Nordwand. Details findest du auch in FireOS."])
+func _talk_kowalski(_p: Node) -> void:
+	_look("kowalski")
+	var lines := [
+		["Moin! Ich bin Kowalski, der Hausmeister. Ich schaue regelmäßig, ob alle Feuerlöscher an ihrem Platz hängen.", "Alle zwei Jahre prüft ein Fachbetrieb sie richtig durch. Das steht dann auf dem Prüfetikett."],
+		["Weißt du, was mich ärgert? Keile unter Brandschutztüren. Die Türen sollen im Brandfall zufallen, sonst zieht der Rauch durchs ganze Haus."],
+		["Wenn du einen Löscher benutzt hast, auch nur kurz: Sag mir Bescheid! Angebrauchte Löscher hängen wir nicht zurück."],
+		["Die Steckdosenleisten im Büro habe ich alle getauscht. Hintereinander gesteckt? Nicht in meinem Haus!"],
+	]
+	_say("Hausmeister Kowalski", lines[randi() % lines.size()], "dialog_blip_low")
 
 
-func _mission_door(i: int, leaf: Interactable) -> void:
-	var m: Dictionary = Game.MISSIONS[i]
-	var scene_path: String = Game.MISSION_SCENES[i]
-	if not ResourceLoader.exists(scene_path):
-		door_rattle(leaf)
-		_say("%s · %s" % [m["id"], m["titel"]], ["Ort: %s." % m["ort"], m["text"], "Diese Mission ist noch in Arbeit."])
-		return
-	var done: bool = Game.stamps[i]
-	_say("%s · %s" % [m["id"], m["titel"]], ["Ort: %s." % m["ort"], m["text"], "Dein Stempel: %s." % ("schon im Pass" if done else "noch offen"), "Bereit, %s?" % Game.player_name],
-		"dialog_blip")
-	hud.dialog_finished.connect(func() -> void:
-		player.set_controls(false)
-		hud.choose_box("%s betreten?" % m["id"], ["Ja, los!", "Noch nicht"], func(a: int) -> void:
-			if a != 0:
-				player.set_controls(true)
-				return
-			_exit_busy = true
-			door_open(leaf, true)
-			var tw := create_tween()
-			tw.tween_interval(0.7)
-			tw.tween_callback(func() -> void:
-				Game.spawn_tag = "mission"
-				Game.goto_scene_with_loading(scene_path))), CONNECT_ONE_SHOT)
-
-
+# ---------------------------------------------------------------- Draußen
 func _go_outside() -> void:
 	if _exit_busy:
 		return
@@ -552,13 +618,7 @@ func _go_outside() -> void:
 	tw.tween_interval(0.7)
 	tw.tween_callback(func() -> void:
 		Game.spawn_tag = "from_lobby"
-		if ResourceLoader.exists(Game.OUTSIDE_SCENE):
-			Game.goto_scene_with_loading(Game.OUTSIDE_SCENE)
-		else:
-			door_open(exit_leaf, false)
-			_exit_busy = false
-			player.set_controls(true)
-			hud.toast("Draußen wird noch gebaut."))
+		Game.goto_scene_with_loading(Game.OUTSIDE_SCENE))
 
 
 # ---------------------------------------------------------------- PC / FireOS
@@ -566,6 +626,9 @@ func _sit_down() -> void:
 	if _in_os:
 		return
 	_in_os = true
+	if _pc_marker:
+		_pc_marker.queue_free()
+		_pc_marker = null
 	player.set_controls(false)
 	hud.blocked = true
 	hud.set_prompt("")
@@ -574,7 +637,7 @@ func _sit_down() -> void:
 	add_child(_seat_cam)
 	_seat_cam.global_transform = player.camera.global_transform
 	_seat_cam.make_current()
-	var target := Transform3D(Basis.IDENTITY, Vector3(5.68, 1.32, 3.0)).looking_at(Vector3(6.5, 1.05, 3.0), Vector3.UP)
+	var target := Transform3D(Basis.IDENTITY, Vector3(CHAIR_POS.x + 0.1, 1.3, CHAIR_POS.z)).looking_at(Vector3(HALF_X - 0.3, 1.05, CHAIR_POS.z), Vector3.UP)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(_seat_cam, "global_transform", target, 0.8)
 	tw.tween_callback(_open_os)
@@ -589,6 +652,9 @@ func _open_os() -> void:
 	var os := FireOS.new()
 	os_layer.add_child(os)
 	os.shutdown_requested.connect(_stand_up)
+	os.mission_requested.connect(func(i: int) -> void:
+		Game.spawn_tag = "mission"
+		Game.goto_scene_with_loading(Game.MISSION_SCENES[i]))
 
 
 func _stand_up() -> void:
@@ -610,52 +676,41 @@ func _stand_up() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if _marker and player and funke:
-		# Je weiter weg der Spieler ist, desto größer das Zeichen; nah dran wird es klein. Immer über dem Kopf.
 		var dist := player.global_position.distance_to(funke.global_position)
 		var k := clampf(dist / 4.0, 0.5, 3.0)
 		_marker.scale = Vector3.ONE * k
 		_marker.position.y = 2.0 + 0.22 * k + sin(_t * 3.0) * 0.05
-	if fan_blade:
-		if _fan_on:
-			fan_blade.rotation.z += delta * 14.0
+	if _pc_marker:
+		_pc_marker.position.y = 0.9 + sin(_t * 3.0) * 0.05
+	if fan_blade and _fan_on:
+		fan_blade.rotation.z += delta * 14.0
 	for i in plants.size():
-		plants[i].rotation.z = sin(_t * 1.3 + i * 1.7) * 0.022
-	if flicker_light:
-		if _lights_on:
-			flicker_light.light_energy = 0.95 - (0.45 if sin(_t * 31.0) * sin(_t * 7.3) > 0.82 else 0.0)
+		plants[i].rotation.z = sin(_t * 1.3 + i * 1.7) * 0.02
+	if flicker_light and _lights_on:
+		flicker_light.light_energy = 0.75 - (0.45 if sin(_t * 31.0) * sin(_t * 7.3) > 0.82 else 0.0)
 	_animate_funke(delta)
-	_animate_npc(loeschi, delta, 1.3)
-
-
-var _funke_head: Node3D
-var _funke_look := 0.0     # 0 = arbeitet am PC, 1 = schaut den Spieler an
-var _key_timer := 0.0
+	_turn_to_player(loeschi, delta)
+	_turn_to_player(kowalski, delta)
 
 
 func _animate_funke(delta: float) -> void:
-	## Frau Funke tippt am Computer. Kommt der Spieler näher, dreht sie sich um und schaut ihn an;
-	## geht er weg, wendet sie sich wieder dem Bildschirm zu.
+	## Frau Funke tippt am Bildschirm. Kommt der Spieler näher, dreht sie sich zu ihm und schaut ihn an.
 	if funke == null or player == null:
 		return
 	var d := player.global_position - funke.global_position
-	var near := d.length() < 3.4 or hud.is_dialog_open()
+	var near := d.length() < 3.6 or hud.is_dialog_open()
 	_funke_look = move_toward(_funke_look, 1.0 if near else 0.0, delta * (2.5 if near else 1.4))
 	var k := smoothstep(0.0, 1.0, _funke_look)
-	var work_yaw := yaw_for(S)
-	var look_yaw := atan2(-d.x, -d.z)
-	funke.rotation.y = lerp_angle(work_yaw, look_yaw, k)
-	# Körper bleibt aufrecht, nur der Kopf bewegt sich: beim Arbeiten schaut sie nach unten auf den
-	# Bildschirm (mit Nicken und Hin-und-her-Lesen), beim Ansprechen hebt sie den Kopf und schaut dich an.
+	var work_yaw := yaw_for(Vector3(0.45, 0, 1).normalized())   # leicht zum Bildschirm rechts gedreht
+	funke.rotation.y = lerp_angle(work_yaw, atan2(-d.x, -d.z), k)
 	var typing := 1.0 - k
 	var burst := 0.5 + 0.5 * sin(_t * 1.7)
 	var tap := sin(_t * 17.0) * 0.012 * burst * typing
-	funke.rotation.x = 0.0
-	funke.position.y = absf(sin(_t * 17.0)) * 0.004 * burst * typing
-	var glance := smoothstep(0.55, 0.9, sin(_t * 0.45))   # ab und zu kurz zum Spieler hochschauen
-	var pitch := -0.34 * typing * (1.0 - glance * 0.7) + tap * 3.0 + sin(_t * 1.1) * 0.02
-	var yaw := sin(_t * 0.9) * 0.16 * typing
+	var glance := smoothstep(0.55, 0.9, sin(_t * 0.45))
+	var pitch := -0.3 * typing * (1.0 - glance * 0.7) + tap * 3.0 + sin(_t * 1.1) * 0.02
+	var yaw := sin(_t * 0.9) * 0.14 * typing
 	if _funke_head:
-		_funke_head.rotation = Vector3(pitch + clampf(d.y * -0.05, -0.15, 0.15) * k, yaw, 0.0)
+		_funke_head.rotation = Vector3(pitch, yaw, 0.0)
 	if typing > 0.9 and d.length() < 9.0:
 		_key_timer -= delta
 		if _key_timer <= 0.0:
@@ -664,13 +719,34 @@ func _animate_funke(delta: float) -> void:
 				Sfx.play("key_tick", randf_range(0.9, 1.3), -22.0 - clampf(d.length() * 1.2, 0.0, 12.0))
 
 
-func _animate_npc(n: Node3D, delta: float, phase: float) -> void:
+func _turn_to_player(n: Node3D, delta: float) -> void:
 	if n == null or player == null:
 		return
 	var d := player.global_position - n.global_position
-	if d.length() < 8.0:
+	if d.length() < 6.0:
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(-d.x, -d.z), minf(delta * 3.0, 1.0))
-	var s := 1.0 + sin(_t * 2.4 + phase) * 0.012
-	n.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
-	if n == loeschi:
-		n.position.y = 0.93 + absf(sin(_t * 1.6)) * 0.015
+
+
+# ---------------------------------------------------------------- Testhilfen
+func _debug_hooks() -> void:
+	## LNA_DEBUG=cam:x,y,z,tx,ty,tz (Standbild), os (am PC), talk (Frau Funke)
+	var dbg := OS.get_environment("LNA_DEBUG")
+	if dbg == "":
+		return
+	await get_tree().create_timer(0.4).timeout
+	if dbg.begins_with("cam:"):
+		var p := dbg.substr(4).split(",")
+		var cam := Camera3D.new()
+		cam.fov = 75.0
+		add_child(cam)
+		cam.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		cam.look_at(Vector3(float(p[3]), float(p[4]), float(p[5])))
+		cam.make_current()
+		player.set_controls(false)
+		hud.visible = false
+	elif dbg == "os":
+		Game.intro_done = true
+		_unlock_all()
+		_sit_down()
+	elif dbg == "talk":
+		_talk_funke(null)

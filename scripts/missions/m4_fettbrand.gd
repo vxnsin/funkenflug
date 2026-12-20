@@ -111,6 +111,8 @@ func _on_fire_out(fire: Dictionary) -> void:
 
 func _start_phase2() -> void:
 	_phase2 = true
+	if strikes == 0:
+		earn("fettprofi")
 	set_tasks(["Fettbrand am Herd löschen", "Papierkorb löschen", "Brennende Flüssigkeit löschen", "Elektrobrand löschen"])
 	task_done(0)
 	prop("moebel_papierkorb", Vector3(3.0, 0, -0.5), S, true)

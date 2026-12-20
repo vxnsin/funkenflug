@@ -34,6 +34,15 @@ static func pixel_material(kind: String, tiles_per_m: float = 2.0) -> StandardMa
 		"beton": base = Color("a3a6ab")
 		"kies": base = Color("b8ad9a"); style = "asphalt"
 		"hell": base = Color("f1f1ec")
+		"holz": base = Color("a8743f"); style = "parkett"
+		"holz_hell": base = Color("d2a669"); style = "parkett"
+		"kork": base = Color("c39a62"); style = "teppich"
+		"papier": base = Color("f6f2e6")
+		"tafel": base = Color("2f5a3f")
+		"metall": base = Color("8d939c")
+		"rot": base = Color("c0302a")
+		"gruen": base = Color("2a9d4f")
+		"dunkel": base = Color("33363d")
 		_: base = Color.WHITE
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -153,6 +162,48 @@ func prop(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), collid
 	return body
 
 
+## Platziert ein Modell sauber an einer Fläche, unabhängig davon, wo der Ursprung im Modell liegt.
+## on: "floor" (Unterkante auf pos.y), "top" (auf support stellen), "wall" (Rückseite an die Wandfläche in pos,
+## pos.y = Mitte), "wall_floor" (Rückseite an die Wand, Unterkante auf den Boden), "ceiling" (Oberkante an pos.y).
+## Die Grundfläche wird auf pos zentriert. facing = Richtung der Vorderseite (bei Wandmontage: in den Raum).
+func place(name: String, pos: Vector3, facing: Vector3 = Vector3(0, 0, 1), on: String = "floor",
+		prompt: String = "", scale_f: float = 1.0, support: Node3D = null, collide: bool = true) -> Interactable:
+	var body := Interactable.new()
+	body.position = pos
+	body.rotation.y = yaw_for(facing)
+	body.prompt_text = prompt
+	body.set_meta("model", name)
+	body.set_meta("mount", on)
+	add_child(body)
+	var inst := load_model(name)
+	if scale_f != 1.0:
+		inst.scale = Vector3.ONE * scale_f
+	body.add_child(inst)
+	var a := combined_aabb(inst, body)
+	var c := a.get_center()
+	match on:
+		"floor", "top":
+			inst.position += Vector3(-c.x, -a.position.y, -c.z)
+			if on == "top" and support:
+				body.position.y = combined_aabb(support, self).end.y
+				body.set_meta("support", support)
+		"wall":
+			inst.position += Vector3(-c.x, -c.y, -a.end.z)
+		"wall_floor":
+			inst.position += Vector3(-c.x, -a.position.y, -a.end.z)
+		"ceiling":
+			inst.position += Vector3(-c.x, -a.end.y, -c.z)
+	if collide or prompt != "":
+		var b := combined_aabb(inst, body)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = b.size.max(Vector3(0.08, 0.08, 0.08))
+		cs.shape = bs
+		cs.position = b.get_center()
+		body.add_child(cs)
+	return body
+
+
 func make_interactive(body: Interactable, prompt: String, cb: Callable) -> void:
 	## Macht ein Modell benutzbar: Hinweistext, Kollisionsform (falls noch keine da ist) und Aktion.
 	body.prompt_text = prompt
@@ -195,8 +246,21 @@ func solid_box(size: Vector3, pos: Vector3, material: Material, collide: bool = 
 		bs.size = size
 		cs.shape = bs
 		body.add_child(cs)
+		body.set_meta("solid", true)
 	add_child(body)
 	return body
+
+
+func audit_if_requested() -> void:
+	## LNA_AUDIT=1: prüft die fertige Szene (Schweben, Clipping, Erreichbarkeit, Schilder) und beendet das Spiel.
+	if OS.get_environment("LNA_AUDIT") == "":
+		return
+	for i in 4:
+		await get_tree().physics_frame
+	var fails := SceneAudit.run(self)
+	print("AUDIT SUMMARY fails=%d" % fails)
+	if OS.get_environment("LNA_AUDIT") != "keep":
+		get_tree().quit()
 
 
 func label3d(text: String, pos: Vector3, facing: Vector3, px: float = 0.01, size: int = 48, color: Color = Color("f1f1ec"), outline: Color = Color("1d1f23")) -> Label3D:
@@ -211,6 +275,29 @@ func label3d(text: String, pos: Vector3, facing: Vector3, px: float = 0.01, size
 	l.position = pos
 	l.rotation.y = yaw_for(facing) + PI   # Label3D schaut nach +Z
 	l.double_sided = false
+	add_child(l)
+	return l
+
+
+## Gut lesbares Schild an einer Fläche: em = Schriftgröße in Metern (0.12 ist aus 3 m gut lesbar).
+## width > 0 bricht den Text auf diese Breite (in Metern) um.
+func sign_text(text: String, pos: Vector3, facing: Vector3, em: float = 0.14, color: Color = Color("1d1f23"),
+		width: float = 0.0, outline: Color = Color(0, 0, 0, 0)) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 64
+	l.pixel_size = em / 64.0
+	l.modulate = color
+	l.outline_modulate = outline
+	l.outline_size = 10 if outline.a > 0.0 else 0
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	l.position = pos + facing.normalized() * 0.012
+	l.rotation.y = yaw_for(facing) + PI
+	l.double_sided = false
+	l.shaded = false
+	if width > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.width = width / l.pixel_size
 	add_child(l)
 	return l
 

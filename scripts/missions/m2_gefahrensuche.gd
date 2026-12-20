@@ -182,6 +182,8 @@ func _hit(id: String) -> void:
 	add_child(m)
 	if found >= TOTAL:
 		task_done(0)
+		if strikes == 0:
+			earn("detektiv")
 		say("Löschi", ["Gefahr erkannt! %s" % it["expl"], "Das war die zehnte. Du hast alle Gefahren gefunden!"], func() -> void:
 			finish(true, "Mission 2 bestanden", ["Du hast alle zehn Brandgefahren im Büro gefunden.",
 				"Fehlalarme: %d" % strikes, "Merke: Hinschauen lohnt sich. Die meisten Brände entstehen durch Kleinigkeiten."]))

@@ -1,7 +1,8 @@
 extends Node
 ## Globaler Zustand: Einstellungen, Brandschutz-Pass, Szenenwechsel mit Ladebildschirm.
 
-const SAVE_PATH := "user://savegame.json"
+## Testläufe (LNA_DEBUG / LNA_AUDIT) speichern in eine eigene Datei, damit der echte Spielstand sauber bleibt.
+var SAVE_PATH := "user://savegame_test.json" if (OS.get_environment("LNA_DEBUG") != "" or OS.get_environment("LNA_AUDIT") != "") else "user://savegame.json"
 const LOADING_SCENE := "res://scenes/ui/loading.tscn"
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const LOBBY_SCENE := "res://scenes/lobby/lobby.tscn"
@@ -9,7 +10,8 @@ const OUTSIDE_SCENE := "res://scenes/world/outside.tscn"
 const MISSION_SCENES: Array = [
 	"res://scenes/missions/m1_branddreieck.tscn", "res://scenes/missions/m2_gefahrensuche.tscn",
 	"res://scenes/missions/m3_akku_alarm.tscn", "res://scenes/missions/m4_fettbrand.tscn",
-	"res://scenes/missions/m5_ernstfall.tscn",
+	"res://scenes/missions/m5_ernstfall.tscn", "res://scenes/missions/m6_fluchtweg.tscn",
+	"res://scenes/missions/m7_brandschutzhelfer.tscn", "res://scenes/missions/m8_nachtschicht.tscn",
 ]
 
 var mouse_sensitivity: float = 0.0025
@@ -26,8 +28,16 @@ var _fps_label: Label
 var fullscreen: bool = false
 var player_name: String = "Azubi"
 var intro_done: bool = false   # Frau Funke hat sich vorgestellt und nach dem Namen gefragt
-## Stempel im Brandschutz-Pass, einer pro Mission (M1 bis M5).
-var stamps: Array = [false, false, false, false, false]
+## Stempel im Brandschutz-Pass, einer pro Mission.
+var stamps: Array = [false, false, false, false, false, false, false, false]
+## Bestes Ergebnis pro Mission: {"M1": {"stars": 3, "time": 142.0, "strikes": 0, "runs": 2}}
+var results: Dictionary = {}
+## Freigeschaltete Erfolge (id -> true) und Zähler für Kleinigkeiten in der Lobby.
+var achievements: Dictionary = {}
+var looked_at: Dictionary = {}
+var quiz_best: int = 0
+## Gelesene Mails (id -> true)
+var mails_read: Dictionary = {}
 var next_scene_path: String = ""
 ## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
 var spawn_tag: String = ""
@@ -58,6 +68,42 @@ const MISSIONS: Array = [
 		"text": "Großbrand mit Rauch. Melde den Brand, warne andere, hilf beim Evakuieren und finde den Sammelplatz.",
 		"modul": "Modul 5, 6 und 7: Rollen, Verhalten im Brandfall, Erste Hilfe",
 	},
+	{
+		"id": "M6", "titel": "Fluchtweg-Check", "ort": "Verwaltungsflur",
+		"text": "Kontrollgang durch den Flur: Finde die Mängel an Fluchtwegen und Notausgängen. Dann geht der Alarm los und du musst den richtigen Weg nach draußen finden.",
+		"modul": "Modul 4 und 6: Baulicher Brandschutz, Verhalten im Brandfall",
+	},
+	{
+		"id": "M7", "titel": "Brandschutzhelfer", "ort": "Werkstatt",
+		"text": "Du bist jetzt Brandschutzhelfer und weist Azubi Tim ein. Er macht Fehler, du korrigierst ihn und zeigst, wie man richtig löscht.",
+		"modul": "Modul 5 und 8: Rollen im Brandschutz, Löschtechnik",
+	},
+	{
+		"id": "M8", "titel": "Nachtschicht", "ort": "Lager bei Nacht",
+		"text": "Nachts im dunklen Lager schlägt die Brandmeldeanlage an. Finde mit der Taschenlampe die Ursache, setze den Notruf ab und weise die Feuerwehr ein.",
+		"modul": "Modul 4, 6 und 9: Technischer Brandschutz, Verhalten im Brandfall, Akkus",
+	},
+]
+
+const ACHIEVEMENTS: Array = [
+	{"id": "erster_einsatz", "name": "Erster Einsatz", "text": "Die erste Mission bestanden."},
+	{"id": "fehlerfrei", "name": "Fehlerfrei", "text": "Eine Mission ohne einen einzigen Fehler bestanden."},
+	{"id": "blitzschnell", "name": "Blitzschnell", "text": "Eine Mission in unter zwei Minuten bestanden."},
+	{"id": "detektiv", "name": "Meisterdetektiv", "text": "In M2 alle zehn Gefahren ohne Fehlalarm gefunden."},
+	{"id": "akku_profi", "name": "Akku-Profi", "text": "In M3 alle Retouren richtig sortiert."},
+	{"id": "fettprofi", "name": "Kein Wasser aufs Fett", "text": "M4 ohne einen Fehler beim Fettbrand bestanden."},
+	{"id": "ersthelfer", "name": "Ersthelfer", "text": "In M5 die Erste Hilfe ohne Fehler geleistet."},
+	{"id": "fluchtweg", "name": "Fluchtweg-Kenner", "text": "In M6 ohne falschen Weg zum Sammelplatz gefunden."},
+	{"id": "ausbilder", "name": "Guter Ausbilder", "text": "In M7 alle Fehler von Tim richtig korrigiert."},
+	{"id": "nachteule", "name": "Nachteule", "text": "M8 mit drei Sternen bestanden."},
+	{"id": "sterne", "name": "Sternensammler", "text": "Insgesamt 15 Sterne gesammelt."},
+	{"id": "quizmeister", "name": "Quizmeister", "text": "Im Quiz-Training alle zehn Fragen richtig beantwortet."},
+	{"id": "neugierig", "name": "Neugierig", "text": "Zehn verschiedene Dinge in der Lobby angesehen."},
+	{"id": "profi", "name": "Brandschutz-Profi", "text": "Alle acht Stempel gesammelt."},
+]
+
+const RANKS: Array = [
+	[0, "Neu im Team"], [1, "Azubi"], [3, "Brandschutz-Azubi"], [5, "Brandschutzhelfer"], [7, "Brandschutz-Vorbild"], [8, "Brandschutz-Profi"],
 ]
 
 
@@ -136,6 +182,7 @@ func save_game() -> void:
 		"mouse_sensitivity": mouse_sensitivity, "master_volume": master_volume, "music_volume": music_volume,
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
 		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "stamps": stamps,
+		"results": results, "achievements": achievements, "looked_at": looked_at, "quiz_best": quiz_best, "mails_read": mails_read,
 	}))
 
 
@@ -158,8 +205,98 @@ func load_game() -> void:
 	player_name = str(data.get("player_name", player_name))
 	intro_done = bool(data.get("intro_done", intro_done))
 	var s: Variant = data.get("stamps", stamps)
-	if typeof(s) == TYPE_ARRAY and (s as Array).size() == 5:
-		stamps = s
+	if typeof(s) == TYPE_ARRAY:
+		# Alte Spielstände hatten nur fünf Stempel: auffüllen statt verwerfen
+		for i in mini((s as Array).size(), stamps.size()):
+			stamps[i] = bool((s as Array)[i])
+	for key in ["results", "achievements", "looked_at", "mails_read"]:
+		var d: Variant = data.get(key, {})
+		if typeof(d) == TYPE_DICTIONARY:
+			set(key, d)
+	quiz_best = int(data.get("quiz_best", 0))
+
+
+func mission_count() -> int:
+	return MISSIONS.size()
+
+
+func star_total() -> int:
+	var n := 0
+	for k: String in results:
+		n += int((results[k] as Dictionary).get("stars", 0))
+	return n
+
+
+func rank_name() -> String:
+	var r := "Neu im Team"
+	for e: Array in RANKS:
+		if stamp_count() >= int(e[0]):
+			r = e[1]
+	return r
+
+
+func next_rank() -> Array:
+	## [Stempel, Name] des nächsten Rangs oder [] wenn schon ganz oben.
+	for e: Array in RANKS:
+		if stamp_count() < int(e[0]):
+			return e
+	return []
+
+
+func achievement_def(id: String) -> Dictionary:
+	for a: Dictionary in ACHIEVEMENTS:
+		if a["id"] == id:
+			return a
+	return {}
+
+
+## Schaltet einen Erfolg frei. Gibt true zurück, wenn er neu ist.
+func unlock(id: String) -> bool:
+	if achievements.has(id) or achievement_def(id).is_empty():
+		return false
+	achievements[id] = true
+	save_game()
+	return true
+
+
+func note_looked_at(what: String) -> bool:
+	## Zählt angesehene Dinge in der Lobby. true, wenn dadurch ein Erfolg frei wurde.
+	looked_at[what] = true
+	if looked_at.size() >= 10:
+		return unlock("neugierig")
+	save_game()
+	return false
+
+
+func stars_for(time_used: float, time_limit: float, strikes: int) -> int:
+	if strikes == 0 and time_used <= time_limit * 0.6:
+		return 3
+	if strikes <= 2:
+		return 2
+	return 1
+
+
+## Trägt ein bestandenes Ergebnis ein (nur Verbesserungen bleiben) und liefert neu freigeschaltete Erfolge.
+func record_result(index: int, time_used: float, time_limit: float, strikes: int) -> Dictionary:
+	var id: String = MISSIONS[index]["id"]
+	var stars := stars_for(time_used, time_limit, strikes)
+	var old: Dictionary = results.get(id, {})
+	var best := {
+		"stars": maxi(stars, int(old.get("stars", 0))),
+		"time": minf(time_used, float(old.get("time", 99999.0))),
+		"strikes": mini(strikes, int(old.get("strikes", 999))),
+		"runs": int(old.get("runs", 0)) + 1,
+	}
+	results[id] = best
+	stamps[index] = true
+	var new_ach: Array = []
+	for a in [["erster_einsatz", true], ["fehlerfrei", strikes == 0], ["blitzschnell", time_used < 120.0],
+			["sterne", star_total() >= 15], ["profi", stamp_count() >= MISSIONS.size()],
+			["nachteule", id == "M8" and stars == 3]]:
+		if a[1] and unlock(a[0]):
+			new_ach.append(a[0])
+	save_game()
+	return {"stars": stars, "best": best, "new": new_ach, "improved": stars > int(old.get("stars", 0))}
 
 
 func stamp_count() -> int:
