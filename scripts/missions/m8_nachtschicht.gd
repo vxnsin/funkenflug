@@ -267,7 +267,7 @@ func _call_112() -> void:
 				strikes += 1
 				time_left = maxf(time_left - 10.0, 1.0)
 				Sfx.play("ui_error")
-				say("Löschi", ["Nicht ganz. %s" % q["e"]], func() -> void: step[0].call()), "phone")
+				say("Löschi", ["Nicht ganz. %s" % q["e"]], func() -> void: step[0].call()), "tablet")
 	dial("112", func() -> void: step[0].call())
 
 

@@ -184,7 +184,7 @@ func _ready() -> void:
 		if dbg == "ui:phone":
 			dial("112", func() -> void: pass)
 		elif dbg == "ui:call":
-			run_quiz(demo, func(_r: int, _t: int) -> void: pass, "phone", "Notruf 112 · Leitstelle")
+			run_quiz(demo, func(_r: int, _t: int) -> void: pass, "tablet", "Notruf 112 · Leitstelle")
 		else:
 			run_quiz(demo, func(_r: int, _t: int) -> void: pass)
 		return
@@ -879,18 +879,37 @@ func _tint_btn(b: Button, col: Color) -> void:
 
 ## Handy mit Tastenfeld: Man muss die Nummer selbst eintippen und auf den grünen Hörer drücken.
 func dial(number: String, then: Callable) -> void:
-	var d := _device_open("phone", "Telefon")
+	var d := _device_open("tablet", "FireOS · Telefon")
 	var layer: Control = d["layer"]
 	var v: VBoxContainer = d["v"]
+	# Tablet quer: links Anzeige und Knöpfe, rechts das Tastenfeld
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 30)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(body)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 12)
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.custom_minimum_size = Vector2(300, 0)
+	body.add_child(left)
 	var hint := UiTheme.label("Welche Nummer wählst du im Notfall?", 14, Color("8fa3c4"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(300, 0)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(hint)
-	var disp := UiTheme.label("", 36, UiTheme.C_WHITE)
+	left.add_child(hint)
+	var disp := UiTheme.label("", 40, UiTheme.C_WHITE)
 	disp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	disp.custom_minimum_size = Vector2(0, 44)
-	v.add_child(disp)
+	disp.custom_minimum_size = Vector2(0, 56)
+	var dp := PanelContainer.new()
+	var dps := StyleBoxFlat.new()
+	dps.bg_color = Color("0c1424")
+	dps.border_color = Color("2c3c58")
+	dps.set_border_width_all(2)
+	dps.set_corner_radius_all(10)
+	dp.add_theme_stylebox_override("panel", dps)
+	dp.add_child(disp)
+	left.add_child(dp)
 	var typed := [""]
 	var busy := [false]
 	var grid := GridContainer.new()
@@ -899,7 +918,7 @@ func dial(number: String, then: Callable) -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	var gc := CenterContainer.new()
 	gc.add_child(grid)
-	v.add_child(gc)
+	body.add_child(gc)
 	var press := func(ch: String) -> void:
 		if busy[0] or typed[0].length() >= 12:
 			return
@@ -907,8 +926,8 @@ func dial(number: String, then: Callable) -> void:
 		disp.text = typed[0]
 		Sfx.play("ui_click", 1.0 + ch.unicode_at(0) % 10 * 0.04, -6.0)
 	for ch: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]:
-		var kb := _dev_button(ch, Color("2a3550"), 38)
-		kb.custom_minimum_size = Vector2(70, 38)
+		var kb := _dev_button(ch, Color("2a3550"), 50)
+		kb.custom_minimum_size = Vector2(80, 50)
 		kb.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		kb.add_theme_font_size_override("font_size", 22)
 		kb.pressed.connect(func() -> void: press.call(ch))
@@ -916,7 +935,7 @@ func dial(number: String, then: Callable) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(row)
+	left.add_child(row)
 	var del := _dev_button("Löschen", Color("3a3e4a"), 40)
 	del.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	del.custom_minimum_size = Vector2(100, 40)
@@ -950,11 +969,11 @@ func dial(number: String, then: Callable) -> void:
 		hint.text = "Notruf · Leitstelle Feuerwehr"
 		hint.add_theme_color_override("font_color", UiTheme.C_GREEN)
 		disp.text = "112"
-		grid.visible = false
+		gc.visible = false
 		row.visible = false
 		var st := UiTheme.label("Verbinde ...", 18, Color("c9d2e3"))
 		st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(st)
+		left.add_child(st)
 		Sfx.play("dialog_blip", 0.6, -4.0)
 		get_tree().create_timer(0.7).timeout.connect(func() -> void:
 			Sfx.play("dialog_blip", 0.6, -4.0)

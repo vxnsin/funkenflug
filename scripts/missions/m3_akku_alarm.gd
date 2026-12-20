@@ -416,14 +416,14 @@ func _exit_attempt() -> void:
 		{"q": "WAS ist passiert?", "a": ["Ein Akku brennt im Regal, es raucht stark", "Es ist warm hier", "Ich glaube, da ist etwas"], "c": 0, "e": "Kurz und klar sagen, was brennt."},
 		{"q": "Wie verhältst du dich nach der Meldung?", "a": ["Sofort auflegen", "Zurück in die Halle gehen und nachsehen", "Warten auf Rückfragen der Leitstelle"], "c": 2, "e": "Immer auf Rückfragen warten, die Leitstelle beendet das Gespräch."},
 	]
-	say("Löschi", ["Ihr seid draußen. Jetzt der Notruf! Nimm dein Handy und wähl die Nummer."], func() -> void:
+	say("Löschi", ["Ihr seid draußen. Jetzt der Notruf! Nimm dein Tablet und wähl die Nummer."], func() -> void:
 		dial("112", func() -> void:
 			run_quiz(qs, func(right: int, total: int) -> void:
 				task_done(2)
 				strikes += total - right
 				finish(true, "Mission 3 bestanden", ["Du hast beschädigte Akkus aussortiert und im Ernstfall richtig reagiert: Alarm, warnen, raus, Notruf.",
 					"Notruf-Fragen richtig: %d von %d." % [right, total],
-					"Merke: Akkus mit Beulen, Wärme oder Geruch kommen in die Quarantänebox, nie ins normale Regal."]), "phone", "Notruf 112 · Leitstelle")))
+					"Merke: Akkus mit Beulen, Wärme oder Geruch kommen in die Quarantänebox, nie ins normale Regal."]), "tablet", "Notruf 112 · Leitstelle")))
 
 
 func _debug_auto() -> void:

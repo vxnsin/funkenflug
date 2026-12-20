@@ -137,14 +137,14 @@ func _pull_alarm() -> void:
 func _call_112() -> void:
 	if _called:
 		return
-	say("Löschi", ["Du greifst zum Notruftelefon. Wähl die Nummer!"], func() -> void:
+	say("Löschi", ["Du greifst zum Tablet. Wähl die Nummer!"], func() -> void:
 		dial("112", func() -> void:
 			run_quiz(NOTRUF, func(right: int, total: int) -> void:
 				_called = true
 				_phone.prompt_text = ""
 				strikes += total - right
 				task_done(1)
-				say("Löschi", ["Notruf abgesetzt! Richtig beantwortet: %d von %d." % [right, total]]), "phone", "Notruf 112 · Leitstelle")))
+				say("Löschi", ["Notruf abgesetzt! Richtig beantwortet: %d von %d." % [right, total]]), "tablet", "Notruf 112 · Leitstelle")))
 
 
 func _warn(n: Interactable) -> void:
