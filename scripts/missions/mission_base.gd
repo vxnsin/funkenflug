@@ -196,6 +196,8 @@ func _dbg_cam(from: Vector3, to: Vector3) -> void:
 var _lamp_spots: Array = []
 ## In _setup() abschaltbar (z. B. Nachtschicht): Lampen hängen dann dunkel an der Decke.
 var lamps_on: bool = true
+## true: die Ostwand bekommt in der Mitte eine Türöffnung nach draußen.
+var east_exit: bool = false
 var ambient: float = 0.5
 
 
@@ -241,7 +243,15 @@ func _build_room() -> void:
 	solid_box(Vector3(w2, 0.1, HZ * 2.0 + 0.6), Vector3(0, H + 0.05, 0), cm)
 	solid_box(Vector3(w2, H, 0.3), Vector3(0, H / 2.0, -HZ - 0.15), wm)
 	solid_box(Vector3(0.3, H, HZ * 2.0), Vector3(-HX - 0.15, H / 2.0, 0), wm)
-	solid_box(Vector3(0.3, H, HZ * 2.0), Vector3(HX + 0.15, H / 2.0, 0), wm)
+	if east_exit:
+		# Ostwand mit Türöffnung (z = 0) für einen zweiten Ausgang ins Freie
+		var eg := 1.1
+		var es := HZ - eg / 2.0
+		solid_box(Vector3(0.3, H, es), Vector3(HX + 0.15, H / 2.0, -(eg / 2.0 + es / 2.0)), wm)
+		solid_box(Vector3(0.3, H, es), Vector3(HX + 0.15, H / 2.0, eg / 2.0 + es / 2.0), wm)
+		solid_box(Vector3(0.3, H - 2.2, eg), Vector3(HX + 0.15, 2.2 + (H - 2.2) / 2.0, 0), wm)
+	else:
+		solid_box(Vector3(0.3, H, HZ * 2.0), Vector3(HX + 0.15, H / 2.0, 0), wm)
 	# Südwand mit Tür in der Mitte
 	var gap := 1.1
 	var seg := HX - gap / 2.0
