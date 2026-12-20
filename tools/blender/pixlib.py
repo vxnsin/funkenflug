@@ -199,6 +199,23 @@ class Model:
         bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r, depth=length)
         self._add(bm, m, (x, y, z), rot)
 
+    def tube(self, pts, r, m, seg=6):
+        """Schlauch/Rohr durch eine Punktliste. An jedem Knick sitzt ein Gelenk, damit nichts aufklafft."""
+        for a, b in zip(pts, pts[1:]):
+            a, b = Vector(a), Vector(b)
+            d = b - a
+            if d.length < 1e-4:
+                continue
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r, depth=d.length + r * 0.6)
+            q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+            bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=q.to_matrix())
+            self._add(bm, m, tuple((a + b) / 2), (0, 0, 0))
+        for p in pts[1:-1]:
+            bm = bmesh.new()
+            bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r * 1.08)
+            self._add(bm, m, tuple(p), (0, 0, 0))
+
     def gable(self, w, d, h, x, y, z, m, ridge="x"):
         """Satteldach: Grundfläche w x d, First in Richtung ridge. z = Unterkante."""
         bm = bmesh.new()

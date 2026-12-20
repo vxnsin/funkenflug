@@ -40,6 +40,19 @@ var _bmz_led: Label3D
 var _lamp: SpotLight3D
 var f_lader: Dictionary
 var _alarm_snd: AudioStreamPlayer
+# Schlauch-Hilfe am Löschfahrzeug
+var _side := 1.0
+var _shutter: Node3D
+var _comp_btn: Interactable
+var _roll_btn: Interactable
+var _roll: Node3D
+var _coupling: Interactable
+var _ma: Interactable
+var _held_roll: Node3D
+var _hose: Node3D
+var _hose_phase := 0
+var _comp_light: OmniLight3D
+var _mark: Node3D
 
 
 func _setup() -> void:
@@ -143,7 +156,7 @@ func _build() -> void:
 	omni(Vector3(HX + 4.0, 3.6, 3.5), 1.2, 9.0, Color("ffd49a"))
 	# --- Gabelstapler-Ladegerät brennt
 	f_lader = fire_on(_charger, "E", "Ladegerät (Strom an!)", 1.0)
-	set_tasks(["Brandmeldezentrale ablesen", "Ursache finden", "Strom abschalten (Not-Aus)", "Entstehungsbrand löschen", "Notruf 112", "Tor öffnen, Feuerwehr einweisen"])
+	set_tasks(["Brandmeldezentrale ablesen", "Ursache finden", "Strom abschalten (Not-Aus)", "Entstehungsbrand löschen", "Notruf 112", "Tor öffnen, Feuerwehr einweisen", "Schlauch vom Löschfahrzeug holen"])
 
 
 func _dim(l: Label3D) -> void:
@@ -289,6 +302,7 @@ func _truck_arrive() -> void:
 	_truck.position = Vector3(HX + 8.0, 0, -30.0)
 	_truck.rotation.y = yaw_for(S)
 	add_child(_truck)
+	_build_compartment()
 	_horn = Sfx.loop("martinshorn_loop", -6.0)
 	for k in 2:
 		var b := OmniLight3D.new()
@@ -308,6 +322,8 @@ func _truck_arrive() -> void:
 		# Die Mannschaft steigt aus: Einsatzleiter kommt zum Tor, Atemschutztrupp macht sich bereit, Maschinist an der Pumpe
 		_ff = place("figur_feuerwehr", Vector3(HX + 6.4, 0, -1.0), W, "floor", "")
 		npc_walk(_ff, [Vector3(HX + 2.6, 0, 0.8)], 1.8, func() -> void:
+			if _tasks[5]["d"]:
+				return
 			_ff.collision_layer = 1
 			_ff.prompt_text = "Einsatzleiter einweisen"
 			_ff_mark = QuestMarker.attach(_ff), W)
@@ -316,10 +332,7 @@ func _truck_arrive() -> void:
 			var tr := place("figur_feuerwehr_trupp", Vector3(HX + 6.4, 0, -2.2 - k * 0.6), W, "floor", "", 1.0, null, false)
 			_trupp.append(tr)
 			npc_walk(tr, [Vector3(HX + 3.6 + k * 0.7, 0, 2.0 + k * 0.4)], 1.5, Callable(), W)
-		var ma := place("figur_feuerwehr_maschinist", Vector3(HX + 6.3, 0, 1.6), E, "floor", "", 1.0, null, false)
-		ma.set_meta("audit_skip", true)
-		# B-Schlauch von der Pumpe bis vor das Tor
-		cable([Vector3(HX + 6.7, 0.5, 1.2), Vector3(HX + 6.5, 0.04, 1.4), Vector3(HX + 5.0, 0.04, 2.9), Vector3(HX + 2.2, 0.04, 2.6), Vector3(HX + 1.2, 0.04, 1.6)], Color("d8cfb8"), 0.07)
+		_truck_parked()
 		audit_late("m8_truck"))
 
 
@@ -339,11 +352,255 @@ func _brief() -> void:
 			if _ff_mark:
 				_ff_mark.visible = false
 			task_done(5)
-			for k in _trupp.size():
-				npc_walk(_trupp[k], [Vector3(HX + 1.0, 0, 0.3 - k * 0.5), Vector3(HX - 1.5, 0, -k * 0.5), Vector3(8.2 - k * 0.6, 0, -3.2)], 1.6)
-			say("Einsatzleiter", ["Danke, das ist eine super Einweisung! Wir übernehmen. Angriffstrupp: Akku kühlen, Halle kontrollieren!"], func() -> void:
-				finish(true, "Mission 8 bestanden", ["Allein in der Nachtschicht hast du alles richtig gemacht: Anzeige gelesen, Ursache gefunden, Strom aus, gelöscht, Notruf, Feuerwehr eingewiesen.",
-					"Merke: Brandmeldeanlage nie selbst zurücksetzen. Bei Elektrobränden erst den Strom weg. Die Feuerwehr an der Zufahrt erwarten."])))
+			say("Einsatzleiter", ["Danke, das ist eine super Einweisung! Wir übernehmen.",
+				"Kannst du kurz mit anpacken? Öffne am Löschfahrzeug den Geräteraum G3 und hol einen B-Schlauch raus. Unser Maschinist kuppelt ihn an die Pumpe."], _hose_start))
+
+
+# ---------------------------------------------------------------- Geräteraum, Schlauch, Pumpe
+func _tl(v: Vector3) -> Vector3:
+	return _truck.to_global(v)
+
+
+func _hidden_btn(size: Vector3, local: Vector3, prompt: String) -> Interactable:
+	var b := solid_box(size, Vector3.ZERO, pixel_material("rot"), true) as Interactable
+	b.remove_meta("solid")
+	b.set_meta("audit_skip", true)
+	b.get_child(0).visible = false
+	b.reparent(_truck, false)
+	b.position = local
+	b.prompt_text = prompt
+	return b
+
+
+const TRUCK_COLS := {"hellgrau": "b9bcc2", "grau": "6f747c", "dunkelgrau": "3b3f46", "metall": "8d939c", "silber": "d5d9de", "rot": "c0302a"}
+var _col_mats := {}
+
+
+func _box_mesh(parent: Node3D, size: Vector3, pos: Vector3, col: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	if not _col_mats.has(col):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(TRUCK_COLS.get(col, "ffffff"))
+		m.roughness = 0.8
+		_col_mats[col] = m
+	mi.material_override = _col_mats[col]
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _make_roll() -> Node3D:
+	# Aufgerollter B-Schlauch: flache Scheibe mit Lagen und Kupplung
+	var r := Node3D.new()
+	var outer := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.24
+	cm.bottom_radius = 0.24
+	cm.height = 0.11
+	cm.radial_segments = 12
+	outer.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("d8cfb8")
+	outer.material_override = m
+	r.add_child(outer)
+	for rad: float in [0.17, 0.1]:
+		var ring := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = rad
+		rm.bottom_radius = rad
+		rm.height = 0.115
+		rm.radial_segments = 12
+		ring.mesh = rm
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color("b9ae94") if rad > 0.12 else Color("2a2c31")
+		ring.material_override = mm
+		r.add_child(ring)
+	var cpl := MeshInstance3D.new()
+	var km := CylinderMesh.new()
+	km.top_radius = 0.045
+	km.bottom_radius = 0.045
+	km.height = 0.08
+	cpl.mesh = km
+	cpl.material_override = pixel_material("metall")
+	cpl.rotation.x = PI / 2
+	cpl.position = Vector3(0, 0, 0.26)
+	r.add_child(cpl)
+	return r
+
+
+func _build_compartment() -> void:
+	var lx := 1.26
+	_side = 1.0 if _tl(Vector3(lx, 0, 0)).x < _tl(Vector3(-lx, 0, 0)).x else -1.0
+	var root := Node3D.new()
+	root.set_meta("audit_skip", true)
+	_truck.add_child(root)
+	# Rollläden vor dem Geräteraum G3 (Drehpunkt oben am Rollladenkasten)
+	for s: float in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		sh.position = Vector3(s * 1.268, 2.7, 0.2)
+		root.add_child(sh)
+		_box_mesh(sh, Vector3(0.03, 1.5, 1.3), Vector3(0, -0.75, 0), "hellgrau")
+		for k in 5:
+			_box_mesh(sh, Vector3(0.03, 0.05, 1.3), Vector3(s * 0.022, -0.12 - k * 0.28, 0), "grau")
+		_box_mesh(sh, Vector3(0.06, 0.05, 0.5), Vector3(s * 0.02, -1.45, 0), "dunkelgrau")
+		if s == _side:
+			_shutter = sh
+	# Inhalt auf der Hallenseite: zwei B-Schläuche, Verteiler, Strahlrohre
+	var xin := _side * 0.95
+	for k in 2:
+		var r := _make_roll()
+		r.rotation.z = PI / 2
+		r.position = Vector3(xin, 1.215 + 0.24, 0.2 - 0.3 + k * 0.6)
+		root.add_child(r)
+		if k == 0:
+			_roll = r
+	_box_mesh(root, Vector3(0.3, 0.12, 0.22), Vector3(xin, 1.955, 0.0), "metall")      # Verteiler
+	for k in 3:
+		_box_mesh(root, Vector3(0.12, 0.05, 0.05), Vector3(xin + _side * 0.15, 1.96, -0.07 + k * 0.07), "silber")
+	for k in 2:
+		_box_mesh(root, Vector3(0.07, 0.07, 0.42), Vector3(xin - _side * 0.05, 1.95, 0.45 - k * 0.12), "dunkelgrau")  # Strahlrohre
+	_comp_light = OmniLight3D.new()
+	_comp_light.light_color = Color("fff2cc")
+	_comp_light.omni_range = 2.2
+	_comp_light.light_energy = 0.0
+	_comp_light.position = Vector3(_side * 1.0, 2.5, 0.2)
+	root.add_child(_comp_light)
+
+
+func _truck_parked() -> void:
+	# Fahrzeug ist fest: Man läuft nicht mehr hindurch
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.5, 3.0, 8.0)
+	cs.shape = bs
+	cs.position = Vector3(0, 1.5, 0)
+	body.add_child(cs)
+	body.set_meta("audit_skip", true)
+	_truck.add_child(body)
+	# Maschinist wartet am Druckabgang
+	var pump := _tl(Vector3(_side * 1.42, 0, 1.7))
+	var mpos := _tl(Vector3(_side * 2.05, 0, 2.4))
+	_ma = place("figur_feuerwehr_maschinist", mpos, (pump - mpos).normalized(), "floor", "", 1.0, null, false)
+	_ma.set_meta("audit_skip", true)
+
+
+func _hose_start() -> void:
+	_hose_phase = 1
+	_comp_btn = _hidden_btn(Vector3(0.12, 1.5, 1.3), Vector3(_side * 1.3, 1.95, 0.2), "Geräteraum G3 öffnen")
+	_comp_btn.interacted.connect(func(_p: Node) -> void: _open_compartment())
+	_mark = QuestMarker.attach(_comp_btn)
+	hud.toast("Löschfahrzeug: Geräteraum G3 an der Seite zur Halle öffnen.", 4.0)
+
+
+func _open_compartment() -> void:
+	if _hose_phase != 1:
+		return
+	_hose_phase = 2
+	_comp_btn.prompt_text = ""
+	_comp_btn.collision_layer = 0
+	if _mark:
+		_mark.queue_free()
+	Sfx.play("interact", 0.55)
+	Sfx.play("ui_click", 0.6, -4.0)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_shutter, "scale:y", 0.05, 1.1)
+	tw.parallel().tween_property(_comp_light, "light_energy", 0.5, 0.6)
+	tw.tween_callback(func() -> void:
+		_roll_btn = _hidden_btn(Vector3(0.35, 0.52, 0.55), Vector3(_side * 1.05, 1.46, -0.1), "B-Schlauch nehmen")
+		_roll_btn.interacted.connect(func(_p: Node) -> void: _take_roll())
+		_mark = QuestMarker.attach(_roll_btn, -0.4))
+
+
+func _take_roll() -> void:
+	if _hose_phase != 2:
+		return
+	_hose_phase = 3
+	_roll_btn.prompt_text = ""
+	_roll_btn.collision_layer = 0
+	if _mark:
+		_mark.queue_free()
+	Sfx.play("pickup")
+	_roll.visible = false
+	# Rolle vor der Kamera tragen
+	_held_roll = _make_roll()
+	_held_roll.scale = Vector3.ONE * 0.7
+	_held_roll.rotation = Vector3(0, PI / 2, PI / 2)
+	_held_roll.position = Vector3(0.28, -0.3, -0.6)
+	player.camera.add_child(_held_roll)
+	_coupling = _hidden_btn(Vector3(0.3, 0.4, 0.5), Vector3(_side * 1.42, 0.96, 1.7), "Schlauch an die Pumpe kuppeln")
+	_coupling.interacted.connect(func(_p: Node) -> void: _couple())
+	_mark = QuestMarker.attach(_coupling, -0.6)
+	_ma.prompt_text = ""
+	say("Maschinist", ["Super, danke! Hier unten am Druckabgang ankuppeln. Die Storz-Kupplung einstecken und drehen, bis sie einrastet."])
+
+
+func _couple() -> void:
+	if _hose_phase != 3:
+		return
+	_hose_phase = 4
+	_coupling.prompt_text = ""
+	_coupling.collision_layer = 0
+	if _mark:
+		_mark.queue_free()
+	if _held_roll:
+		_held_roll.queue_free()
+	Sfx.play("ui_click", 0.7)
+	Sfx.play("interact", 1.2)
+	task_done(6)
+	# Schlauch rollt vom Druckabgang über den Hof bis zum Verteiler vor dem Tor aus
+	var p0 := _tl(Vector3(_side * 1.48, 0.96, 1.7))
+	var p1 := _tl(Vector3(_side * 1.75, 0.05, 1.7))
+	var pts: Array = [p0, p1, Vector3(HX + 4.8, 0.05, -1.4), Vector3(HX + 3.4, 0.05, 1.9), Vector3(HX + 1.9, 0.05, 2.0)]
+	var verteiler := Node3D.new()
+	verteiler.set_meta("audit_skip", true)
+	add_child(verteiler)
+	verteiler.position = Vector3(HX + 1.6, 0, 2.0)
+	_box_mesh(verteiler, Vector3(0.36, 0.14, 0.24), Vector3(0, 0.07, 0), "metall")
+	for k in 3:
+		_box_mesh(verteiler, Vector3(0.05, 0.08, 0.05), Vector3(-0.12 + k * 0.12, 0.17, 0), "rot")
+	verteiler.visible = false
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += (pts[i + 1] as Vector3).distance_to(pts[i])
+	var lay := func(t: float, th: float) -> void:
+		if _hose:
+			_hose.queue_free()
+		var left := total * t
+		var part: Array = [pts[0]]
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var l := a.distance_to(b)
+			if left >= l:
+				part.append(b)
+				left -= l
+			else:
+				part.append(a.lerp(b, left / l))
+				break
+		_hose = cable(part, Color("d8cfb8"), th)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void: lay.call(t, 0.05), 0.0, 1.0, 2.2)
+	tw.tween_callback(func() -> void:
+		verteiler.visible = true
+		Sfx.play("pickup", 0.8)
+		say("Maschinist", ["Gekuppelt! Wasser marsch!"], func() -> void:
+			Sfx.play("spray", 0.5, -6.0)
+			# Schlauch füllt sich mit Wasser und wird prall
+			var fill := create_tween()
+			fill.tween_method(func(th: float) -> void: lay.call(1.0, th), 0.05, 0.09, 1.0)
+			fill.tween_callback(_crew_go_in)))
+
+
+func _crew_go_in() -> void:
+	for k in _trupp.size():
+		npc_walk(_trupp[k], [Vector3(HX + 1.0, 0, 0.3 - k * 0.5), Vector3(HX - 1.5, 0, -k * 0.5), Vector3(8.2 - k * 0.6, 0, -3.2)], 1.6)
+	say("Einsatzleiter", ["Klasse, mit dir als Helfer ging das richtig schnell! Angriffstrupp: Akku kühlen, Halle kontrollieren!"], func() -> void:
+		finish(true, "Mission 8 bestanden", ["Allein in der Nachtschicht hast du alles richtig gemacht: Anzeige gelesen, Ursache gefunden, Strom aus, gelöscht, Notruf, Feuerwehr eingewiesen und beim Schlauch geholfen.",
+			"Merke: Brandmeldeanlage nie selbst zurücksetzen. Bei Elektrobränden erst den Strom weg. Die Feuerwehr an der Zufahrt erwarten."]))
 
 
 func _debug_auto() -> void:
@@ -374,6 +631,14 @@ func _debug_auto() -> void:
 		await get_tree().create_timer(0.3).timeout
 	_dbg_answer = 0
 	_brief()
+	while _hose_phase < 1:
+		await get_tree().create_timer(0.2).timeout
+	_open_compartment()
+	await get_tree().create_timer(1.4).timeout
+	_take_roll()
+	while hud.is_dialog_open():
+		await get_tree().create_timer(0.2).timeout
+	_couple()
 
 
 func _dbg_cam(from: Vector3, to: Vector3) -> void:

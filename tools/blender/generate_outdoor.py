@@ -755,9 +755,29 @@ def _(m):
     m.box(W, 1.9, 2.2, 0, 3.0, 0.75, "rot")                            # Fahrerhaus
     m.box(W - 0.3, 0.05, 0.85, 0, 3.96, 1.85, "glas")                  # Frontscheibe
     m.box(W + 0.02, 0.8, 0.7, 0, 3.3, 1.9, "glas")                     # Seitenfenster
-    m.box(W, 5.9, 2.3, 0, -1.0, 0.75, "rot")                           # Geräteaufbau
+    # Geräteaufbau mit offenem Geräteraum G3 (y = -0.2) auf beiden Seiten; die Rollläden davor baut das Spiel
+    m.box(W, 3.1, 2.3, 0, -2.4, 0.75, "rot")
+    m.box(W, 1.5, 2.3, 0, 1.2, 0.75, "rot")
+    m.box(W, 1.3, 0.45, 0, -0.2, 0.75, "rot")
+    m.box(W, 1.3, 0.35, 0, -0.2, 2.7, "rot")
+    m.box(W - 1.2, 1.3, 1.5, 0, -0.2, 1.2, "dunkelgrau")               # Trennwand innen
     for sx in (-1, 1):
-        for y in (-3.2, -1.7, -0.2, 1.2):                              # Rollläden
+        x_in = sx * (W / 2 - 0.3)
+        m.box(0.6, 1.3, 0.03, x_in, -0.2, 1.2, "metall")                 # Boden (Riffelblech)
+        m.box(0.6, 1.3, 0.03, x_in, -0.2, 1.88, "metall")                # Fachboden
+        m.box(0.6, 0.03, 1.5, x_in, -0.835, 1.2, "hellgrau")             # Seitenwände
+        m.box(0.6, 0.03, 1.5, x_in, 0.435, 1.2, "hellgrau")
+        for y in (-0.86, 0.46):                                          # Alu-Rahmen
+            m.box(0.05, 0.05, 1.55, sx * (W / 2 + 0.005), y, 1.18, "silber")
+        m.box(0.05, 1.37, 0.05, sx * (W / 2 + 0.005), -0.2, 1.16, "silber")
+        m.box(0.08, 1.2, 0.12, sx * (W / 2 + 0.03), -0.2, 2.72, "dunkelgrau")  # Rollladenkasten
+        # Druckabgang der Pumpe (B-Anschluss) unter Geräteraum G2
+        m.box(0.06, 0.5, 0.36, sx * (W / 2 + 0.02), -1.7, 0.78, "dunkelgrau")
+        m.hcyl(0.05, 0.14, sx * (W / 2 + 0.09), -1.7, 0.96, "metall", seg=10, axis="x")
+        m.hcyl(0.065, 0.04, sx * (W / 2 + 0.17), -1.7, 0.96, "silber", seg=10, axis="x")
+        m.box(0.03, 0.18, 0.03, sx * (W / 2 + 0.06), -1.7, 1.08, "rot")         # Ventilhebel
+    for sx in (-1, 1):
+        for y in (-3.2, -1.7, 1.2):                                    # Rollläden
             m.box(0.03, 1.3, 1.5, sx * (W / 2 + 0.01), y, 1.2, "hellgrau")
             for k in range(5):
                 m.box(0.035, 1.3, 0.03, sx * (W / 2 + 0.015), y, 1.3 + k * 0.28, "grau")

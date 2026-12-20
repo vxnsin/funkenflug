@@ -19,15 +19,25 @@ def extinguisher(m, label, horn=False, body="rot", scale=1.0):
     m.cyl(0.085, 0.42, 0, 0, 0.02, body, seg=10)
     m.cyl(0.085, 0.05, 0, 0, 0.44, body, seg=10, r2=0.04)
     m.cyl(0.087, 0.12, 0, 0, 0.17, label, seg=10)
-    m.cyl(0.03, 0.06, 0, 0, 0.49, "schwarz", seg=8)
-    m.box(0.16, 0.035, 0.03, 0.0, 0, 0.55, "schwarz")  # Handhebel
-    m.box(0.10, 0.03, 0.025, 0.0, 0, 0.52, "dunkelgrau")
-    # Schlauch
-    m.hcyl(0.012, 0.22, 0.12, 0.0, 0.33, "schwarz", seg=6, axis="x")
+    m.cyl(0.03, 0.06, 0, 0, 0.49, "schwarz", seg=8)                   # Ventilhals
+    m.box(0.09, 0.07, 0.05, 0.0, 0, 0.53, "dunkelgrau")                 # Ventilkopf
+    m.box(0.16, 0.035, 0.03, -0.02, 0, 0.585, "schwarz")                # Handhebel oben
+    m.box(0.12, 0.03, 0.02, -0.03, 0, 0.545, "schwarz")                 # Tragegriff
+    m.box(0.012, 0.05, 0.012, -0.055, 0, 0.565, "gelb")                 # Sicherungsstift
+    # Schlauchanschluss seitlich am Ventilkopf
+    m.hcyl(0.02, 0.04, 0.06, 0, 0.555, "metall", seg=8, axis="x")
+    # Schlauch: vom Ventil in einem Bogen außen am Behälter herunter bis zur Düse/Horn
     if horn:
-        m.cyl(0.03, 0.13, 0.24, 0, 0.27, "schwarz", seg=8, r2=0.06, rot=(0, math.pi / 2 + 0.5, 0))
+        end = (0.135, 0, 0.27)
+        m.tube([(0.075, 0, 0.555), (0.11, 0, 0.55), (0.14, 0, 0.50), (0.145, 0, 0.40), end], 0.014, "schwarz")
+        m.cyl(0.018, 0.04, 0.135, 0, 0.24, "dunkelgrau", seg=8)                       # Griff am Horn
+        m.cyl(0.05, 0.14, 0.135, 0, 0.10, "schwarz", seg=8, r2=0.02)                  # Schneehorn (unten weit)
     else:
-        m.cyl(0.015, 0.05, 0.23, 0, 0.29, "dunkelgrau", seg=6, rot=(0, math.pi / 2 + 0.5, 0))
+        end = (0.105, 0, 0.21)
+        m.tube([(0.075, 0, 0.555), (0.11, 0, 0.55), (0.125, 0, 0.49), (0.11, 0, 0.40), end], 0.012, "schwarz")
+        m.cyl(0.017, 0.07, 0.105, 0, 0.14, "dunkelgrau", seg=8)                       # Löschpistole
+        m.cyl(0.011, 0.025, 0.105, 0, 0.115, "schwarz", seg=8)                        # Düse
+    m.box(0.03, 0.05, 0.03, end[0] - 0.012, 0, end[2] - 0.12 if not horn else 0.15, "dunkelgrau")  # Halteclip am Behälter
     m.cyl(0.05, 0.02, 0, 0, 0.0, "dunkelgrau", seg=10)  # Standfuß
 
 
@@ -758,50 +768,24 @@ def _(m):
     m.cyl(0.06, 0.05, 0, 0, 0.64, "metall", seg=8)                           # Hals
     m.box(0.07, 0.05, 0.03, -0.12, -0.02, 0.70, "metall")                    # kleines Ventil seitlich
     # Schlauch
-    m.hcyl(0.012, 0.22, 0.12, 0.0, 0.33, "schwarz", seg=6, axis="x")
-    if horn:
-        m.cyl(0.03, 0.13, 0.24, 0, 0.27, "schwarz", seg=8, r2=0.06, rot=(0, math.pi / 2 + 0.5, 0))
-    else:
-        m.cyl(0.015, 0.05, 0.23, 0, 0.29, "dunkelgrau", seg=6, rot=(0, math.pi / 2 + 0.5, 0))
-    m.cyl(0.05, 0.02, 0, 0, 0.0, "dunkelgrau", seg=10)  # Standfuß
-
-
-@model("item_feuerloescher_abc")
-def _(m): extinguisher(m, "blau")
-
-
-@model("item_feuerloescher_schaum")
-def _(m): extinguisher(m, "creme")
-
-
-@model("item_feuerloescher_co2")
-def _(m): extinguisher(m, "schwarz", horn=True)
-
-
-@model("item_feuerloescher_fett")
-def _(m): extinguisher(m, "gelb")
-
-
-@model("item_feuerloescher_metall")
-def _(m): extinguisher(m, "grau")
-
-
-@model("item_feuerloescher_wasser")
-def _(m): extinguisher(m, "gruen")
-
-
-@model("item_loeschdecke")
-def _(m):
-    m.box(0.20, 0.07, 0.22, 0, 0, 0.0, "rot")
-    m.box(0.16, 0.075, 0.05, 0, 0, 0.14, "weiss")
-    m.box(0.02, 0.08, 0.08, 0, 0, 0.0, "schwarz")
-
-
-@model("moebel_feuerloescher_halter")
-def _(m):
-    m.box(0.30, 0.02, 0.60, 0, 0, 0.45, "dunkelgrau")
-    m.box(0.20, 0.10, 0.03, 0, 0.06, 0.62, "schwarz")
-    m.box(0.20, 0.10, 0.03, 0, 0.06, 0.95, "schwarz")
+    m.box(0.03, 0.03, 0.30, 0.17, 0.05, 0.28, "schwarz")
+    m.box(0.06, 0.06, 0.05, 0.17, 0.08, 0.26, "metall")
+    # Gesicht (Vorderseite = +y)
+    for sx in (-1, 1):
+        m.box(0.10, 0.03, 0.11, sx * 0.075, 0.185, 0.46, "weiss")
+        m.box(0.05, 0.03, 0.06, sx * 0.075 + sx * 0.005, 0.20, 0.47, "schwarz")
+        m.box(0.02, 0.03, 0.02, sx * 0.075 + sx * 0.012, 0.21, 0.51, "weiss")
+        m.box(0.10, 0.03, 0.025, sx * 0.075, 0.19, 0.58, "dunkelrot")       # Augenbrauen
+    m.box(0.12, 0.03, 0.025, 0, 0.19, 0.39, "dunkelrot")                     # Mund
+    m.box(0.03, 0.03, 0.03, -0.075, 0.19, 0.405, "dunkelrot")
+    m.box(0.03, 0.03, 0.03, 0.075, 0.19, 0.405, "dunkelrot")
+    # Arme
+    for sx in (-1, 1):
+        m.box(0.07, 0.07, 0.20, sx * 0.25, 0.02, 0.36, "rot", rot=(0, sx * 0.35, 0))
+        m.box(0.08, 0.08, 0.07, sx * 0.30, 0.02, 0.31, "weiss")             # Handschuh
+    # Helm
+    m.cyl(0.11, 0.05, 0, -0.02, 0.76, "gelb", seg=8, r2=0.07)
+    m.box(0.26, 0.20, 0.03, 0, 0.0, 0.745, "gelb")
 
 
 @model("moebel_wandhydrant")
