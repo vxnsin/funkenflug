@@ -431,3 +431,29 @@ func fill_shelf(regal: Node3D, seed_v: int = 1, fill: float = 0.8) -> void:
 			add_child(mi)
 			cur += w + 0.05
 
+
+
+## Kabel als Linienzug aus dünnen Quadern (z. B. vom Gerät über die Tischkante zur Steckdose).
+func cable(pts: Array, col: Color = Color("2a2c31"), th: float = 0.016) -> Node3D:
+	var root := Node3D.new()
+	root.set_meta("audit_skip", true)
+	add_child(root)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 1.0
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := b - a
+		var l := d.length()
+		if l < 0.001:
+			continue
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(th, th, l + th)
+		mi.mesh = bm
+		mi.material_override = mat
+		var up := Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.RIGHT
+		mi.transform = Transform3D(Basis.looking_at(d, up), (a + b) * 0.5)
+		root.add_child(mi)
+	return root

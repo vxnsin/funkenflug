@@ -1759,4 +1759,51 @@ def _(m):
     m.box(0.008, 0.012, 0.006, 0, 0.02, 0.034, "rot")                  # Mausrad
 
 
+# ---------------------------------------------------------------- Strom (ohne eingebaute Kabel, die zieht das Spiel)
+@model("moebel_wandsteckdose")
+def _(m):
+    # Doppelsteckdose, flach an der Wand. Steckplätze auf beiden Seiten, damit die Ausrichtung egal ist.
+    m.box(0.17, 0.025, 0.09, 0, 0, 0, "weiss")
+    for x in (-0.04, 0.04):
+        m.hcyl(0.025, 0.03, x, 0, 0.045, "hellgrau", seg=10, axis="y")
+        m.hcyl(0.006, 0.032, x - 0.01, 0, 0.045, "schwarz", seg=4, axis="y")
+        m.hcyl(0.006, 0.032, x + 0.01, 0, 0.045, "schwarz", seg=4, axis="y")
+
+
+@model("moebel_bodentank")
+def _(m):
+    # Bodensteckdose unter dem Schreibtisch-Block
+    m.box(0.32, 0.32, 0.02, 0, 0, 0, "grau")
+    m.box(0.28, 0.28, 0.035, 0, 0, 0.0, "dunkelgrau")
+    for x in (-0.07, 0.07):
+        m.cyl(0.035, 0.04, x, 0, 0.0, "hellgrau", seg=10)
+        m.box(0.012, 0.012, 0.042, x - 0.012, 0, 0.0, "schwarz")
+        m.box(0.012, 0.012, 0.042, x + 0.012, 0, 0.0, "schwarz")
+
+
+@model("moebel_mehrfachstecker")
+def _(m):
+    # Steckdosenleiste ohne Kabel (das Kabel kommt aus dem Spiel und führt zur Wand)
+    m.box(0.42, 0.07, 0.04, 0, 0, 0, "weiss")
+    for i in range(5):
+        m.cyl(0.022, 0.042, -0.15 + i * 0.075, 0, 0.0, "hellgrau", seg=8)
+        m.box(0.008, 0.008, 0.044, -0.155 + i * 0.075, 0, 0.0, "schwarz")
+        m.box(0.008, 0.008, 0.044, -0.145 + i * 0.075, 0, 0.0, "schwarz")
+    m.box(0.04, 0.05, 0.05, 0.19, 0, 0.0, "rot")
+
+
+@model("item_steckernetzteil")
+def _(m):
+    # Ladegerät-Würfel, das Kabel zieht das Spiel
+    m.box(0.06, 0.05, 0.07, 0, 0, 0, "weiss")
+    m.box(0.02, 0.012, 0.02, 0, 0.0, 0.07, "hellgrau")
+
+
+@model("moebel_pc_tower")
+def _(m):
+    m.box(0.2, 0.42, 0.44, 0, 0, 0, "dunkelgrau")
+    m.box(0.205, 0.02, 0.36, 0, -0.2, 0.04, "schwarz")
+    m.box(0.04, 0.022, 0.04, 0.0, -0.21, 0.36, "gruen")
+
+
 run("props.blend")
