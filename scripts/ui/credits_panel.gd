@@ -11,7 +11,7 @@ const WEBSITE_URL := "https://vensin.dev"
 const GITHUB := "github.com/vxnsin"
 const GITHUB_URL := "https://github.com/vxnsin"
 const REPO_URL := "https://github.com/vxnsin/lass-nichts-anbrennen-v2"
-const AVATAR := "res://assets/ui/avatar_8bit.png"
+const AVATAR := "res://assets/ui/avatar.png"
 
 
 func _init() -> void:
@@ -23,10 +23,10 @@ func _init() -> void:
 	frame.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.C_BG, UiTheme.C_YELLOW, 3, 3))
 	head.add_child(frame)
 	var tr := TextureRect.new()
-	tr.custom_minimum_size = Vector2(96, 96)
+	tr.custom_minimum_size = Vector2(128, 128)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if ResourceLoader.exists(AVATAR):
 		tr.texture = load(AVATAR)
 	frame.add_child(tr)

@@ -414,7 +414,7 @@ def distort(track, drive=2.6, gain=0.55):
 
 
 D2 = 73.416
-BPM_M = 150
+BPM_M = 100
 SL = 60.0 / BPM_M / 4.0   # Länge eines Sechzehntels
 
 
@@ -422,11 +422,12 @@ def semi(base, n):
     return base * 2 ** (n / 12.0)
 
 
-V1 = [0, None, 0, None, 0, 0, None, 3, None, 0, None, 0, 5, None, 3, None]
-V2 = [0, None, 0, None, 0, 0, None, 7, None, 5, None, 3, 0, None, None, None]
-V3 = [0, 0, None, 0, 3, None, 3, None, 5, 5, None, 5, 7, None, 8, 7]
-BD = [0, None, None, 0, None, None, 0, None, 0, None, None, None, 3, None, 5, None]
-BD2 = [0, None, None, 0, None, None, 0, None, 0, None, 3, None, 5, 5, 7, 8]
+# Nu-Metal-Riffs (Drop D, synkopiert, mit Pausen): 0 = tiefes D
+V1 = [0, 0, None, 0, None, 0, None, None, 3, None, 3, None, 0, None, 0, 0]
+V2 = [0, 0, None, 0, None, 0, None, None, 5, None, 5, None, 3, 3, None, None]
+V3 = [0, None, None, None, None, None, None, None, None, None, None, None, 0, 0, 3, 5]
+BD = [0, None, None, None, None, None, 0, 0, None, None, None, None, 3, None, None, None]
+BD2 = [0, None, None, 0, None, None, None, None, 5, None, None, 5, None, 3, None, 0]
 
 
 def pre_pattern(shift):
@@ -543,7 +544,11 @@ def _():
                     at(mix(gtr(f, SL * 0.92, 0.5, mute), gtr(f * 1.4983, SL * 0.92, 0.32, mute)), t0 + si * SL, G)
                     at(tone(f * 0.5 if nn > 7 else f, SL * 0.9, "tri", vol=0.4, decay=3.0), t0 + si * SL, BASS)
                 style = {"intro": "intro", "verse": "verse", "pre": "pre", "break": "break"}[kind]
-                at(drum_bar(style, fill=last and kind in ("pre", "break", "verse")), t0, DR)
+                at(drum_bar(style, fill=last and kind in ("pre", "break")), t0, DR)
+                if kind == "verse" and last:
+                    # Plattenteller-Scratches vor dem Aufbau
+                    for si, (f0, sl) in enumerate([(1400, -9000), (500, 7000), (1200, -8000), (600, 9000), (1500, -12000), (400, 10000)]):
+                        at(tone(f0, SL * 0.9, "square", 0.5, 0.16, slide=sl, decay=2.5), t0 + (4 + si * 2) * SL, LEAD)
                 if kind == "pre":
                     # steigende Sechzehntel-Arpeggios als Spannung
                     for si in range(16):
