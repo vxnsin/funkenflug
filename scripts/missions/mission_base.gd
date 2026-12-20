@@ -172,6 +172,10 @@ func _ready() -> void:
 		if OS.get_environment("LNA_HELD") != "":
 			set_held(OS.get_environment("LNA_HELD"))
 		return
+	if dbg == "reach":
+		await get_tree().create_timer(0.5).timeout
+		_debug_reach()
+		return
 	if dbg == "auto" or dbg.begins_with("loop:"):
 		await get_tree().create_timer(0.5).timeout
 		running = true
@@ -184,6 +188,45 @@ func _ready() -> void:
 	hud.dialog_finished.connect(func() -> void:
 		running = true
 		_on_start(), CONNECT_ONE_SHOT)
+
+
+func _debug_reach() -> void:
+	## Testhilfe: Kann man jedes Objekt mit Hinweistext aus Spielersicht anvisieren?
+	var bad: Array = []
+	var n := 0
+	for node in find_children("*", "Interactable", true, false):
+		var it := node as Interactable
+		if not it.is_interactive() or it.get_meta("fire", false):
+			continue
+		n += 1
+		var a := combined_aabb(it, self)
+		var c := a.get_center()
+		var ok := false
+		for ang in 16:
+			for dist: float in [0.9, 1.4, 1.9]:
+				var foot := c + Vector3(cos(ang * TAU / 16), 0, sin(ang * TAU / 16)) * dist
+				foot.y = 0.05
+				player.global_position = foot
+				if player.test_move(player.global_transform, Vector3(0, 0.01, 0)):
+					continue
+				var eye := foot + Vector3(0, Player.EYE, 0)
+				if eye.distance_to(c) > 2.5:
+					continue
+				player.look_at_point(c)
+				player.head.rotation.x = atan2(c.y - eye.y, Vector2(c.x - eye.x, c.z - eye.z).length())
+				await get_tree().physics_frame
+				player._update_target()
+				if player.target == it:
+					ok = true
+					break
+			if ok:
+				break
+		if not ok:
+			bad.append("%s '%s' at %s" % [it.get_meta("model", it.name), it.prompt_text, c])
+	print("REACH checked=%d unreachable=%d" % [n, bad.size()])
+	for b in bad:
+		print("  UNREACHABLE ", b)
+	get_tree().quit()
 
 
 func _dbg_drive() -> void:

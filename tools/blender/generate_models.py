@@ -1548,6 +1548,9 @@ def _(m):
 
 @model("deko_sofa")
 def _(m):
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box(0.06, 0.06, 0.1, sx * 0.82, sy * 0.33, 0.0, "dunkelholz")   # Füße
     m.box(1.8, 0.8, 0.30, 0, 0, 0.1, "blau")
     m.box(1.8, 0.2, 0.45, 0, -0.3, 0.4, "blau")
     for sx in (-1, 1):
@@ -1583,8 +1586,10 @@ def _(m):
 
 @model("deko_hubwagen")
 def _(m):
-    m.box(0.55, 1.1, 0.1, 0, 0.0, 0.05, "rot")
-    m.box(0.06, 0.06, 1.1, 0, -0.5, 0.1, "dunkelgrau", rot=(0.6, 0, 0))
+    for sx in (-1, 1):
+        m.box(0.16, 1.1, 0.08, sx * 0.19, 0.05, 0.0, "rot")                # Gabelzinken liegen auf
+    m.box(0.55, 0.3, 0.3, 0, -0.5, 0.0, "rot")                             # Hydraulik-Block
+    m.box(0.06, 0.06, 1.1, 0, -0.5, 0.25, "dunkelgrau", rot=(0.6, 0, 0))
     m.box(0.18, 0.04, 0.04, 0, -0.7, 0.9, "schwarz")
 
 

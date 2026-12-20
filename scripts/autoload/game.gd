@@ -38,6 +38,9 @@ var looked_at: Dictionary = {}
 var quiz_best: int = 0
 ## Gelesene Mails (id -> true)
 var mails_read: Dictionary = {}
+## Draußen: gelöste Rallye-Stationen (id -> true) und gefundene Abzeichen ("0".."9" -> true)
+var outside_done: Dictionary = {}
+var badges: Dictionary = {}
 var next_scene_path: String = ""
 ## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
 var spawn_tag: String = ""
@@ -100,6 +103,8 @@ const ACHIEVEMENTS: Array = [
 	{"id": "quizmeister", "name": "Quizmeister", "text": "Im Quiz-Training alle zehn Fragen richtig beantwortet."},
 	{"id": "neugierig", "name": "Neugierig", "text": "Zehn verschiedene Dinge in der Lobby angesehen."},
 	{"id": "profi", "name": "Brandschutz-Profi", "text": "Alle acht Stempel gesammelt."},
+	{"id": "rallye", "name": "Rallye-Champion", "text": "Draußen alle sieben Stationen der Brandschutz-Rallye geschafft."},
+	{"id": "entdecker", "name": "Stadtentdecker", "text": "Draußen alle zehn versteckten Löschi-Abzeichen gefunden."},
 ]
 
 const RANKS: Array = [
@@ -183,6 +188,7 @@ func save_game() -> void:
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
 		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "stamps": stamps,
 		"results": results, "achievements": achievements, "looked_at": looked_at, "quiz_best": quiz_best, "mails_read": mails_read,
+		"outside_done": outside_done, "badges": badges,
 	}))
 
 
@@ -209,7 +215,7 @@ func load_game() -> void:
 		# Alte Spielstände hatten nur fünf Stempel: auffüllen statt verwerfen
 		for i in mini((s as Array).size(), stamps.size()):
 			stamps[i] = bool((s as Array)[i])
-	for key in ["results", "achievements", "looked_at", "mails_read"]:
+	for key in ["results", "achievements", "looked_at", "mails_read", "outside_done", "badges"]:
 		var d: Variant = data.get(key, {})
 		if typeof(d) == TYPE_DICTIONARY:
 			set(key, d)
