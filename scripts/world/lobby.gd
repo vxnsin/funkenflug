@@ -39,6 +39,7 @@ var _tip_label: Label3D
 var _funke_head: Node3D
 var _funke_look := 0.0
 var _key_timer := 0.0
+var _ceremony := false
 
 const TIPS := [
 	"Fluchtwege und Notausgänge immer frei halten!",
@@ -78,6 +79,10 @@ func _ready() -> void:
 		_lock_until_intro()
 		hud.toast("Geh zum Empfang und sprich Frau Funke mit E an.", 9.0)
 	_debug_hooks()
+	if Game.intro_done and from_mission and Game.stamp_count() >= Game.mission_count() and not Game.ceremony_done:
+		await get_tree().create_timer(1.0).timeout
+		start_ceremony()
+		return
 	if Game.intro_done and FireApps.unread_count() > 0:
 		await get_tree().create_timer(1.2).timeout
 		var n := FireApps.unread_count()
@@ -447,10 +452,10 @@ func _spawn_player() -> void:
 	player.target_changed.connect(func(t: Interactable) -> void:
 		hud.set_prompt(t.prompt_text if t != null else ""))
 	hud.dialog_finished.connect(func() -> void:
-		if not _in_os and not _sitting:
+		if not _in_os and not _sitting and not _ceremony:
 			player.set_controls(true))
 	hud.pause_changed.connect(func(paused: bool) -> void:
-		if not paused and not _in_os and not _sitting:
+		if not paused and not _in_os and not _sitting and not _ceremony:
 			player.set_controls(true))
 
 
@@ -616,6 +621,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # ---------------------------------------------------------------- Gespräche
+## Abschlussfeier nach allen acht Einsätzen (siehe ceremony.gd)
+func start_ceremony() -> void:
+	if _ceremony:
+		return
+	_ceremony = true
+	if _marker:
+		_marker.visible = false
+	var c := Ceremony.new()
+	add_child(c)
+	c.start(self, player, hud, funke, func() -> void:
+		_ceremony = false
+		player.set_controls(true))
+
+
 func _say(who: String, lines: Array, blip: String = "dialog_blip") -> void:
 	player.set_controls(false)
 	hud.show_dialog(who, lines, blip)
@@ -640,6 +659,14 @@ func _talk_funke(_p: Node) -> void:
 			lines.append("Noch %d Stempel, dann bist du %s. Schau auch ins Postfach, ich schreibe dir nach jedem Einsatz." % [int(nr[0]) - n, nr[1]])
 	else:
 		lines = ["Alle %d Stempel! Ich bin stolz auf dich, %s. Deine Urkunde liegt im Brandschutz-Pass." % [total, Game.player_name]]
+		_say("Frau Funke", lines, "dialog_blip_high")
+		hud.dialog_finished.connect(func() -> void:
+			hud.choose_box("Abschlussfeier noch einmal?", ["Ja, feiern!", "Nein, danke"], func(i: int) -> void:
+				if i == 0:
+					start_ceremony()
+				else:
+					player.set_controls(true)), CONNECT_ONE_SHOT)
+		return
 	_say("Frau Funke", lines, "dialog_blip_high")
 
 
@@ -816,6 +843,17 @@ func _debug_hooks() -> void:
 		cam.make_current()
 		player.set_controls(false)
 		hud.visible = false
+	elif dbg.begins_with("ceremony"):
+		Game.intro_done = true
+		_unlock_all()
+		start_ceremony()
+		if dbg == "ceremony_auto":
+			for k in 400:
+				await get_tree().create_timer(0.5).timeout
+				if hud.is_dialog_open():
+					hud._active = false
+					hud._dialog.visible = false
+					hud.dialog_finished.emit()
 	elif dbg == "os":
 		Game.intro_done = true
 		_unlock_all()

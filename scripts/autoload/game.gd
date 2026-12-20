@@ -41,6 +41,7 @@ var mails_read: Dictionary = {}
 ## Draußen: gelöste Rallye-Stationen (id -> true) und gefundene Abzeichen ("0".."9" -> true)
 var outside_done: Dictionary = {}
 var badges: Dictionary = {}
+var ceremony_done: bool = false   # Abschlussfeier nach allen acht Einsätzen gesehen
 var next_scene_path: String = ""
 ## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
 var spawn_tag: String = ""
@@ -103,6 +104,7 @@ const ACHIEVEMENTS: Array = [
 	{"id": "quizmeister", "name": "Quizmeister", "text": "Im Quiz-Training alle zehn Fragen richtig beantwortet."},
 	{"id": "neugierig", "name": "Neugierig", "text": "Zehn verschiedene Dinge in der Lobby angesehen."},
 	{"id": "profi", "name": "Brandschutz-Profi", "text": "Alle acht Stempel gesammelt."},
+	{"id": "gefeiert", "name": "Ausgezeichnet!", "text": "Bei der Abschlussfeier die Urkunde bekommen."},
 	{"id": "rallye", "name": "Rallye-Champion", "text": "Draußen alle sieben Stationen der Brandschutz-Rallye geschafft."},
 	{"id": "entdecker", "name": "Stadtentdecker", "text": "Draußen alle zehn versteckten Löschi-Abzeichen gefunden."},
 ]
@@ -188,7 +190,7 @@ func save_game() -> void:
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
 		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "stamps": stamps,
 		"results": results, "achievements": achievements, "looked_at": looked_at, "quiz_best": quiz_best, "mails_read": mails_read,
-		"outside_done": outside_done, "badges": badges,
+		"outside_done": outside_done, "badges": badges, "ceremony_done": ceremony_done,
 	}))
 
 
@@ -220,6 +222,7 @@ func load_game() -> void:
 		if typeof(d) == TYPE_DICTIONARY:
 			set(key, d)
 	quiz_best = int(data.get("quiz_best", 0))
+	ceremony_done = bool(data.get("ceremony_done", false))
 
 
 func mission_count() -> int:

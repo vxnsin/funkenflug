@@ -237,6 +237,13 @@ def _():
     return cat(horn(440), horn(587)) * 2
 
 
+@sfx("fanfare")
+def _():
+    a = arp(["C5", "C5", "C5", "G5"], 0.13, "square", 0.32, 0.12, 0.5, 2.0)
+    b = mix(tone(freq("C6"), 0.7, "square", 0.5, 0.3, decay=1.5, vibrato=0.6), tone(freq("E5"), 0.7, "tri", vol=0.25, decay=1.5), tone(freq("G4"), 0.7, "tri", vol=0.2, decay=1.5))
+    return cat(a, silence(0.04), b)
+
+
 @sfx("smoke_detector")
 def _():
     one = cat(tone(3100, 0.12, "square", 0.5, 0.25, decay=0.2), silence(0.06))
