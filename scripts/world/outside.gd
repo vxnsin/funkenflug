@@ -74,6 +74,7 @@ const STATIONS := {
 	},
 }
 const STATION_ORDER := ["feuerwehr", "zufahrt", "grill", "kiosk", "roller", "sammelplatz", "hydrant"]
+const SideQuests := preload("res://scripts/world/outside_side_quests.gd")
 
 ## Verstecke der Löschi-Abzeichen
 const BADGES := [
@@ -99,6 +100,9 @@ var _parker: Node3D
 var _lbl_rallye: Label
 var _lbl_badges: Label
 var _free_rects: Array[Rect2] = []   # dort wachsen keine Bäume (Wege, Gebäude)
+var _side: Node                      # Nebenaufträge (outside_side_quests.gd)
+var _lbl_side: Label
+var _traffic_paused := false
 
 
 func _ready() -> void:
@@ -108,9 +112,16 @@ func _ready() -> void:
 	_build_street()
 	_build_neighbourhood()
 	_build_rallye()
+	_side = SideQuests.new()
+	add_child(_side)
+	_side.build(self)
+	_side.set_after = func(c: Callable) -> void: _after_dialog = c
+	_side.set_traffic = _set_traffic
+	_side.on_change = _update_ui
 	_build_paths()
 	_build_nature()
 	_spawn_player()
+	_side.bind(player, hud)
 	_build_ui()
 	_build_badges()
 	Sfx.play_music("theme_lobby", 1.5)
@@ -135,6 +146,8 @@ func _ready() -> void:
 		cam.make_current()
 	if dbg == "rallye":
 		_debug_rallye()
+	if dbg == "side":
+		_side.debug_run()
 	if dbg == "foot":
 		for n in get_children():
 			if n is Interactable and n.has_meta("model"):
@@ -283,7 +296,8 @@ func _build_street() -> void:
 	for i in 6:
 		solid_box(Vector3(0.6, 0.02, 7.6), Vector3(-2.75 + i * 1.1, 0.07, 26), _flat_col(Color("f1f1ec")), false)
 	# Fahrende Autos (hin und her auf der Straße)
-	var cars := [["fahrzeug_auto_gruen", -40.0, 6.0, 24.2], ["fahrzeug_krankenwagen", 30.0, -5.5, 28.0], ["fahrzeug_auto_blau", 10.0, 7.5, 24.2], ["fahrzeug_lkw", -20.0, -4.5, 28.0]]
+	# Rechtsverkehr: Richtung Osten (+x) fährt auf der südlichen Spur (z 28), Richtung Westen auf der nördlichen (z 24)
+	var cars := [["fahrzeug_auto_gruen", -40.0, 6.0, 28.0], ["fahrzeug_krankenwagen", 30.0, -5.5, 24.0], ["fahrzeug_auto_blau", 10.0, 7.5, 28.0], ["fahrzeug_lkw", -20.0, -4.5, 24.0]]
 	for c: Array in cars:
 		var dir := E if c[2] > 0 else W
 		var car := prop(c[0], Vector3(c[1], 0, c[3]), dir, false)
@@ -375,7 +389,8 @@ func _build_board(p: Vector3) -> void:
 			if not Game.outside_done.has(id):
 				left.append(STATIONS[id]["who"])
 		var lines := ["Willkommen zur Brandschutz-Rallye! Draußen warten sieben Stationen auf dich. Lauf zu den Ausrufezeichen und beantworte die Fragen.",
-			"Außerdem sind zehn goldene Löschi-Abzeichen versteckt. Schau auch mal in die Ecken!"]
+			"Außerdem sind zehn goldene Löschi-Abzeichen versteckt. Schau auch mal in die Ecken!",
+			"Freiwillige Nebenaufträge: Hausmeister Kowalski vor der Firma, eine Passantin an der Bushaltestelle und Fahrlehrer Herr Kaya an der Straße brauchen deine Hilfe."]
 		if left.is_empty():
 			lines.append("Du hast alle Stationen geschafft. Klasse!")
 		else:
@@ -473,12 +488,26 @@ func _build_ui() -> void:
 	_lbl_badges = UiTheme.label("", 14, UiTheme.C_WHITE)
 	r2.add_child(_lbl_badges)
 	box.add_child(r2)
+	var r3 := HBoxContainer.new()
+	r3.add_theme_constant_override("separation", 6)
+	r3.add_child(PixelIcons.rect("flame", 18))
+	_lbl_side = UiTheme.label("", 14, UiTheme.C_WHITE)
+	r3.add_child(_lbl_side)
+	box.add_child(r3)
 	_update_ui()
 
 
 func _update_ui() -> void:
 	_lbl_rallye.text = "Stationen: %d / %d" % [Game.outside_done.size(), STATIONS.size()]
 	_lbl_badges.text = "Abzeichen: %d / %d" % [Game.badges.size(), BADGES.size()]
+	_lbl_side.text = "Nebenaufträge: %d von %d" % [SideQuests.done_count(), SideQuests.IDS.size()]
+
+
+## Normaler Verkehr anhalten und ausblenden (während der Rettungsgasse) oder wieder fahren lassen.
+func _set_traffic(paused: bool) -> void:
+	_traffic_paused = paused
+	for c: Dictionary in _cars:
+		(c["n"] as Node3D).visible = not paused
 
 
 # ---------------------------------------------------------------- Stationen
@@ -621,6 +650,8 @@ func _enter_company() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	for c: Dictionary in _cars:
+		if _traffic_paused:
+			break
 		var n: Node3D = c["n"]
 		n.position.x += float(c["v"]) * delta
 		if absf(n.position.x) > 56.0:

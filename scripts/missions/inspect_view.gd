@@ -72,7 +72,10 @@ func setup(model: Node3D, hs: Array, view_size: Vector2) -> void:
 		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.98, 0.75, 0.2, 0.92), Color("1d1f23"), 2, 2))
 		b.add_theme_stylebox_override("hover", UiTheme.box(Color(1.0, 0.9, 0.4, 1.0), Color("1d1f23"), 2, 2))
 		add_child(b)
-		var rec := {"pos": p, "label": h["label"], "text": h["text"], "seen": false, "btn": b}
+		# Normale der Box-Seite, auf der die Lupe sitzt (größte Komponente von rel)
+		var ax := rel.abs()
+		var nrm := Vector3(signf(rel.x), 0, 0) if ax.x >= ax.y and ax.x >= ax.z else (Vector3(0, signf(rel.y), 0) if ax.y >= ax.z else Vector3(0, 0, signf(rel.z)))
+		var rec := {"pos": p, "nrm": nrm, "label": h["label"], "text": h["text"], "seen": false, "btn": b}
 		hotspots.append(rec)
 		b.pressed.connect(func() -> void: _reveal(rec))
 	_update_cam()
@@ -139,7 +142,8 @@ func _update_cam() -> void:
 		var b: Button = h["btn"]
 		var p: Vector3 = h["pos"]
 		var to_cam := (cam.position - p).normalized()
-		var facing := p.normalized().dot(to_cam) > -0.15 or p.length() < 0.1
+		var nrm: Vector3 = h["nrm"]
+		var facing := nrm == Vector3.ZERO or nrm.dot(to_cam) > -0.2
 		var sp := cam.unproject_position(p)
 		b.visible = facing and not cam.is_position_behind(p)
 		b.position = sp - b.custom_minimum_size / 2.0

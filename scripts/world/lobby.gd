@@ -203,11 +203,11 @@ func _build_stamp_wall() -> void:
 	sign_text("DEINE STEMPEL", Vector3(cx, 2.62, -HALF_Z + 0.03), S, 0.17, UiTheme.C_DARK_RED)
 	var paper := pixel_material("papier")
 	for i in Game.mission_count():
-		var col := i % 4
-		var row := i / 4
-		var x := cx - 1.35 + col * 0.9
+		var col := i % 5
+		var row := i / 5
+		var x := cx - 1.44 + col * 0.72
 		var y := 2.0 - row * 0.72
-		var card := solid_box(Vector3(0.74, 0.6, 0.02), Vector3(x, y, -HALF_Z + 0.06), paper, false)
+		var card := solid_box(Vector3(0.64, 0.6, 0.02), Vector3(x, y, -HALF_Z + 0.06), paper, false)
 		card.set_meta("audit_skip", true)
 		var done: bool = Game.stamps[i]
 		sign_text("M%d" % (i + 1), Vector3(x, y + 0.14, -HALF_Z + 0.07), S, 0.15, Color("1d1f23"))
@@ -562,7 +562,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # ---------------------------------------------------------------- Gespräche
-## Abschlussfeier nach allen acht Einsätzen (siehe ceremony.gd)
+## Abschlussfeier nach allen Einsätzen (siehe ceremony.gd)
 func start_ceremony() -> void:
 	if _ceremony:
 		return

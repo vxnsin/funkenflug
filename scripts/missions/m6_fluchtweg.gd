@@ -21,6 +21,18 @@ var _alarm_snd: AudioStreamPlayer
 var _red: OmniLight3D
 var _notaus: Interactable
 var _aufzug: Interactable
+var _chain: Node3D
+var _notaus_t := 0.0
+var _lock: Node3D
+## Tipps für die noch nicht gemeldeten Mängel (Taste H zeigt den nächsten)
+const HINTS := {
+	"kette": "Geh im Flur ganz nach hinten zur grünen Notausgangstür am Ende. Drück dort E und schau dir die Tür genau an.",
+	"plakat": "Schau oben an der Wand mit den Türen EINKAUF und CHEFIN. Hängt da überall ein grüner Pfeil? Drück E bei dem, was komisch aussieht.",
+	"flur": "Neben der Tür EINKAUF steht etwas im Flur, das da nicht hingehört. Drück E am Kopierer.",
+	"pruefung": "Neben der Tür BESPRECHUNG hängt ein Feuerlöscher. Nimm ihn mit E in die Hand und lies die Prüfplakette.",
+	"plan_fehlt": "Zwischen den Türen IT und ARCHIV hängt ein Bilderrahmen. Drück E und schau, was drin ist.",
+}
+const ASK := ["Das ist ein Mangel: melden", "Das ist in Ordnung"]
 
 
 func _setup() -> void:
@@ -63,31 +75,23 @@ func _build() -> void:
 		_exit_arrow(Vector3(float(a[0]), 2.2, float(a[1])), a[2] as Vector3)
 	# --- Mangel 1: Notausgang mit Kette verschlossen
 	_notaus = make_door("flucht", Vector3(HX - 0.08, 0, 0), W, 1.0, "Untersuchen")
-	var chain := Node3D.new()
-	_notaus.add_child(chain)
-	var cm := pixel_material("metall", 6.0)
-	for k in 2:
-		var link := MeshInstance3D.new()
-		var lb := BoxMesh.new()
-		lb.size = Vector3(1.0, 0.05, 0.04)
-		link.mesh = lb
-		link.material_override = cm
-		link.position = Vector3(0.5, 1.0, -0.09)
-		link.rotation.z = 0.35 if k == 0 else -0.35
-		chain.add_child(link)
-	var lock := MeshInstance3D.new()
-	var lkm := BoxMesh.new()
-	lkm.size = Vector3(0.12, 0.14, 0.06)
-	lock.mesh = lkm
-	lock.material_override = pixel_material("dunkel")
-	lock.position = Vector3(0.5, 0.92, -0.11)
-	chain.add_child(lock)
+	_chain = Node3D.new()
+	_notaus.add_child(_chain)
+	_lock = _build_chain(_chain)
 	_register(_notaus, "hazard", "kette", "Die Notausgangstür ist mit einer Kette und einem Vorhängeschloss gesichert.",
 		"Notausgänge müssen sich jederzeit von innen ohne Schlüssel öffnen lassen. Eine Kette kann im Brandfall Leben kosten.",
-		func() -> void: _vanish(chain))
+		func(next: Callable) -> void:
+			_vanish(_lock)
+			toast("Kowalski knipst das Schloss auf. Die lose Kette hängt noch am Bügel, er holt gleich Werkzeug.", 4.5)
+			next.call(),
+		[{"pos": Vector3(-0.6, 0.1, -1), "label": "Kette", "text": "Eine dicke Kette quer über die Tür. So geht sie nicht auf."},
+		 {"pos": Vector3(0.0, -0.1, -1), "label": "Schloss", "text": "Ein Vorhängeschloss. Wer hat den Schlüssel? Im Notfall niemand."}],
+		_kette_node)
 	var nl := place("schild_notausgang", Vector3(HX, 2.55, 0), W, "wall", "Untersuchen", 1.2)
 	_register(nl, "safe", "leuchte", "Über der Tür leuchtet ein grünes Notausgangsschild.",
-		"Rettungszeichenleuchten haben einen Akku und leuchten auch bei Stromausfall. Alles richtig.")
+		"Rettungszeichenleuchten haben einen Akku und leuchten auch bei Stromausfall. Alles richtig.", Callable(),
+		[{"pos": Vector3(0, 0.2, -1), "label": "Leuchte", "text": "Hell und grün. Das Akku-Lämpchen daneben ist an."},
+		 {"pos": Vector3(0, -0.8, -1), "label": "Zeichen", "text": "Laufende Person zur Tür. Hier geht es raus."}])
 	# --- Mangel 2: Rettungszeichen mit Plakat überklebt
 	_exit_arrow(Vector3(5.5, 2.2, -HZ), S)
 	var plakat := solid_box(Vector3(0.9, 0.5, 0.02), Vector3(5.5, 2.2, -HZ + 0.045), pixel_material("papier"), true) as Interactable
@@ -96,35 +100,78 @@ func _build() -> void:
 	var pl_txt := sign_text("SOMMERFEST!", Vector3(5.5, 2.22, -HZ + 0.055), S, 0.11, UiTheme.C_RED)
 	_register(plakat, "hazard", "plakat", "Über einem Schild hängt ein Plakat für das Sommerfest. Darunter schaut etwas Grünes hervor.",
 		"Das Plakat verdeckt ein Rettungszeichen. Fluchtwegschilder müssen immer gut sichtbar sein, sonst findet im Rauch niemand den Weg.",
-		func() -> void:
-			_vanish(plakat)
-			_vanish(pl_txt))
+		func(next: Callable) -> void:
+			var it: Dictionary = items["plakat"]
+			it["next"] = next
+			if not it.has("base"):
+				it["base"] = [plakat.position.y, pl_txt.position.y]
+			var y0: float = it["base"][0]
+			var ty0: float = it["base"][1]
+			_fix_drag("plakat", "Plakat vom Rettungszeichen abreißen", Vector2.DOWN, func(t: float) -> void:
+				plakat.position.y = y0 - t * 0.45
+				plakat.rotation.z = t * 0.5
+				pl_txt.position.y = ty0 - t * 0.45
+				pl_txt.rotation.z = t * 0.5, func() -> void:
+				Sfx.play("pickup")
+				_vanish(plakat)
+				_vanish(pl_txt)
+				toast("Ratsch! Jetzt sieht man den grünen Pfeil wieder.", 3.0)
+				next.call(), 260.0),
+		[{"pos": Vector3(0.2, 0.35, -1), "label": "Plakat", "text": "Werbung für das Sommerfest, einfach mit Klebeband an die Wand geklebt."},
+		 {"pos": Vector3(0.0, -0.55, -1), "label": "Unterkante", "text": "Darunter schaut ein grünes Schild hervor: ein Rettungszeichen!"}],
+		_plakat_node)
 	# --- Mangel 3: Flur zugestellt
 	var dr := place("moebel_drucker", Vector3(2.85, 0, -HZ + 0.45), S, "floor", "Untersuchen")
 	var k1 := place("moebel_kartons_stapel", Vector3(3.9, 0, -HZ + 0.5), S)
 	var k2 := place("moebel_kartons_stapel", Vector3(3.9, 0, -HZ + 0.5), S, "top", "", 1.0, k1)
 	_register(dr, "hazard", "flur", "Ein ausrangierter Kopierer und Kartons stehen im Flur. Der Fluchtweg ist nur noch halb so breit.",
 		"Fluchtwege dürfen nicht eingeengt werden. Im Ernstfall laufen hier viele Menschen gleichzeitig, auch im Rauch.",
-		func() -> void:
+		func(next: Callable) -> void:
+			toast("Kowalski holt Kopierer und Kartons mit dem Rollwagen ab.", 3.5)
 			_vanish(dr)
 			_vanish(k1)
-			_vanish(k2))
+			_vanish(k2)
+			next.call(),
+		[{"pos": Vector3(0, 1, 0), "label": "Zettel", "text": "Auf dem Deckel klebt ein Zettel: Defekt, bitte abholen."},
+		 {"pos": Vector3(1, -0.3, 0), "label": "Breite", "text": "Kopierer und Kartons nehmen den halben Flur ein."}])
 	# --- Mangel 4: Feuerlöscher mit abgelaufener Prüfung
 	var fl := place("item_feuerloescher_abc", Vector3(-5.8, 0.9, HZ), N, "wall", "Untersuchen", 1.2)
 	place("schild_loescher", Vector3(-5.8, 1.75, HZ), N, "wall", "", 1.0, null, false)
 	_register(fl, "hazard", "pruefung", "Ein Feuerlöscher. Auf der Prüfplakette steht: Nächste Prüfung 03/2019.",
-		"Feuerlöscher müssen spätestens alle zwei Jahre geprüft werden. Ob dieser noch funktioniert, weiß niemand.")
+		"Feuerlöscher müssen spätestens alle zwei Jahre geprüft werden. Ob dieser noch funktioniert, weiß niemand.",
+		func(next: Callable) -> void:
+			var it: Dictionary = items["pruefung"]
+			it["next"] = next
+			if not it.has("base"):
+				it["base"] = fl.position.y
+			var y0: float = it["base"]
+			_fix_drag("pruefung", "Alten Löscher vom Haken heben", Vector2.UP, func(t: float) -> void:
+				fl.position.y = y0 + t * 0.14, func() -> void:
+				Sfx.play("pickup")
+				_vanish(fl)
+				toast("Den alten Löscher nimmt Kowalski mit. Er hängt gleich einen geprüften auf.", 3.5)
+				get_tree().create_timer(2.5).timeout.connect(func() -> void:
+					place("item_feuerloescher_abc", Vector3(-5.8, 0.9, HZ), N, "wall", "", 1.2, null, false))
+				next.call(), 220.0),
+		[{"pos": Vector3(0, 0.0, -1), "label": "Prüfplakette", "text": "Nächste Prüfung: 03/2019. Das ist seit Jahren abgelaufen!"},
+		 {"pos": Vector3(0, 0.85, -1), "label": "Sicherung", "text": "Die Plombe ist dran. Aber ob er noch Druck hat, weiß niemand."}])
 	# --- Mangel 5: Fluchtplan fehlt
 	var rahmen := place("deko_bilderrahmen", Vector3(6.6, 1.5, HZ), N, "wall", "Untersuchen", 1.4)
 	_register(rahmen, "hazard", "plan_fehlt", "Ein leerer Bilderrahmen. Darin klebt ein Zettel: Fluchtplan wird überarbeitet.",
-		"In jedem Flur muss ein aktueller Flucht- und Rettungsplan hängen. Er zeigt, wo man ist und wie man nach draußen kommt.")
+		"In jedem Flur muss ein aktueller Flucht- und Rettungsplan hängen. Er zeigt, wo man ist und wie man nach draußen kommt.", Callable(),
+		[{"pos": Vector3(0, 0.1, -1), "label": "Zettel", "text": "Fluchtplan wird überarbeitet. Der Rahmen ist leer."},
+		 {"pos": Vector3(0.6, -0.6, -1), "label": "Ecke", "text": "Der Zettel ist schon ganz vergilbt. Das hängt hier seit Monaten."}])
 	# --- In Ordnung
 	var plan := place("schild_fluchtplan", Vector3(-1.4, 1.5, -HZ), S, "wall", "Untersuchen", 1.3)
 	_register(plan, "safe", "plan", "Ein Flucht- und Rettungsplan. Ein roter Punkt zeigt: Sie sind hier.",
-		"Der Plan ist aktuell und gut lesbar. Genau so soll es sein.")
+		"Der Plan ist aktuell und gut lesbar. Genau so soll es sein.", Callable(),
+		[{"pos": Vector3(0, 0.1, -1), "label": "Roter Punkt", "text": "Sie sind hier: Verwaltung, 1. OG."},
+		 {"pos": Vector3(0.8, -0.3, -1), "label": "Grüne Pfeile", "text": "Zwei Wege nach draußen: Treppenhaus und Notausgang am Flurende."}])
 	var hyd := place("moebel_wandhydrant", Vector3(-6.0, 0.95, -HZ), S, "wall", "Untersuchen")
 	_register(hyd, "safe", "hydrant", "Ein Wandhydrant mit Schlauch. Davor ist alles frei.",
-		"Der Wandhydrant ist frei zugänglich. Alles in Ordnung.")
+		"Der Wandhydrant ist frei zugänglich. Alles in Ordnung.", Callable(),
+		[{"pos": Vector3(0, 0.2, -1), "label": "Schlauch", "text": "Ordentlich aufgerollt und griffbereit."},
+		 {"pos": Vector3(0, -0.9, -1), "label": "Davor", "text": "Nichts steht im Weg. Die Klappe geht sofort auf."}])
 	# --- Aufzug an der Westwand
 	var met := pixel_material("metall", 3.0)
 	_aufzug = solid_box(Vector3(0.06, 2.1, 1.2), Vector3(-HX + 0.03, 1.05, -0.9), met, true) as Interactable
@@ -137,7 +184,10 @@ func _build() -> void:
 	plate.set_meta("audit_skip", true)
 	sign_plate("IM BRANDFALL\nAUFZUG NICHT BENUTZEN", Vector3(-HX, 1.45, 0.75), E, 0.11, "fire")
 	_register(_aufzug, "safe", "aufzug", "Ein Aufzug. Daneben hängt das Schild: Im Brandfall Aufzug nicht benutzen.",
-		"Das Schild ist Pflicht und richtig. Im Brandfall nimmt man immer die Treppe.")
+		"Das Schild ist Pflicht und richtig. Im Brandfall nimmt man immer die Treppe.", Callable(),
+		[{"pos": Vector3(0.6, 0.38, -1), "label": "Schild", "text": "Im Brandfall Aufzug nicht benutzen. Gut sichtbar neben der Tür."},
+		 {"pos": Vector3(-0.4, 0.0, -1), "label": "Tür", "text": "Ein ganz normaler Aufzug. Die Tür ist zu."}],
+		_aufzug_node)
 	# --- Draußen: Rasen und Sammelplatz hinter dem Notausgang
 	solid_box(Vector3(14.0, 0.2, 16.0), Vector3(HX + 7.3, -0.1, 0), pixel_material("gras", 2.0), true)
 	place("prop_sammelplatz_schild", Vector3(HX + 6.5, 0, 0), W)
@@ -147,6 +197,9 @@ func _build() -> void:
 	place("figur_kollegin", Vector3(HX + 5.6, 0, -1.4), W, "floor", "", 1.0, null, false)
 	place("figur_kollege", Vector3(HX + 5.8, 0, 1.5), W, "floor", "", 1.0, null, false)
 	set_tasks(["Mängel melden: 0 von %d" % TOTAL])
+	_update_hints()
+	if OS.get_environment("LNA_DEBUG").begins_with("m6:inspect"):
+		_debug_inspect()
 
 
 ## Grünes Rettungszeichen mit weißem Pfeil nach Osten (+x), flach an einer Nord- oder Südwand.
@@ -169,8 +222,10 @@ func _exit_arrow(pos: Vector3, facing: Vector3) -> void:
 		add_child(mi)
 
 
-func _register(body: Interactable, kind: String, id: String, desc: String, expl: String, on_hit: Callable = Callable()) -> void:
-	items[id] = {"kind": kind, "desc": desc, "expl": expl, "done": false, "body": body, "on_hit": on_hit}
+## on_hit: Callable(next) zum Beheben nach dem Melden, ruft am Ende next auf. hs: Lupen-Punkte.
+## model: null (Modell des Körpers) oder Callable, das ein Node3D für die Nahansicht baut.
+func _register(body: Interactable, kind: String, id: String, desc: String, expl: String, on_hit: Callable = Callable(), hs: Array = [], model: Variant = null) -> void:
+	items[id] = {"kind": kind, "desc": desc, "expl": expl, "done": false, "body": body, "on_hit": on_hit, "hs": hs, "model": model}
 	body.interacted.connect(func(_p: Node) -> void: _inspect(id))
 
 
@@ -191,9 +246,19 @@ func _inspect(id: String) -> void:
 			penalty(15, "Niemals den Aufzug! Fällt der Strom aus, sitzt du im verrauchten Schacht fest. Folge den grünen Schildern zum Notausgang.")
 		return
 	var it: Dictionary = items[id]
-	if it["done"]:
+	if _busy > 0:
 		return
-	choose("Du schaust genau hin", str(it["desc"]), ["Das ist ein Mangel: melden", "Das ist in Ordnung"], func(a: int) -> void:
+	if it["done"]:
+		if it.get("fixing", false):
+			(it["on_hit"] as Callable).call(it["next"])  # Hand-Bewegung fortsetzen
+		return
+	var body: Interactable = it["body"]
+	var model: Variant = null
+	if it["model"] is Callable:
+		model = (it["model"] as Callable).call()
+	else:
+		model = str(body.get_meta("model", "moebel_kartons_stapel"))
+	inspect(model, "Du schaust genau hin", str(it["desc"]), it["hs"], ASK, func(a: int) -> void:
 		var hazard: bool = it["kind"] == "hazard"
 		it["done"] = true
 		(it["body"] as Interactable).prompt_text = ""
@@ -208,22 +273,126 @@ func _inspect(id: String) -> void:
 			it["done"] = false
 			(it["body"] as Interactable).prompt_text = "Untersuchen"
 			Sfx.play("ui_error")
-			toast("Hmm. Schau noch einmal ganz genau hin ...", 3.0))
+			toast("Hmm. Schau noch einmal ganz genau hin ...", 3.0), true)
 
 
 func _hit(id: String) -> void:
 	var it: Dictionary = items[id]
 	found += 1
 	rename_task(0, "Mängel melden: %d von %d" % [found, TOTAL])
+	_update_hints()
 	Sfx.play("success")
 	var cb: Callable = it["on_hit"]
-	if cb.is_valid():
-		cb.call()
-	if found >= TOTAL:
-		task_done(0)
-		say("Löschi", ["Mangel erkannt! %s" % it["expl"], "Das waren alle fünf. Hausmeister Kowalski kümmert sich darum."], _start_alarm)
-	else:
-		say("Löschi", ["Mangel erkannt! %s" % it["expl"], "Kowalski ist informiert. Noch %d Mängel." % (TOTAL - found)])
+	var after := func() -> void:
+		if found >= TOTAL:
+			task_done(0)
+			say("Löschi", ["Das waren alle fünf. Hausmeister Kowalski kümmert sich um den Rest."], _start_alarm)
+	var lines := ["Mangel erkannt! %s" % it["expl"]]
+	if found < TOTAL:
+		lines.append("Kowalski ist informiert. Noch %d Mängel." % (TOTAL - found))
+	say("Löschi", lines, func() -> void:
+		if cb.is_valid():
+			cb.call(after)
+		else:
+			after.call())
+
+
+## Startet (oder setzt nach Loslassen fort) eine Hand-Bewegung zum Beheben. Der Fortschritt bleibt im Eintrag,
+## der Körper zeigt so lange den Hinweis, bis die Bewegung fertig ist (dann E drücken zum Weitermachen).
+func _fix_drag(id: String, text: String, axis: Vector2, apply: Callable, done: Callable, len_px: float) -> void:
+	var it: Dictionary = items[id]
+	it["fixing"] = true
+	var body: Interactable = it["body"]
+	body.prompt_text = text
+	drag(text, axis, func(t: float) -> void:
+		it["t"] = t
+		apply.call(t), func() -> void:
+		it["fixing"] = false
+		body.prompt_text = ""
+		done.call(), len_px, float(it.get("t", 0.0)))
+
+
+func _update_hints() -> void:
+	for id: String in HINTS:
+		if not items.has(id) or not items[id]["done"]:
+			set_hints([str(HINTS[id])])
+			return
+	set_hints([""])
+
+
+# ---------------------------------------------------------------- Modelle für die Nahansicht
+func _box(size: Vector3, pos: Vector3, mat: Material, parent: Node3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+## Kette quer über das Türblatt (lokale Koordinaten der Tür), gibt das Vorhängeschloss zurück.
+func _build_chain(chain: Node3D) -> Node3D:
+	var cm := pixel_material("metall", 6.0)
+	for k in 2:
+		var link := _box(Vector3(1.0, 0.05, 0.04), Vector3(0.5, 1.0, -0.09), cm, chain)
+		link.rotation.z = 0.35 if k == 0 else -0.35
+	return _box(Vector3(0.12, 0.14, 0.06), Vector3(0.5, 0.92, -0.11), pixel_material("dunkel"), chain)
+
+
+func _kette_node() -> Node3D:
+	var root := Node3D.new()
+	root.add_child(load_model("tuer_blatt_flucht"))
+	var ch := Node3D.new()
+	root.add_child(ch)
+	var lk := _build_chain(ch)
+	if not is_instance_valid(_lock) or _lock.is_queued_for_deletion():
+		lk.queue_free()
+	return root
+
+
+func _plakat_node() -> Node3D:
+	var root := Node3D.new()
+	# Stück Flurwand dahinter, damit man sieht, wo das Plakat klebt
+	_box(Vector3(1.2, 0.9, 0.3), Vector3(0, 0, 0.185), pixel_material("wand"), root)
+	_box(Vector3(0.7, 0.3, 0.03), Vector3(0, -0.14, 0.02), pixel_material("gruen"), root)
+	_box(Vector3(0.9, 0.5, 0.02), Vector3(0, 0.06, 0), pixel_material("papier"), root)
+	var l := Label3D.new()
+	l.text = "SOMMERFEST!"
+	l.font_size = 64
+	l.pixel_size = 0.0016
+	l.modulate = UiTheme.C_RED
+	l.outline_size = 0
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	l.position = Vector3(0, 0.1, -0.012)
+	l.rotation.y = PI
+	root.add_child(l)
+	var l2 := l.duplicate() as Label3D
+	l2.text = "Freitag, 15 Uhr, Innenhof"
+	l2.font_size = 28
+	l2.modulate = Color("1d1f23")
+	l2.position = Vector3(0, -0.04, -0.012)
+	root.add_child(l2)
+	return root
+
+
+func _aufzug_node() -> Node3D:
+	var root := Node3D.new()
+	_box(Vector3(1.2, 2.1, 0.06), Vector3(-0.55, 0, 0), pixel_material("metall", 3.0), root)
+	_box(Vector3(0.02, 2.1, 0.07), Vector3(-0.55, 0, 0), pixel_material("dunkel"), root)
+	_box(Vector3(0.9, 0.5, 0.02), Vector3(0.65, 0.4, 0), pixel_material("papier"), root)
+	var l := Label3D.new()
+	l.text = "IM BRANDFALL\nAUFZUG NICHT\nBENUTZEN"
+	l.font_size = 48
+	l.pixel_size = 0.0025
+	l.modulate = UiTheme.C_RED
+	l.outline_size = 0
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	l.position = Vector3(0.65, 0.4, -0.015)
+	l.rotation.y = PI
+	root.add_child(l)
+	return root
 
 
 func _start_alarm() -> void:
@@ -238,6 +407,8 @@ func _start_alarm() -> void:
 	exit_leaf.prompt_text = "Zum Treppenhaus"
 	_exit_hook = _main_exit
 	_notaus.prompt_text = "Notausgang öffnen"
+	set_hints(["Am Treppenhaus ist Rauch. Folge den grünen Pfeilen nach rechts bis zum Notausgang am Flurende. Drück E an der Tür und schieb die Kette mit der Maus weg.",
+		"Geh durch den Notausgang raus auf die Wiese zum Sammelplatz-Schild."])
 	_aufzug.prompt_text = "Aufzug rufen"
 	audit_late("m6_alarm")
 	say("Lautsprecher", ["Achtung, Feueralarm! Bitte verlassen Sie sofort das Gebäude über die gekennzeichneten Fluchtwege."],
@@ -252,12 +423,21 @@ func _main_exit() -> void:
 
 
 func _open_notaus() -> void:
-	if _notaus.prompt_text == "":
+	if _notaus.prompt_text == "" or _drag_apply.is_valid():
 		return
-	_notaus.prompt_text = ""
-	door_open(_notaus, true)
-	Sfx.play("ui_confirm")
-	task_done(0)
+	var cy := 0.0
+	drag("Kette vom Bügel schieben und die Tür aufdrücken", Vector2.RIGHT, func(t: float) -> void:
+		_notaus_t = t
+		if is_instance_valid(_chain):
+			var c := clampf(t / 0.5, 0.0, 1.0)
+			_chain.position.y = cy - c * 0.9
+			_chain.rotation.z = c * 0.6
+			_chain.visible = c < 1.0
+		_notaus.rotation.y = deg_to_rad(105.0) * clampf((t - 0.5) / 0.5, 0.0, 1.0), func() -> void:
+		_notaus.prompt_text = ""
+		Sfx.play("door_open")
+		task_done(0)
+		toast("Die Tür ist offen. Raus und weiter zum Sammelplatz!", 3.0), 320.0, _notaus_t)
 
 
 func _tick(_delta: float) -> void:
@@ -285,17 +465,23 @@ func _quiz() -> void:
 
 
 func _debug_auto() -> void:
-	for id: String in ["kette", "plakat", "flur", "pruefung", "plan", "hydrant", "aufzug", "leuchte", "plan_fehlt"]:
+	for id: String in ["kette", "plakat", "flur", "plan", "hydrant", "aufzug", "leuchte", "plan_fehlt", "pruefung"]:
 		_dbg_answer = 0 if items[id]["kind"] == "hazard" else 1
 		_inspect(id)
-		await get_tree().create_timer(0.3).timeout
-		while _busy > 0 or hud.is_dialog_open():
-			await get_tree().create_timer(0.1).timeout
+		if id == "pruefung":
+			await _dbg_cancel(id)
+		for k in 3:
+			await get_tree().create_timer(0.2).timeout
+			while _busy > 0 or hud.is_dialog_open() or _drag_apply.is_valid():
+				await get_tree().create_timer(0.1).timeout
 	while phase != 2:
 		await get_tree().create_timer(0.2).timeout
 	await get_tree().create_timer(0.6).timeout
 	_inspect("kette")
-	await get_tree().create_timer(1.0).timeout
+	await _dbg_cancel("kette")
+	while _drag_apply.is_valid():
+		await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.3).timeout
 	# Echter Durchgangstest durch die geöffnete Notausgangstür (kein Teleport)
 	player.global_position = Vector3(HX - 1.2, 0.05, 0)
 	await get_tree().physics_frame
@@ -304,3 +490,26 @@ func _debug_auto() -> void:
 	player.set_controls(false)
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", Vector3(HX + 4.0, 0.05, 0), 1.5)
+
+
+## Testhilfe: LNA_DEBUG=m6:inspect (Feuerlöscher) oder m6:inspect:<id> öffnet die Nahansicht.
+func _debug_inspect() -> void:
+	await get_tree().create_timer(1.0).timeout
+	for k in 12:
+		if hud.is_dialog_open():
+			hud._advance()
+		await get_tree().create_timer(0.1).timeout
+	var parts := OS.get_environment("LNA_DEBUG").split(":")
+	_inspect(parts[2] if parts.size() > 2 else "pruefung")
+
+
+## Testhilfe: Loslassen mitten in der Hand-Bewegung, dann mit E weitermachen.
+func _dbg_cancel(id: String) -> void:
+	while not _drag_apply.is_valid():
+		await get_tree().create_timer(0.05).timeout
+	await get_tree().create_timer(0.15).timeout
+	_drag_end()
+	var b: Interactable = items[id]["body"]
+	print("M6 cancel %s prompt='%s' door=%.2f" % [id, b.prompt_text, _notaus.rotation.y])
+	await get_tree().create_timer(0.5).timeout
+	_inspect(id)

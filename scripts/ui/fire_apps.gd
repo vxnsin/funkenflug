@@ -322,7 +322,9 @@ static func mail_list() -> Array:
 		4: ["Frau Funke", "Großes Lob", "%s, der Ernstfall im Logistikzentrum war vorbildlich. Ich möchte dich jetzt als Brandschutzhelfer ausbilden. Vorher machen wir noch einen Kontrollgang durch die Fluchtwege (M6)."],
 		5: ["Frau Funke", "Dein erster Azubi", "Ab morgen ist Tim bei uns, er ist ganz neu. Zeig ihm bitte in der Werkstatt, wie man richtig mit Löschern umgeht (M7). Du schaffst das, %s!"],
 		6: ["Tim", "Danke!", "Hey %s, danke, dass du so geduldig mit mir warst. Ich hänge benutzte Löscher nie wieder zurück, versprochen. :)"],
-		7: ["Frau Funke", "Deine Urkunde", "%s, du hast alle Einsätze geschafft! Deine Urkunde findest du im Brandschutz-Pass. Ich bin sehr stolz auf dich."],
+		7: ["Frau Sommer, Berufsschule", "Probealarm am Mittwoch", "Hallo %s,\n\nFrau Funke hat erzählt, wie gut du in der Nachtschicht warst. Am Mittwoch haben wir in der Berufsschule einen Probealarm, und du bist bei uns Ordnungsdienst (M9). Ich zähle auf dich!\n\nViele Grüße\nFrau Sommer"],
+		8: ["Frau Funke", "Erste Hilfe in der Kantine", "%s, eine wichtige Sache fehlt noch: Erste Hilfe bei Verbrennungen. In der Kantine wird es nämlich gleich ernst (M10). Denk dran: kühlen mit handwarmem Wasser, kein Eis!"],
+		9: ["Frau Funke", "Deine Urkunde", "%s, du hast alle Einsätze geschafft! Deine Urkunde findest du im Brandschutz-Pass. Ich bin sehr stolz auf dich."],
 	}
 	for i: int in follow:
 		if Game.stamps[i]:

@@ -773,6 +773,24 @@ def _():
     return mission_song(84, a, b, pa, pb, "half", "updown", DR_NIGHT, lead_kind="tri", lead_vol=0.32, arp_vol=0.07, bass_vol=0.3, lead_octave=4)
 
 
+@music("theme_m9")  # Räumungsübung: Schulhof, lebhaft und ordentlich
+def _():
+    a = [("E", "maj"), ("B", "maj"), ("C#", "min"), ("A", "maj")] * 2
+    b = [("A", "maj"), ("B", "maj"), ("G#", "min"), ("C#", "min"), ("F#", "min"), ("B", "maj"), ("E", "maj"), ("B", "dom7")]
+    pa = [[(0, 0.5, 1), (1, 0.5, 1), (2, 1, 1), (1, 0.5, 1), (0, 0.5, 1), (2, 1, 0)], [(2, 1, 1), (0, 1, 1), (1, 2, 1)]]
+    pb = [[(2, 0.5, 0), (1, 0.5, 0), (0, 1, 1), (2, 1, 0), (1, 1, 0)], [(0, 1, 1), (1, 1, 1), (2, 2, 1)]]
+    return mission_song(120, a, b, pa, pb, "eighths", "up", DR_MARCH, lead_kind="square", lead_duty=0.125, lead_vol=0.2, arp_vol=0.08, bass_vol=0.3, lead_octave=5)
+
+
+@music("theme_m10")  # Erste Hilfe: ruhig, warm, konzentriert
+def _():
+    a = [("G", "maj"), ("E", "min"), ("C", "maj"), ("D", "maj")] * 2
+    b = [("C", "maj"), ("D", "maj"), ("B", "min"), ("E", "min"), ("A", "min"), ("D", "maj"), ("G", "maj"), ("D", "dom7")]
+    pa = [[(0, 1.5, 1), (1, 0.5, 1), (2, 2, 0)], [(1, 1, 1), (0, 1, 1), (2, 2, 0)]]
+    pb = [[(2, 1, 0), (1, 1, 0), (0, 2, 1)], [(0, 0.5, 1), (1, 0.5, 1), (2, 1, 1), (1, 2, 1)]]
+    return mission_song(98, a, b, pa, pb, "half", "updown", DR_SNEAK, lead_kind="tri", lead_vol=0.3, arp_vol=0.08, bass_vol=0.28, lead_octave=5)
+
+
 @music("jingle_mission")
 def _():
     return arp(["E5", "G5", "B5", "E6", "D6", "B5", "G5", "E5", "G5", "B5", "E6", "G6"], 0.12, "square", 0.3, 0.18, 0.25, 3.0)

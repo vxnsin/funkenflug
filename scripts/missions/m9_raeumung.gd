@@ -126,12 +126,13 @@ func _build() -> void:
 	_teacher = place("figur_kollegin", Vector3(1.0, 0, -3.6), S, "floor", "Mit Frau Sommer sprechen")
 	_teacher.interacted.connect(func(_p: Node) -> void: _talk_teacher())
 	var kinds := ["figur_azubi", "figur_kollege", "figur_kollegin", "figur_azubi", "figur_kollege"]
-	var seats := [Vector3(-3.6, 0, -0.55), Vector3(2.4, 0, -0.55), Vector3(-0.6, 0, 1.25), Vector3(-3.6, 0, 3.05), Vector3(2.4, 0, 3.05)]
+	# Pause: Die Klasse steht im Gang neben ihren Bänken (nicht in den Stühlen)
+	var seats := [Vector3(-2.25, 0, -0.9), Vector3(3.75, 0, -0.9), Vector3(0.75, 0, 0.9), Vector3(-2.25, 0, 2.7), Vector3(3.75, 0, 2.7)]
 	for i in seats.size():
 		var s := place(kinds[i], seats[i], N, "floor", "", 1.0, null, false)
 		_students.append(s)
 	_jonas = _students[1]
-	_mia = place("figur_kollegin", Vector3(-0.6, 0, -0.55), N, "floor", "", 1.0, null, false)
+	_mia = place("figur_kollegin", Vector3(0.75, 0, -0.9), N, "floor", "", 1.0, null, false)
 	# Schulhof mit Sammelplatz hinter der Tür
 	solid_box(Vector3(14.0, 0.2, 16.0), Vector3(HX + 7.3, -0.1, 0), pixel_material("pflaster", 1.0), true)
 	place("prop_sammelplatz_schild", Vector3(HX + 7.0, 0, -2.6), W)
@@ -172,7 +173,7 @@ func _make_window(z: float) -> void:
 	# Fensterflügel: Scharnier an der Nordkante, offen ins Zimmer gedreht
 	var pivot := Node3D.new()
 	pivot.position = Vector3(x + 0.06, y0 + h / 2.0, z - w / 2.0)
-	pivot.rotation.y = deg_to_rad(-70.0)
+	pivot.rotation.y = deg_to_rad(70.0)
 	pivot.set_meta("audit_skip", true)
 	add_child(pivot)
 	var body := Interactable.new()
@@ -206,8 +207,8 @@ func _close_window(rec: Dictionary) -> void:
 		return
 	var pv: Node3D = rec["pivot"]
 	drag("Fenster zuschieben", Vector2.LEFT, func(t: float) -> void:
-		pv.rotation.y = lerpf(deg_to_rad(-70.0), 0.0, t), func() -> void:
-		_window_shut(rec), 260.0, inverse_lerp(deg_to_rad(-70.0), 0.0, pv.rotation.y))
+		pv.rotation.y = lerpf(deg_to_rad(70.0), 0.0, t), func() -> void:
+		_window_shut(rec), 260.0, inverse_lerp(deg_to_rad(70.0), 0.0, pv.rotation.y))
 
 
 func _window_shut(rec: Dictionary) -> void:

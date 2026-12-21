@@ -1,6 +1,8 @@
 extends MissionBase
 ## M8 Nachtschicht (Lager bei Nacht): Die Brandmeldeanlage schlägt an. Mit der Taschenlampe die Ursache finden,
 ## Strom an der Ladezone abschalten, Entstehungsbrand am Ladegerät löschen, 112 rufen, Tor öffnen, Feuerwehr einweisen.
+## Zum Anfassen: Brandmeldezentrale in der Nahansicht ablesen (Lupen), Not-Aus-Hauptschalter mit der Maus auf 0 drehen,
+## Rolltor mit der Maus hochziehen.
 
 const CALL := [
 	{"q": "Leitstelle: Notruf Feuerwehr und Rettungsdienst. WO genau ist der Notfall?",
@@ -28,6 +30,7 @@ var _phone: Interactable
 var _notaus: Interactable
 var _gate: Node3D
 var _gate_btn: Interactable
+var _switch_handle: Node3D
 var _charger: Interactable
 var _ff: Interactable
 var _horn: AudioStreamPlayer
@@ -104,12 +107,25 @@ func _build() -> void:
 	place("moebel_rauchmelder", Vector3(9.4, H, -4.9), S, "ceiling", "", 1.5, null, false)
 	_led = omni(Vector3(9.4, H - 0.25, -4.9), 0.0, 3.0, Color("ff2020"))
 	# Not-Aus Ladezone an der Nordwand
-	var np := solid_box(Vector3(0.34, 0.34, 0.04), Vector3(6.3, 1.4, -HZ + 0.02), pixel_material("wand_gelb"), false)
+	# Not-Aus-Hauptschalter: roter Drehgriff auf gelber Platte, steht auf I (Strom an)
+	var np := solid_box(Vector3(0.44, 0.44, 0.04), Vector3(6.3, 1.4, -HZ + 0.02), pixel_material("wand_gelb"), false)
 	np.set_meta("audit_skip", true)
-	_notaus = solid_box(Vector3(0.18, 0.18, 0.12), Vector3(6.3, 1.4, -HZ + 0.1), pixel_material("rot"), true) as Interactable
+	_notaus = solid_box(Vector3(0.13, 0.13, 0.06), Vector3(6.3, 1.4, -HZ + 0.07), pixel_material("rot"), true) as Interactable
 	_notaus.remove_meta("solid")
-	_notaus.prompt_text = "Not-Aus Ladezone drücken"
+	_notaus.prompt_text = "Not-Aus-Hauptschalter auf 0 drehen"
 	_notaus.interacted.connect(func(_p: Node) -> void: _press_notaus())
+	_switch_handle = Node3D.new()
+	_switch_handle.position = Vector3(0, 0, 0.05)
+	_notaus.add_child(_switch_handle)
+	var hm := MeshInstance3D.new()
+	var hb := BoxMesh.new()
+	hb.size = Vector3(0.06, 0.26, 0.05)
+	hm.mesh = hb
+	hm.material_override = pixel_material("rot")
+	_switch_handle.add_child(hm)
+	# Schalterstellungen I und 0 (kleine Aufschrift direkt am Schalter, man steht ja davor)
+	sign_text("I", Vector3(6.3, 1.59, -HZ + 0.04), S, 0.08, Color("1d1f23")).set_meta("small_ok", true)
+	sign_text("0", Vector3(6.49, 1.4, -HZ + 0.04), S, 0.08, Color("1d1f23")).set_meta("small_ok", true)
 	_dim(sign_plate("NOT-AUS LADEZONE", Vector3(6.3, 1.82, -HZ), S, 0.12, "fire"))
 	# CO2-Löscher bei der Ladezone, ABC-Löscher in der Halle
 	make_pickup("co2", Vector3(4.9, 0.9, -HZ), S, 1.2, "wall")
@@ -140,7 +156,7 @@ func _build() -> void:
 	gp.set_meta("audit_skip", true)
 	_gate_btn = solid_box(Vector3(0.1, 0.12, 0.12), Vector3(HX - 0.08, 1.35, 1.2), pixel_material("gruen"), true) as Interactable
 	_gate_btn.remove_meta("solid")
-	_gate_btn.prompt_text = "Rolltor öffnen"
+	_gate_btn.prompt_text = "Rolltor hochziehen"
 	_gate_btn.interacted.connect(func(_p: Node) -> void: _open_gate())
 	_dim(sign_plate("TOR OST", Vector3(HX, 2.5, 0), W, 0.16, "header"))
 	# Notausgangsschilder leuchten (Notbeleuchtung)
@@ -152,6 +168,12 @@ func _build() -> void:
 	# --- Gabelstapler-Ladegerät brennt
 	f_lader = fire_on(_charger, "E", "Ladegerät (Strom an!)", 1.0)
 	set_tasks(["Brandmeldezentrale ablesen", "Ursache finden", "Strom abschalten (Not-Aus)", "Entstehungsbrand löschen", "Notruf 112", "Tor öffnen, Feuerwehr einweisen"])
+	set_hints(["Die Brandmeldezentrale ist der rote Kasten an der Südwand, gleich neben dem Notruf-Telefon. Drück E und klick die Lupen an.",
+		"Melder 07 hängt in der Ladezone Nordost, also hinten rechts in der Halle. Leuchte mit der Taschenlampe den Weg aus und geh hin.",
+		"Der rot-gelbe Not-Aus-Hauptschalter hängt an der Nordwand bei der Ladezone. Drück E und dreh ihn mit der Maus auf 0.",
+		"Elektrobrand: Der CO2-Löscher hängt an der Nordwand links vom Not-Aus. Halte die linke Maustaste und ziel auf die Glut unten am Ladegerät.",
+		"Das rote Notruf-Telefon hängt an der Südwand direkt neben der Brandmeldezentrale. Drück E und wähl 112.",
+		"Das Tor Ost ist in der Mitte der rechten Wand. Drück E am grünen Griff und zieh das Tor mit der Maus hoch. Dann sprich mit dem Einsatzleiter."])
 
 
 func _dim(l: Label3D) -> void:
@@ -196,11 +218,56 @@ func _tick(_delta: float) -> void:
 				"Bevor du löschst: Strom weg! Der Not-Aus für die Ladezone ist an der Nordwand."])
 
 
+## Nachbau der Brandmeldezentrale für die Nahansicht: Gehäuse, Display, LEDs und Tasten (Vorderseite -Z).
+func _bmz_model() -> Node3D:
+	var root := Node3D.new()
+	var parts: Array = [[Vector3(0.8, 0.6, 0.12), Vector3.ZERO, "c0302a"],
+		[Vector3(0.62, 0.24, 0.01), Vector3(0, 0.09, -0.065), "141820"],
+		[Vector3(0.05, 0.05, 0.02), Vector3(-0.3, -0.13, -0.07), "ff2a2a"],
+		[Vector3(0.05, 0.05, 0.02), Vector3(-0.3, -0.21, -0.07), "4a4420"],
+		[Vector3(0.05, 0.05, 0.02), Vector3(-0.3, -0.05 - 0.24, -0.07), "2fd35a"],
+		[Vector3(0.13, 0.07, 0.03), Vector3(0.12, -0.2, -0.075), "e8e4da"],
+		[Vector3(0.13, 0.07, 0.03), Vector3(0.29, -0.2, -0.075), "e8e4da"]]
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[0]
+		mi.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(str(p[2]))
+		if str(p[2]) in ["ff2a2a", "2fd35a", "141820"]:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mi.material_override = m
+		mi.position = p[1]
+		root.add_child(mi)
+	for t: Array in [["FEUER\nMELDER 07\nLADEZONE NORDOST", Vector3(0, 0.09, -0.071), 0.042, Color("ff5a3a")],
+			["BRANDMELDEZENTRALE", Vector3(0, 0.25, -0.061), 0.03, Color("ffffff")],
+			["Feuer", Vector3(-0.21, -0.13, -0.061), 0.026, Color("ffffff")],
+			["Störung", Vector3(-0.2, -0.21, -0.061), 0.026, Color("ffffff")],
+			["Betrieb", Vector3(-0.2, -0.29, -0.061), 0.026, Color("ffffff")],
+			["AKUSTIK\nAUS", Vector3(0.12, -0.2, -0.091), 0.02, Color("1d1f23")],
+			["RÜCK-\nSTELLEN", Vector3(0.29, -0.2, -0.091), 0.02, Color("1d1f23")]]:
+		var l := Label3D.new()
+		l.text = t[0]
+		l.font_size = 64
+		l.pixel_size = float(t[2]) / 64.0
+		l.modulate = t[3]
+		l.position = t[1]
+		l.rotation.y = PI
+		l.shaded = false
+		l.double_sided = false
+		root.add_child(l)
+	return root
+
+
 func _read_bmz() -> void:
 	if _bmz_read:
 		say("Löschi", ["Die Zentrale zeigt: Melder 07, Ladezone Nordost."])
 		return
-	choose("Brandmeldezentrale", "Auf dem Display blinkt: FEUER · MELDER 07 · LADEZONE NORDOST.\nWas machst du?",
+	inspect(_bmz_model(), "Brandmeldezentrale", "Auf dem Display blinkt etwas. Schau genau hin: Welcher Melder hat ausgelöst? Klick die Lupen an.\nWas machst du dann?",
+		[{"pos": Vector3(-0.72, 0.42, -1), "label": "Display", "text": "FEUER · MELDER 07 · LADEZONE NORDOST. Melder 07 hängt in der Ladezone, hinten rechts in der Halle."},
+		 {"pos": Vector3(-0.97, -0.43, -1), "label": "Anzeigen", "text": "Die rote Anzeige Feuer leuchtet. Es ist ein Brandalarm und keine Störung."},
+		 {"pos": Vector3(0.5, -0.65, -1), "label": "Tasten", "text": "Zwei Tasten: AKUSTIK AUS und RÜCKSTELLEN."}],
 		["Alarm zurücksetzen, ist bestimmt ein Fehlalarm", "Merken, welcher Melder ausgelöst hat, und hingehen", "Nichts, ich warte, bis jemand kommt"], func(a: int) -> void:
 			if a == 0:
 				penalty(15, "Einen Alarm nie selbst zurücksetzen! Erst muss geklärt sein, was los ist. Das entscheidet die Feuerwehr.")
@@ -213,10 +280,18 @@ func _read_bmz() -> void:
 			task_done(0)
 			_bmz.prompt_text = "Brandmeldezentrale"
 			Sfx.play("success", 1.0, -6.0)
-			say("Löschi", ["Melder 07, Ladezone Nordost. Das ist hinten rechts in der Halle. Leuchte mit der Taschenlampe den Weg aus."]))
+			say("Löschi", ["Melder 07, Ladezone Nordost. Das ist hinten rechts in der Halle. Leuchte mit der Taschenlampe den Weg aus."]), true)
 
 
 func _press_notaus() -> void:
+	if not _power_on or _drag_apply.is_valid():
+		return
+	# Drehgriff mit der Maus von I (senkrecht) auf 0 (waagerecht) drehen
+	drag("Not-Aus-Hauptschalter auf 0 drehen", Vector2.RIGHT, func(t: float) -> void:
+		_switch_handle.rotation.z = -PI / 2.0 * t, _switch_off, 220.0, -_switch_handle.rotation.z / (PI / 2.0))
+
+
+func _switch_off() -> void:
 	if not _power_on:
 		return
 	_power_on = false
@@ -285,11 +360,16 @@ func _open_gate() -> void:
 	if not _called:
 		say("Löschi", ["Erst den Notruf absetzen. Dann das Tor für die Feuerwehr öffnen."])
 		return
-	_gate_open = true
-	_gate_btn.prompt_text = ""
-	Sfx.play("ui_confirm")
-	var tw := create_tween()
-	tw.tween_property(_gate, "position:y", 3.35, 2.5)
+	if _drag_apply.is_valid():
+		return
+	# Rolltor von Hand hochziehen
+	drag("Rolltor hochziehen", Vector2.UP, func(t: float) -> void:
+		_gate.position.y = lerpf(1.1, 3.35, t), func() -> void:
+			_gate_open = true
+			_gate_btn.prompt_text = ""
+			Sfx.play("ui_confirm")
+			toast("Das Tor ist offen. Jetzt kann die Feuerwehr rein.", 3.0),
+		300.0, inverse_lerp(1.1, 3.35, _gate.position.y))
 
 
 func _truck_arrive() -> void:
@@ -594,6 +674,9 @@ func _debug_auto() -> void:
 	while _busy > 0 or hud.is_dialog_open():
 		await get_tree().create_timer(0.1).timeout
 	_press_notaus()
+	while _drag_apply.is_valid():
+		await get_tree().create_timer(0.1).timeout
+	print("M8 switch power_on=%s rot=%.2f" % [_power_on, _switch_handle.rotation.z])
 	set_held("co2")
 	_on_fire_interact(f_lader)
 	await get_tree().create_timer(0.6).timeout
@@ -603,7 +686,10 @@ func _debug_auto() -> void:
 	while not _called:
 		await get_tree().create_timer(0.2).timeout
 	_open_gate()
-	await get_tree().create_timer(3.0).timeout
+	while _drag_apply.is_valid():
+		await get_tree().create_timer(0.1).timeout
+	print("M8 gate open=%s y=%.2f" % [_gate_open, _gate.position.y])
+	await get_tree().create_timer(0.5).timeout
 	player.global_position = Vector3(HX - 1.2, 0.05, 0)
 	await get_tree().physics_frame
 	print("PASS m8 tor blocked=%s" % player.test_move(player.global_transform, Vector3(4.0, 0, 0)))

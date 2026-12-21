@@ -1,6 +1,6 @@
 class_name Ceremony
 extends Node
-## Abschlussfeier in der Lobby, wenn alle acht Einsätze geschafft sind:
+## Abschlussfeier in der Lobby, wenn alle Einsätze geschafft sind:
 ## Frau Funke hält eine Rede, alle aus den Einsätzen kommen vorbei, es gibt die Urkunde,
 ## und am Ende meldet sich der Entwickler per Videoanruf.
 
@@ -138,7 +138,7 @@ func _say(who: String, lines: Array, then: Callable, blip: String = "dialog_blip
 func _speech() -> void:
 	var nm := Game.player_name
 	_say("Frau Funke", ["Alle mal herhören! Heute feiern wir jemand ganz Besonderen: %s!" % nm,
-		"Acht Einsätze. Gefahren entdeckt, Akkus aussortiert, Fettbrand gelöscht, Kollegen gerettet und die Feuerwehr eingewiesen.",
+		"%d Einsätze. Gefahren entdeckt, Akkus aussortiert, Fettbrand gelöscht, die Klasse sicher rausgebracht, Erste Hilfe geleistet und die Feuerwehr eingewiesen." % Game.mission_count(),
 		"Ich habe in all den Jahren selten jemanden gesehen, der so schnell gelernt hat. Ich bin wirklich stolz auf dich.",
 		"Darum überreiche ich dir jetzt ganz offiziell deine Urkunde!"], func() -> void:
 			Sfx.play("stamp")
@@ -462,7 +462,7 @@ func _certificate(then: Callable) -> void:
 	v.add_child(_line(Color("b8860b")))
 	v.add_child(_lbl("Hiermit wird bestätigt, dass", 16, ink))
 	v.add_child(_lbl(Game.player_name, 36, Color("1f2a44")))
-	var t := _lbl("alle acht Brandschutz-Einsätze erfolgreich abgeschlossen hat und ab heute offiziell ausgezeichnet ist als", 16, ink)
+	var t := _lbl("alle %d Brandschutz-Einsätze erfolgreich abgeschlossen hat und ab heute offiziell ausgezeichnet ist als" % Game.mission_count(), 16, ink)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(600, 0)
 	v.add_child(t)

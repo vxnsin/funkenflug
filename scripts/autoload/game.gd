@@ -119,6 +119,7 @@ const ACHIEVEMENTS: Array = [
 	{"id": "nachteule", "name": "Nachteule", "text": "M8 mit drei Sternen bestanden."},
 	{"id": "raeumung", "name": "Ordnungsdienst", "text": "In M9 die Räumungsübung ohne Fehler geschafft."},
 	{"id": "kuehlen", "name": "Kühler Kopf", "text": "In M10 die Erste Hilfe ohne Fehler geleistet."},
+	{"id": "nebenauftraege", "name": "Hilfsbereit", "text": "Draußen alle drei Nebenaufträge erledigt."},
 	{"id": "sterne", "name": "Sternensammler", "text": "Insgesamt 15 Sterne gesammelt."},
 	{"id": "quizmeister", "name": "Quizmeister", "text": "Im Quiz-Training alle zehn Fragen richtig beantwortet."},
 	{"id": "neugierig", "name": "Neugierig", "text": "Zehn verschiedene Dinge in der Lobby angesehen."},

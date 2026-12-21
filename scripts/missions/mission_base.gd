@@ -859,11 +859,14 @@ var _drag_t := 0.0
 var _drag_hold := false
 var _drag_ui: Control
 var _drag_bar: ProgressBar
+var _drag_cancel: Callable
 
 
-func drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_px: float = 320.0, start_t: float = 0.0) -> void:
+## cancel(t) (optional) wird aufgerufen, wenn man mit Esc oder E loslässt, bevor es fertig ist.
+func drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_px: float = 320.0, start_t: float = 0.0, cancel: Callable = Callable()) -> void:
 	if _drag_apply.is_valid():
 		return
+	_drag_cancel = cancel
 	_busy += 1
 	player.controls_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -916,6 +919,7 @@ func _drag_step(dt: float) -> void:
 
 func _drag_end() -> void:
 	_drag_apply = Callable()
+	_drag_cancel = Callable()
 	_drag_done = Callable()
 	if is_instance_valid(_drag_ui):
 		_drag_ui.queue_free()
@@ -934,7 +938,11 @@ func _input(event: InputEvent) -> void:
 		_drag_step(maxf(0.0, rel.dot(_drag_axis)) / _drag_len)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and (event as InputEventKey).pressed and ((event as InputEventKey).physical_keycode in [KEY_ESCAPE, KEY_E]):
+		var c := _drag_cancel
+		var t := _drag_t
 		_drag_end()
+		if c.is_valid():
+			c.call(t)
 		get_viewport().set_input_as_handled()
 
 
@@ -1501,7 +1509,7 @@ func smoke_cloud(pos: Vector3, size_m: float) -> Node3D:
 	var sp := PixelFire.smoke(size_m)
 	sp.position = pos
 	add_child(sp)
-	var tw := create_tween().set_loops()
+	var tw := sp.create_tween().set_loops()   # an die Wolke gebunden: endet, wenn sie gelöscht wird
 	tw.tween_property(sp, "position", pos + Vector3(randf_range(-0.3, 0.3), 0.25, randf_range(-0.2, 0.2)), randf_range(2.5, 4.0)).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(sp, "position", pos, randf_range(2.5, 4.0)).set_trans(Tween.TRANS_SINE)
 	return sp
