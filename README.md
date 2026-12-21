@@ -8,7 +8,7 @@
 
 ---
 
-> **Status: Planung.** Das hier ist der Nachfolger von
+> **Status: Testing.** Das hier ist der Nachfolger von
 > [lass-nichts-anbrennen](https://github.com/vxnsin/lass-nichts-anbrennen), der Minecraft-Version.
 > Die Minecraft-Version wird nicht weiterentwickelt. Konzept, Missionen und Texte übernehmen wir von dort.
 
@@ -41,7 +41,7 @@ Fremde Assets: Lizenz laut [CREDITS.md](CREDITS.md).
 ## KI-Nutzung
 
 Der Wettbewerb verlangt, den Einsatz von KI offenzulegen. Bei Planung und Code hilft Claude (Anthropic).
-Idee, Konzept, Entscheidungen und Prüfung liegen beim Projektteam.
+Ideen, Konzept, Musik, Assets werden von mir (Vensin) erstellt.
 
 ## Modelle neu erzeugen
 
