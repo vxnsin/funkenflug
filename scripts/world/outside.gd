@@ -78,7 +78,7 @@ const STATION_ORDER := ["feuerwehr", "zufahrt", "grill", "kiosk", "roller", "sam
 ## Verstecke der Löschi-Abzeichen
 const BADGES := [
 	Vector3(4.6, 0.0, 40.0), Vector3(50.0, 0.0, 42.5), Vector3(-52.0, 0.0, -52.0), Vector3(52.0, 0.0, -50.0),
-	Vector3(-50.0, 0.0, 20.6), Vector3(43.0, 0.0, 17.0), Vector3(-22.0, 0.0, -24.0), Vector3(8.0, 0.0, 55.0),
+	Vector3(-50.0, 0.0, 20.6), Vector3(46.8, 0.0, 6.0), Vector3(-26.5, 0.0, -37.0), Vector3(8.0, 0.0, 55.0),
 	Vector3(-55.0, 0.0, 32.0), Vector3(20.0, 0.0, -42.0),
 ]
 
@@ -150,7 +150,7 @@ func _ready() -> void:
 func _build_ground() -> void:
 	solid_box(Vector3(220, 0.4, 220), Vector3(0, -0.2, 0), pixel_material("gras", 1.0))
 	solid_box(Vector3(88, 0.04, 14), Vector3(4, 0.02, 9), pixel_material("pflaster", 1.0), false)     # Vorplatz
-	solid_box(Vector3(30, 0.04, 4.5), Vector3(31, 0.02, 0.0), pixel_material("beton", 1.0), false)   # Ladehof vor der Halle
+	solid_box(Vector3(30, 0.04, 4.2), Vector3(31, 0.02, -0.15), pixel_material("beton", 1.0), false)   # Ladehof vor der Halle
 	solid_box(Vector3(220, 0.06, 9), Vector3(0, 0.03, 26), pixel_material("asphalt", 0.5), false)      # Straße
 	solid_box(Vector3(220, 0.08, 0.3), Vector3(0, 0.05, 26), _flat_col(Color("fcbf49")), false)
 	solid_box(Vector3(220, 0.1, 2.5), Vector3(0, 0.05, 31.4), pixel_material("pflaster", 1.0), false)    # Gehweg
