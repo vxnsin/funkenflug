@@ -127,7 +127,92 @@ static func combined_aabb(root: Node3D, body: Node3D) -> AABB:
 	return out
 
 
+## Sicherheitsschilder: Pixel-Piktogramm (tools/art/make_signs.py) + Zusatztext darunter.
+## [Breite, Höhe des Bildes in Metern, Zusatztext ("" = keiner), Kopfzeile (in den oberen Rand geschrieben)]
+const SIGN_INFO := {
+	"schild_loescher": [0.30, 0.30, "Feuerlöscher", ""],
+	"schild_notausgang": [0.30, 0.30, "Notausgang", ""],
+	"schild_fluchtweg_pfeil": [0.30, 0.30, "Fluchtweg", ""],
+	"schild_feuer_verboten": [0.30, 0.30, "Feuer verboten", ""],
+	"schild_rauchen_verboten": [0.30, 0.30, "Rauchen verboten", ""],
+	"schild_warnung_feuergefahr": [0.30, 0.30, "Feuergefahr", ""],
+	"schild_warnung_elektrisch": [0.30, 0.30, "Strom-Gefahr", ""],
+	"schild_warnung_akku": [0.30, 0.30, "Akku-Gefahr", ""],
+	"schild_brandmelder": [0.30, 0.30, "Brandmelder", ""],
+	"schild_fluchtplan": [0.60, 0.4167, "", "Flucht- und Rettungsplan"],
+	"schild_brandschutzordnung": [0.45, 0.60, "", "Brandschutzordnung"],
+}
+const SIGN_TEX := "res://assets/textures/signs/%s.png"
+
+
+func make_sign(name: String) -> Node3D:
+	## Vorderseite zeigt nach -Z (wie bei den Modellen), Rückseite liegt bei z = 0.
+	var info: Array = SIGN_INFO[name]
+	var w: float = info[0]
+	var h: float = info[1]
+	var cap: String = info[2]
+	var head: String = info[3]
+	var band := 0.075 if cap != "" else 0.0
+	var root := Node3D.new()
+	root.set_meta("sign", name)
+	var d := 0.014
+	# Trägerplatte (weiß, auch für den Zusatztext)
+	var plate := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(w + 0.012, h + band + 0.012, d)
+	plate.mesh = pm
+	plate.position = Vector3(0, -band / 2.0, -d / 2.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("f4f4f2")
+	mat.roughness = 0.7
+	mat.emission_enabled = true
+	mat.emission = Color("f4f4f2")
+	mat.emission_energy_multiplier = 0.25
+	plate.material_override = mat
+	root.add_child(plate)
+	# Piktogramm
+	var pic := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	pic.mesh = q
+	pic.position = Vector3(0, 0, -d - 0.001)
+	pic.rotation.y = PI
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_texture = load(SIGN_TEX % name)
+	pmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pmat.roughness = 0.6
+	pmat.emission_enabled = true
+	pmat.emission_texture = pmat.albedo_texture
+	pmat.emission_energy_multiplier = 0.25
+	pic.material_override = pmat
+	root.add_child(pic)
+	var mk_label := func(text: String, y: float, em: float, col: Color, maxw: float) -> void:
+		var l := Label3D.new()
+		l.text = text
+		l.font_size = 64
+		l.pixel_size = em / 64.0
+		var tw := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 64).x * l.pixel_size
+		if tw > maxw:
+			l.pixel_size *= maxw / tw
+		l.modulate = col
+		l.outline_size = 0
+		l.shaded = false
+		l.double_sided = false
+		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		l.position = Vector3(0, y, -d - 0.003)
+		l.rotation.y = PI
+		root.add_child(l)
+	if cap != "":
+		mk_label.call(cap, -h / 2.0 - band / 2.0, 0.042, Color("1a1a1a"), w * 0.92)
+	if head != "":
+		# Kopfzeile liegt im farbigen oberen Rand des Bildes (9 bzw. 10 von 50 bzw. 60 Pixeln)
+		mk_label.call(head, h / 2.0 - h * 0.085, 0.034, Color.WHITE, w * 0.92)
+	return root
+
+
 func load_model(name: String) -> Node3D:
+	if SIGN_INFO.has(name) and ResourceLoader.exists(SIGN_TEX % name):
+		return make_sign(name)
 	var path := MODEL_PATH % name
 	if not ResourceLoader.exists(path):
 		push_warning("Modell fehlt: " + path)
