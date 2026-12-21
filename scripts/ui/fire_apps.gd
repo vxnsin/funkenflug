@@ -80,12 +80,13 @@ static func _missions() -> Control:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		card.add_child(row)
+		row.add_child(_preview(i, done))
 		var cv := VBoxContainer.new()
 		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(cv)
 		cv.add_child(UiTheme.label("%s  %s" % [m["id"], m["titel"]], 18, UiTheme.C_ORANGE))
 		cv.add_child(UiTheme.label("Ort: %s" % m["ort"], 14, UiTheme.C_CREAM))
-		cv.add_child(_wrap(str(m["text"]), 14, UiTheme.C_WHITE, 420))
+		cv.add_child(_wrap(str(m["text"]), 13, UiTheme.C_WHITE, 250))
 		if done:
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 10)
@@ -103,6 +104,29 @@ static func _missions() -> Control:
 		list.add_child(card)
 	v.add_child(_scroll(list))
 	return v
+
+
+## Vorschaubild des Missionsraums (assets/ui/previews/mN.png) mit Rahmen; erledigte Einsätze bekommen einen Haken.
+static func _preview(i: int, done: bool) -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color("101114"), UiTheme.C_GREEN if done else Color("4a5262"), 2, 6))
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pic := TextureRect.new()
+	var path := "res://assets/ui/previews/m%d.png" % (i + 1)
+	if ResourceLoader.exists(path):
+		pic.texture = load(path)
+	pic.custom_minimum_size = Vector2(176, 99)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	frame.add_child(pic)
+	if done:
+		var tick := UiTheme.label("✔ geschafft", 13, Color.WHITE)
+		tick.add_theme_stylebox_override("normal", UiTheme.box(Color(0.12, 0.48, 0.26, 0.92), Color(0, 0, 0, 0), 0, 4))
+		tick.size_flags_horizontal = Control.SIZE_SHRINK_END
+		tick.size_flags_vertical = Control.SIZE_SHRINK_END
+		frame.add_child(tick)
+	return frame
 
 
 # ---------------------------------------------------------------- Brandschutz-Pass
