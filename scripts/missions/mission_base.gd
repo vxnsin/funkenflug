@@ -149,7 +149,7 @@ func _ready() -> void:
 	_place_windows()
 	_spawn_player()
 	_build_ui()
-	Sfx.play_music("theme_lobby", 1.0)
+	Sfx.play_music("theme_m%d" % (index + 1), 1.0)  # jede Mission hat ihr eigenes Stück (Tutorial: theme_m0)
 	if OS.get_environment("LNA_AUDIT") not in ["", "late"]:
 		audit_if_requested()
 		return

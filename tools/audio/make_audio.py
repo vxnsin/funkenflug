@@ -669,6 +669,110 @@ def _():
     return song(138, prog, pats, "walk", "up", DR_ROCK, lead_kind="square", lead_duty=0.25, lead_vol=0.27, arp_vol=0.1, bass_vol=0.3, lead_octave=5)
 
 
+# ---------------------------------------------------------------- Eine eigene Musik je Mission
+# Jedes Stück: Teil A (8 Takte) + Teil B (8 Takte), zweimal → 32 Takte, nahtlose Schleife.
+def mission_song(bpm, a, b, pats_a, pats_b, bass, arp_style, drum, **kw):
+    part_a = song(bpm, a, pats_a, bass, arp_style, drum, **kw)
+    part_b = song(bpm, b, pats_b, bass, arp_style, drum, **kw)
+    bar = int(4 * 60.0 / bpm * SR)
+    la, lb = bar * len(a), bar * len(b)
+    out = [0.0] * (2 * (la + lb))
+    pos = 0
+    for part, ln in ((part_a, la), (part_b, lb), (part_a, la), (part_b, lb)):
+        for i, v in enumerate(part):
+            j = (pos + i) % len(out)  # Nachklang am Ende läuft weich in den Anfang
+            out[j] += v
+        pos += ln
+    return out
+
+
+DR_MARCH = [(0, "k"), (0.5, "h"), (1, "s"), (1.75, "s"), (2, "k"), (2.5, "h"), (3, "s"), (3.5, "h")]
+DR_DRIVE = [(0, "k"), (0.5, "k"), (1, "s"), (1.5, "h"), (2, "k"), (2.5, "k"), (3, "s"), (3.25, "s"), (3.5, "h"), (3.75, "h")]
+DR_SNEAK = [(0, "k"), (1.5, "h"), (2, "s"), (3, "h"), (3.75, "h")]
+DR_NIGHT = [(0, "k"), (2.5, "k"), (3, "s")]
+
+
+@music("theme_m0")  # Grundlagen: locker, freundlich
+def _():
+    a = [("D", "maj"), ("B", "min"), ("G", "maj"), ("A", "maj")] * 2
+    b = [("G", "maj"), ("A", "maj"), ("F#", "min"), ("B", "min"), ("G", "maj"), ("E", "min"), ("A", "maj"), ("A", "dom7")]
+    pa = [[(0, 1, 0), (1, 1, 0), (2, 1, 0), (1, 1, 0)], [(2, 1.5, 0), (1, 0.5, 0), (0, 2, 0)]]
+    pb = [[(2, 0.5, 0), (1, 0.5, 0), (0, 1, 0), (2, 1, 0), (0, 1, 1)], [(0, 2, 1), (2, 1, 0), (None, 1, 0)]]
+    return mission_song(104, a, b, pa, pb, "half", "wide", DR_CALM, lead_kind="tri", lead_vol=0.32, arp_vol=0.09, bass_vol=0.28, lead_octave=5)
+
+
+@music("theme_m1")  # Branddreieck: neugierig, Rätsel-Stimmung
+def _():
+    a = [("F", "maj"), ("D", "min"), ("A#", "maj"), ("C", "maj")] * 2
+    b = [("D", "min"), ("A", "min"), ("A#", "maj"), ("F", "maj"), ("G", "min"), ("A", "min"), ("A#", "maj"), ("C", "dom7")]
+    pa = [[(0, 0.5, 0), (2, 0.5, 0), (1, 1, 0), (2, 0.5, 0), (0, 0.5, 1), (2, 1, 0)], [(1, 1, 0), (0, 1, 0), (None, 1, 0), (2, 1, 0)]]
+    pb = [[(0, 1, 1), (2, 1, 0), (1, 1.5, 0), (None, 0.5, 0)], [(2, 0.5, 0), (3, 0.5, 0), (2, 0.5, 0), (1, 0.5, 0), (0, 2, 0)]]
+    return mission_song(110, a, b, pa, pb, "eighths", "up", DR_CALM, lead_kind="square", lead_duty=0.5, lead_vol=0.22, arp_vol=0.08, bass_vol=0.26, lead_octave=5)
+
+
+@music("theme_m2")  # Gefahren-Detektiv: schleichend, Moll
+def _():
+    a = [("A", "min"), ("A", "min7"), ("F", "maj"), ("E", "maj")] * 2
+    b = [("D", "min"), ("A", "min"), ("D", "min"), ("E", "maj"), ("F", "maj"), ("D", "min"), ("B", "dim"), ("E", "dom7")]
+    pa = [[(0, 0.5, 0), (None, 0.5, 0), (0, 0.5, 0), (1, 0.5, 0), (2, 1, 0), (None, 1, 0)], [(2, 0.5, 0), (1, 0.5, 0), (0, 1, 0), (None, 2, 0)]]
+    pb = [[(2, 1, 0), (None, 0.5, 0), (1, 0.5, 0), (0, 1, 0), (1, 1, 0)], [(0, 0.5, 1), (2, 0.5, 0), (1, 0.5, 0), (0, 0.5, 0), (None, 2, 0)]]
+    return mission_song(92, a, b, pa, pb, "walk", "wide", DR_SNEAK, lead_kind="tri", lead_vol=0.34, arp_vol=0.07, bass_vol=0.32, lead_octave=4)
+
+
+@music("theme_m3")  # Akku-Alarm: elektrisch, angespannt
+def _():
+    a = [("E", "min"), ("C", "maj"), ("D", "maj"), ("B", "min")] * 2
+    b = [("C", "maj"), ("D", "maj"), ("E", "min"), ("E", "min"), ("A", "min"), ("C", "maj"), ("B", "maj"), ("B", "dom7")]
+    pa = [[(0, 0.25, 1), (0, 0.25, 0), (2, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (0, 1, 1), (None, 1, 0)], [(2, 0.5, 0), (2, 0.5, 0), (1, 1, 0), (0, 2, 0)]]
+    pb = [[(0, 0.5, 1), (2, 0.5, 0), (0, 0.5, 1), (1, 0.5, 1), (2, 2, 0)], [(1, 0.5, 0), (2, 0.5, 0), (3, 1, 0), (2, 1, 0), (1, 1, 0)]]
+    return mission_song(132, a, b, pa, pb, "eighths", "updown", DR_ROCK, lead_kind="square", lead_duty=0.125, lead_vol=0.22, arp_vol=0.1, bass_vol=0.3, lead_octave=5)
+
+
+@music("theme_m4")  # Fettbrand: Küche, hüpfend
+def _():
+    a = [("G", "maj"), ("C", "maj"), ("D", "maj"), ("G", "maj")] * 2
+    b = [("E", "min"), ("C", "maj"), ("G", "maj"), ("D", "maj"), ("C", "maj"), ("D", "maj"), ("E", "min"), ("D", "dom7")]
+    pa = [[(0, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (1, 0.5, 0), (0, 1, 1), (2, 1, 0)], [(2, 0.5, 0), (None, 0.5, 0), (2, 0.5, 0), (1, 0.5, 0), (0, 2, 0)]]
+    pb = [[(1, 1, 0), (2, 0.5, 0), (1, 0.5, 0), (0, 1, 0), (2, 1, 0)], [(0, 0.5, 1), (2, 0.5, 0), (0, 0.5, 1), (1, 0.5, 1), (0, 2, 1)]]
+    return mission_song(122, a, b, pa, pb, "walk", "up", DR_ROCK, lead_kind="square", lead_duty=0.25, lead_vol=0.24, arp_vol=0.08, bass_vol=0.3, lead_octave=5)
+
+
+@music("theme_m5")  # Ernstfall: dringend, schnell
+def _():
+    a = [("D", "min"), ("D", "min"), ("A#", "maj"), ("C", "maj")] * 2
+    b = [("G", "min"), ("A#", "maj"), ("D", "min"), ("C", "maj"), ("G", "min"), ("A", "maj"), ("D", "min"), ("A", "dom7")]
+    pa = [[(0, 0.5, 1), (0, 0.5, 1), (2, 0.5, 0), (0, 0.5, 1), (1, 1, 1), (0, 1, 1)], [(2, 1, 0), (1, 1, 0), (0, 0.5, 0), (1, 0.5, 0), (2, 1, 0)]]
+    pb = [[(0, 1.5, 1), (2, 0.5, 0), (1, 1, 1), (0, 1, 1)], [(2, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (0, 0.5, 1), (2, 2, 0)]]
+    return mission_song(150, a, b, pa, pb, "eighths", "updown", DR_DRIVE, lead_kind="saw", lead_vol=0.18, arp_vol=0.09, bass_vol=0.32, lead_octave=5)
+
+
+@music("theme_m6")  # Fluchtweg-Check: zielstrebiger Marsch
+def _():
+    a = [("A#", "maj"), ("F", "maj"), ("G", "min"), ("D#", "maj")] * 2
+    b = [("D#", "maj"), ("F", "maj"), ("D", "min"), ("G", "min"), ("D#", "maj"), ("C", "min"), ("F", "maj"), ("F", "dom7")]
+    pa = [[(0, 1, 0), (0, 0.5, 0), (1, 0.5, 0), (2, 1, 0), (0, 1, 1)], [(2, 1, 0), (1, 1, 0), (0, 2, 0)]]
+    pb = [[(2, 0.5, 0), (2, 0.5, 0), (1, 0.5, 0), (2, 0.5, 0), (0, 2, 1)], [(1, 1, 0), (2, 1, 0), (0, 1, 1), (None, 1, 0)]]
+    return mission_song(116, a, b, pa, pb, "half", "up", DR_MARCH, lead_kind="square", lead_duty=0.5, lead_vol=0.2, arp_vol=0.08, bass_vol=0.3, lead_octave=5)
+
+
+@music("theme_m7")  # Brandschutzhelfer: heldenhaft
+def _():
+    a = [("C", "maj"), ("G", "maj"), ("A", "min"), ("F", "maj")] * 2
+    b = [("F", "maj"), ("G", "maj"), ("E", "min"), ("A", "min"), ("F", "maj"), ("G", "maj"), ("C", "maj"), ("G", "dom7")]
+    pa = [[(0, 1.5, 1), (2, 0.5, 0), (0, 1, 1), (1, 1, 1)], [(2, 1, 1), (1, 1, 1), (0, 2, 1)]]
+    pb = [[(0, 0.5, 1), (1, 0.5, 1), (2, 1, 1), (1, 1, 1), (0, 1, 1)], [(2, 2, 1), (1, 1, 1), (0, 1, 1)]]
+    return mission_song(126, a, b, pa, pb, "eighths", "updown", DR_ROCK, lead_kind="square", lead_duty=0.25, lead_vol=0.22, arp_vol=0.09, bass_vol=0.3, lead_octave=4)
+
+
+@music("theme_m8")  # Nachtschicht: dunkel, geheimnisvoll
+def _():
+    a = [("F#", "min"), ("D", "maj"), ("F#", "min"), ("C#", "maj")] * 2
+    b = [("B", "min"), ("D", "maj"), ("E", "maj"), ("F#", "min"), ("B", "min"), ("G#", "dim"), ("C#", "maj"), ("C#", "dom7")]
+    pa = [[(0, 2, 0), (2, 1, 0), (1, 1, 0)], [(2, 1.5, 0), (None, 0.5, 0), (1, 2, 0)]]
+    pb = [[(0, 1, 1), (2, 1, 0), (1, 2, 0)], [(2, 0.5, 0), (1, 0.5, 0), (0, 3, 0)]]
+    return mission_song(84, a, b, pa, pb, "half", "updown", DR_NIGHT, lead_kind="tri", lead_vol=0.32, arp_vol=0.07, bass_vol=0.3, lead_octave=4)
+
+
 @music("jingle_mission")
 def _():
     return arp(["E5", "G5", "B5", "E6", "D6", "B5", "G5", "E5", "G5", "B5", "E6", "G6"], 0.12, "square", 0.3, 0.18, 0.25, 3.0)
