@@ -13,6 +13,7 @@ const MISSION_SCENES: Array = [
 	"res://scenes/missions/m3_akku_alarm.tscn", "res://scenes/missions/m4_fettbrand.tscn",
 	"res://scenes/missions/m5_ernstfall.tscn", "res://scenes/missions/m6_fluchtweg.tscn",
 	"res://scenes/missions/m7_brandschutzhelfer.tscn", "res://scenes/missions/m8_nachtschicht.tscn",
+	"res://scenes/missions/m9_raeumung.tscn", "res://scenes/missions/m10_erste_hilfe.tscn",
 ]
 
 var mouse_sensitivity: float = 0.0025
@@ -30,7 +31,7 @@ var fullscreen: bool = false
 var player_name: String = "Azubi"
 var intro_done: bool = false   # Frau Funke hat sich vorgestellt und nach dem Namen gefragt
 ## Stempel im Brandschutz-Pass, einer pro Mission.
-var stamps: Array = [false, false, false, false, false, false, false, false]
+var stamps: Array = [false, false, false, false, false, false, false, false, false, false]
 ## Bestes Ergebnis pro Mission: {"M1": {"stars": 3, "time": 142.0, "strikes": 0, "runs": 2}}
 var results: Dictionary = {}
 ## Freigeschaltete Erfolge (id -> true) und Zähler für Kleinigkeiten in der Lobby.
@@ -42,8 +43,12 @@ var mails_read: Dictionary = {}
 ## Draußen: gelöste Rallye-Stationen (id -> true) und gefundene Abzeichen ("0".."9" -> true)
 var outside_done: Dictionary = {}
 var badges: Dictionary = {}
+## Wie oft eine Mission nicht geschafft wurde (id -> Anzahl), für den leichten Modus
+var fails: Dictionary = {}
+## Nebenaufträge draußen (id -> true)
+var side_done: Dictionary = {}
 var tutorial_done: bool = false   # Grundlagen-Übung mit Löschi gemacht
-var ceremony_done: bool = false   # Abschlussfeier nach allen acht Einsätzen gesehen
+var ceremony_done: bool = false   # Abschlussfeier nach allen Einsätzen gesehen
 var next_scene_path: String = ""
 ## Wo der Spieler in der nächsten Szene startet, z. B. "from_outside".
 var spawn_tag: String = ""
@@ -89,6 +94,16 @@ const MISSIONS: Array = [
 		"text": "Nachtschicht im dunklen Lager. Plötzlich piept die Brandmeldeanlage! Schnapp dir die Taschenlampe, finde die Ursache, ruf die 112 und lotse die Feuerwehr herein.",
 		"modul": "Modul 4, 6 und 9: Technischer Brandschutz, Verhalten im Brandfall, Akkus",
 	},
+	{
+		"id": "M9", "titel": "Räumungsübung", "ort": "Berufsschule",
+		"text": "Brandschutz in der Berufsschule: Erst findest du drei Gefahren im Klassenzimmer. Dann gibt es Probealarm, und du bist Ordnungsdienst. Fenster zu, Klassenliste mit, und am Sammelplatz fehlt jemand ...",
+		"modul": "Modul 1 und 3: Warum Brandschutz wichtig ist, Brandschutz in Betrieb und Berufsschule",
+	},
+	{
+		"id": "M10", "titel": "Erste Hilfe bei Verbrennungen", "ort": "Kantine",
+		"text": "In der Kantine verbrennt sich ein Kollege die Hand, und dann fängt auch noch eine Schürze Feuer. Jetzt hilfst du mit deinen eigenen Händen: kühlen, verbinden, Löschdecke drüber, Notruf.",
+		"modul": "Modul 7: Erste Hilfe im Brandfall",
+	},
 ]
 
 const ACHIEVEMENTS: Array = [
@@ -102,17 +117,19 @@ const ACHIEVEMENTS: Array = [
 	{"id": "fluchtweg", "name": "Fluchtweg-Kenner", "text": "In M6 ohne falschen Weg zum Sammelplatz gefunden."},
 	{"id": "ausbilder", "name": "Guter Ausbilder", "text": "In M7 alle Fehler von Tim richtig korrigiert."},
 	{"id": "nachteule", "name": "Nachteule", "text": "M8 mit drei Sternen bestanden."},
+	{"id": "raeumung", "name": "Ordnungsdienst", "text": "In M9 die Räumungsübung ohne Fehler geschafft."},
+	{"id": "kuehlen", "name": "Kühler Kopf", "text": "In M10 die Erste Hilfe ohne Fehler geleistet."},
 	{"id": "sterne", "name": "Sternensammler", "text": "Insgesamt 15 Sterne gesammelt."},
 	{"id": "quizmeister", "name": "Quizmeister", "text": "Im Quiz-Training alle zehn Fragen richtig beantwortet."},
 	{"id": "neugierig", "name": "Neugierig", "text": "Zehn verschiedene Dinge in der Lobby angesehen."},
-	{"id": "profi", "name": "Brandschutz-Profi", "text": "Alle acht Stempel gesammelt."},
+	{"id": "profi", "name": "Brandschutz-Profi", "text": "Alle zehn Stempel gesammelt."},
 	{"id": "gefeiert", "name": "Ausgezeichnet!", "text": "Bei der Abschlussfeier die Urkunde bekommen."},
 	{"id": "rallye", "name": "Rallye-Champion", "text": "Draußen alle sieben Stationen der Brandschutz-Rallye geschafft."},
 	{"id": "entdecker", "name": "Stadtentdecker", "text": "Draußen alle zehn versteckten Löschi-Abzeichen gefunden."},
 ]
 
 const RANKS: Array = [
-	[0, "Neu im Team"], [1, "Azubi"], [3, "Brandschutz-Azubi"], [5, "Brandschutzhelfer"], [7, "Brandschutz-Vorbild"], [8, "Brandschutz-Profi"],
+	[0, "Neu im Team"], [1, "Azubi"], [3, "Brandschutz-Azubi"], [5, "Brandschutzhelfer"], [7, "Brandschutz-Vorbild"], [10, "Brandschutz-Profi"],
 ]
 
 
@@ -192,7 +209,7 @@ func save_game() -> void:
 		"sfx_volume": sfx_volume, "fov": fov, "head_bob": head_bob, "vsync": vsync, "show_fps": show_fps, "fps_limit": fps_limit,
 		"fullscreen": fullscreen, "player_name": player_name, "intro_done": intro_done, "tutorial_done": tutorial_done, "stamps": stamps,
 		"results": results, "achievements": achievements, "looked_at": looked_at, "quiz_best": quiz_best, "mails_read": mails_read,
-		"outside_done": outside_done, "badges": badges, "ceremony_done": ceremony_done,
+		"outside_done": outside_done, "badges": badges, "ceremony_done": ceremony_done, "fails": fails, "side_done": side_done,
 	}))
 
 
@@ -231,7 +248,7 @@ func load_game() -> void:
 		# Alte Spielstände hatten nur fünf Stempel: auffüllen statt verwerfen
 		for i in mini((s as Array).size(), stamps.size()):
 			stamps[i] = bool((s as Array)[i])
-	for key in ["results", "achievements", "looked_at", "mails_read", "outside_done", "badges"]:
+	for key in ["results", "achievements", "looked_at", "mails_read", "outside_done", "badges", "fails", "side_done"]:
 		var d: Variant = data.get(key, {})
 		if typeof(d) == TYPE_DICTIONARY:
 			set(key, d)

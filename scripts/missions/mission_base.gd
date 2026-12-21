@@ -181,6 +181,14 @@ func _ready() -> void:
 		# Testansicht der Geräte: LNA_DEBUG=ui:phone / ui:tablet / ui:call
 		await get_tree().create_timer(0.3).timeout
 		var demo := [{"q": "Was brauchst du für ein Feuer?", "a": ["Brennstoff, Sauerstoff und Wärme", "Nur Holz", "Wasser"], "c": 0, "e": "Das ist das Branddreieck."}]
+		if dbg == "ui:inspect":
+			inspect("item_feuerloescher_abc", "Genau hinschauen", "Ein Feuerlöscher neben der Tür.",
+				[{"pos": Vector3(0, 0.0, -1), "label": "Prüfplakette", "text": "Nächste Prüfung: 03/2019."}, {"pos": Vector3(0, 0.85, -1), "label": "Sicherung", "text": "Plombe fehlt!"}],
+				["Mangel melden", "In Ordnung"], func(_a: int) -> void: pass, true)
+			return
+		if dbg == "ui:drag":
+			drag("Fenster zuschieben", Vector2.LEFT, func(_t: float) -> void: pass, func() -> void: pass)
+			return
 		if dbg == "ui:phone":
 			dial("112", func() -> void: pass)
 		elif dbg == "ui:call":
@@ -202,7 +210,8 @@ func _ready() -> void:
 	_say(str(intro[0]), intro[1] as Array)
 	hud.dialog_finished.connect(func() -> void:
 		running = true
-		_on_start(), CONNECT_ONE_SHOT)
+		_on_start()
+		_offer_easy_mode(), CONNECT_ONE_SHOT)
 
 
 func _debug_reach() -> void:
@@ -487,6 +496,8 @@ func _build_ui() -> void:
 	_tasks_box = VBoxContainer.new()
 	_tasks_box.add_theme_constant_override("separation", 3)
 	v.add_child(_tasks_box)
+	_hint_label = UiTheme.label("H: Tipp von Löschi", 12, UiTheme.C_GREY)
+	v.add_child(_hint_label)
 	_lbl_tasks = UiTheme.label("", 13, UiTheme.C_WHITE)   # alt, unsichtbar (für Kompatibilität)
 	_lbl_tasks.visible = false
 	v.add_child(_lbl_tasks)
@@ -598,6 +609,7 @@ func set_tasks(list: Array) -> void:
 func task_done(i: int) -> void:
 	if i >= 0 and i < _tasks.size() and not _tasks[i]["d"]:
 		_tasks[i]["d"] = true
+		_auto_hint()
 		Sfx.play("ui_confirm")
 		_refresh_tasks()
 
@@ -744,6 +756,232 @@ func choose(heading: String, body: String, options: Array, cb: Callable, device:
 		btn.pressed.connect(func() -> void: pick.call(i))
 		v.add_child(btn)
 	Sfx.play("window_open")
+
+
+# ---------------------------------------------------------------- Anfassen: 3D-Nahansicht und Ziehen
+## Nimmt einen Gegenstand "in die Hand": Er schwebt groß vor dir und lässt sich mit der Maus drehen.
+## model: Modellname (assets/models) oder ein fertiger Node3D. hotspots: [{"pos": Vector3(-1..1 relativ zur Box),
+## "label": "Prüfplakette", "text": "Nächste Prüfung 03/2019"}]. Mit need_all = true werden die Antworten erst
+## freigeschaltet, wenn alle Lupen angeklickt sind. cb bekommt die Nummer der Antwort (auch Tasten 1 bis 9).
+func inspect(model: Variant, heading: String, body: String, hotspots: Array, options: Array, cb: Callable, need_all: bool = false) -> void:
+	_busy += 1
+	player.set_controls(false)
+	var node: Node3D = load_model(model) if model is String else (model as Node3D)
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.03, 0.06, 0.82)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(c)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	c.add_child(row)
+	var vp_frame := PanelContainer.new()
+	vp_frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.11, 0.14, 0.9), UiTheme.C_ORANGE, 3, 4))
+	row.add_child(vp_frame)
+	var view := InspectView.new()
+	vp_frame.add_child(view)
+	view.setup(node, hotspots, Vector2(440, 400))
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color("23252b"), UiTheme.C_ORANGE, 4, 14))
+	row.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(400, 0)
+	p.add_child(v)
+	v.add_child(UiTheme.label(heading, 21, UiTheme.C_YELLOW))
+	if body != "":
+		var b := UiTheme.label(body, 15, UiTheme.C_WHITE)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(390, 0)
+		v.add_child(b)
+	var how := UiTheme.label("Maus gedrückt halten: drehen · Mausrad: zoomen" + (" · Lupen anklicken" if not hotspots.is_empty() else ""), 12, UiTheme.C_GREY)
+	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	how.custom_minimum_size = Vector2(390, 0)
+	v.add_child(how)
+	view.detail = UiTheme.label("", 15, UiTheme.C_ORANGE)
+	view.detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	view.detail.custom_minimum_size = Vector2(390, 0)
+	v.add_child(view.detail)
+	var progress := UiTheme.label("", 13, UiTheme.C_CREAM)
+	if not hotspots.is_empty():
+		progress.text = "Entdeckt: 0 von %d" % hotspots.size()
+		v.add_child(progress)
+	var btns: Array = []
+	_choose_n = options.size()
+	var picked := [false]
+	var pick := func(i: int) -> void:
+		if picked[0]:
+			return
+		if need_all and not view.all_seen():
+			if OS.get_environment("LNA_DEBUG") != "":
+				view.reveal_all()
+			else:
+				toast("Schau dir erst alles genau an: Klick auf die Lupen!", 2.5)
+				return
+		picked[0] = true
+		_choose_n = 0
+		_choose_pick = Callable()
+		layer.queue_free()
+		_busy -= 1
+		cb.call(i)
+		_refresh_controls()
+	_choose_pick = pick
+	for i in options.size():
+		var btn := UiTheme.button("%d  %s" % [i + 1, options[i]], Vector2(0, 36))
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.custom_minimum_size = Vector2(390, 36)
+		btn.disabled = need_all and not hotspots.is_empty()
+		btn.pressed.connect(func() -> void: pick.call(i))
+		v.add_child(btn)
+		btns.append(btn)
+	view.hotspot_found.connect(func(n: int, total: int) -> void:
+		progress.text = "Entdeckt: %d von %d" % [n, total]
+		if n >= total:
+			for b2: Button in btns:
+				b2.disabled = false)
+	Sfx.play("pickup")
+
+
+## Echte Handbewegung: Linke Maustaste halten und die Maus in Richtung axis ziehen (z. B. Vector2.RIGHT).
+## apply(t) bekommt den Fortschritt 0..1 und bewegt das Objekt, done() wird bei 1 aufgerufen.
+## Mit Esc oder E lässt man los (der Fortschritt bleibt).
+var _drag_apply: Callable
+var _drag_done: Callable
+var _drag_axis := Vector2.RIGHT
+var _drag_len := 300.0
+var _drag_t := 0.0
+var _drag_hold := false
+var _drag_ui: Control
+var _drag_bar: ProgressBar
+
+
+func drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_px: float = 320.0, start_t: float = 0.0) -> void:
+	if _drag_apply.is_valid():
+		return
+	_busy += 1
+	player.controls_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_drag_apply = apply
+	_drag_done = done
+	_drag_axis = axis.normalized()
+	_drag_len = length_px
+	_drag_t = start_t
+	_drag_hold = false
+	_drag_ui = PanelContainer.new()
+	_drag_ui.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.09, 0.13, 0.9), UiTheme.C_YELLOW, 3, 10))
+	_drag_ui.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_drag_ui.position = Vector2(-230, -170)
+	_drag_ui.custom_minimum_size = Vector2(460, 0)
+	_ui_root.add_child(_drag_ui)
+	var v := VBoxContainer.new()
+	_drag_ui.add_child(v)
+	var arrow: String = {Vector2.RIGHT: "→", Vector2.LEFT: "←", Vector2.UP: "↑", Vector2.DOWN: "↓"}.get(Vector2(roundf(_drag_axis.x), roundf(_drag_axis.y)), "↔")
+	var l := UiTheme.label("%s   %s" % [arrow, text], 16, UiTheme.C_YELLOW)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(440, 0)
+	v.add_child(l)
+	v.add_child(UiTheme.label("Linke Maustaste halten und Maus %s ziehen · Esc: loslassen" % {Vector2.RIGHT: "nach rechts", Vector2.LEFT: "nach links", Vector2.UP: "nach oben", Vector2.DOWN: "nach unten"}.get(Vector2(roundf(_drag_axis.x), roundf(_drag_axis.y)), "im Kreis"), 12, UiTheme.C_GREY))
+	_drag_bar = ProgressBar.new()
+	_drag_bar.max_value = 1.0
+	_drag_bar.step = 0.0
+	_drag_bar.show_percentage = false
+	_drag_bar.custom_minimum_size = Vector2(440, 14)
+	_drag_bar.value = _drag_t
+	v.add_child(_drag_bar)
+	apply.call(_drag_t)
+	if OS.get_environment("LNA_DEBUG") != "" and not OS.get_environment("LNA_DEBUG").begins_with("ui:"):
+		var tw := create_tween()
+		tw.tween_method(func(t: float) -> void: _drag_step(t - _drag_t), _drag_t, 1.0, 0.4)
+
+
+func _drag_step(dt: float) -> void:
+	if not _drag_apply.is_valid():
+		return
+	_drag_t = clampf(_drag_t + dt, 0.0, 1.0)
+	_drag_apply.call(_drag_t)
+	if _drag_bar:
+		_drag_bar.value = _drag_t
+	if _drag_t >= 1.0:
+		var d := _drag_done
+		_drag_end()
+		if d.is_valid():
+			d.call()
+
+
+func _drag_end() -> void:
+	_drag_apply = Callable()
+	_drag_done = Callable()
+	if is_instance_valid(_drag_ui):
+		_drag_ui.queue_free()
+	_busy -= 1
+	_refresh_controls()
+
+
+func _input(event: InputEvent) -> void:
+	if not _drag_apply.is_valid():
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_drag_hold = (event as InputEventMouseButton).pressed
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _drag_hold:
+		var rel := (event as InputEventMouseMotion).relative
+		_drag_step(maxf(0.0, rel.dot(_drag_axis)) / _drag_len)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and (event as InputEventKey).pressed and ((event as InputEventKey).physical_keycode in [KEY_ESCAPE, KEY_E]):
+		_drag_end()
+		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- Tipps und leichter Modus
+## Ein Tipp je Aufgabe (gleiche Reihenfolge wie set_tasks). Taste H zeigt den Tipp zur ersten offenen Aufgabe.
+var hints: Array = []
+var easy: bool = false
+var hints_used: int = 0
+var _hint_label: Label
+
+
+func set_hints(list: Array) -> void:
+	hints = list.duplicate()
+
+
+func show_hint() -> void:
+	if _busy > 0 or hud.is_dialog_open() or finished or not running:
+		return
+	var text := "Schau auf deine Aufgaben oben links. Mit E untersuchst du Dinge, die dir auffallen."
+	for i in _tasks.size():
+		if not _tasks[i]["d"]:
+			if i < hints.size() and str(hints[i]) != "":
+				text = str(hints[i])
+			break
+	hints_used += 1
+	say("Löschi", ["Tipp: " + text])
+
+
+func _offer_easy_mode() -> void:
+	## Wer eine Mission schon einmal nicht geschafft hat, bekommt den leichten Modus angeboten.
+	var id: String = Game.MISSIONS[index]["id"] if index >= 0 and index < Game.MISSIONS.size() else ""
+	if id == "" or int(Game.fails.get(id, 0)) < 1 or Game.stamps[index]:
+		return
+	choose("Leichter Modus?", "Löschi: \"Letztes Mal hat es nicht ganz geklappt. Kein Problem! Soll ich dir diesmal helfen?\"",
+		["Ja: mehr Zeit und Tipps zu jeder Aufgabe", "Nein, ich schaffe das so"], func(a: int) -> void:
+			if a == 0:
+				easy = true
+				time_left = time_limit * 1.6
+				toast("Leichter Modus: 60 Prozent mehr Zeit. Löschi sagt dir zu jeder Aufgabe, was zu tun ist.", 4.5)
+				_auto_hint())
+
+
+func _auto_hint() -> void:
+	if easy:
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if not hud.is_dialog_open() and _busy == 0:
+				show_hint())
 
 
 # ---------------------------------------------------------------- Tablet und Handy
@@ -1011,6 +1249,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if _cont.is_valid() and (k == KEY_E or k == KEY_ENTER or k == KEY_SPACE or k == KEY_KP_ENTER):
 		_cont.call()
+		get_viewport().set_input_as_handled()
+		return
+	if k == KEY_H and _busy == 0:
+		show_hint()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("drop") and _busy == 0:
@@ -1406,6 +1648,8 @@ func try_extinguish(fire: Dictionary) -> void:
 
 func penalty(secs: int, text: String, fire: Dictionary = {}) -> void:
 	strikes += 1
+	if easy:
+		secs = secs / 2
 	time_left = maxf(time_left - secs, 1.0)
 	Sfx.play("fail")
 	flash(Color(1.0, 0.2, 0.0))
@@ -1466,6 +1710,10 @@ func finish(success: bool, heading: String, lines: Array) -> void:
 		_result_panel(true, heading, lines, first_time, rec)
 	else:
 		Sfx.play("fail")
+		if index >= 0 and index < Game.MISSIONS.size():
+			var fid: String = Game.MISSIONS[index]["id"]
+			Game.fails[fid] = int(Game.fails.get(fid, 0)) + 1
+			Game.save_game()
 		_result_panel(false, heading, lines, false, {})
 
 
