@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dba2sq06v1m6d"
 path.s3tc="res://.godot/imported/haus_hochhaus_tex_fassade_glas.png-8feb3d18b7c84a9bf70042975c59972b.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_hochhaus_tex_fassade_glas.png-8feb3d18b7c84a9bf70042975c59972b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_hochhaus_tex_fassade_glas.png"
-dest_files=["res://.godot/imported/haus_hochhaus_tex_fassade_glas.png-8feb3d18b7c84a9bf70042975c59972b.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_hochhaus_tex_fassade_glas.png-8feb3d18b7c84a9bf70042975c59972b.s3tc.ctex", "res://.godot/imported/haus_hochhaus_tex_fassade_glas.png-8feb3d18b7c84a9bf70042975c59972b.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd7nhgsw1xeui"
 path.s3tc="res://.godot/imported/moebel_spuele_tex_weiss.png-e3cfe839bbf4cf17701167466f8c22d1.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_spuele_tex_weiss.png-e3cfe839bbf4cf17701167466f8c22d1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_spuele_tex_weiss.png"
-dest_files=["res://.godot/imported/moebel_spuele_tex_weiss.png-e3cfe839bbf4cf17701167466f8c22d1.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_spuele_tex_weiss.png-e3cfe839bbf4cf17701167466f8c22d1.s3tc.ctex", "res://.godot/imported/moebel_spuele_tex_weiss.png-e3cfe839bbf4cf17701167466f8c22d1.etc2.ctex"]
 
 [params]
 

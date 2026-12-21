@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://btjjp86dp4857"
 path.s3tc="res://.godot/imported/bau_decke_2m_tex_weiss.png-799f719f61b948e75ab5a36e175d798c.s3tc.ctex"
+path.etc2="res://.godot/imported/bau_decke_2m_tex_weiss.png-799f719f61b948e75ab5a36e175d798c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bau_decke_2m_tex_weiss.png"
-dest_files=["res://.godot/imported/bau_decke_2m_tex_weiss.png-799f719f61b948e75ab5a36e175d798c.s3tc.ctex"]
+dest_files=["res://.godot/imported/bau_decke_2m_tex_weiss.png-799f719f61b948e75ab5a36e175d798c.s3tc.ctex", "res://.godot/imported/bau_decke_2m_tex_weiss.png-799f719f61b948e75ab5a36e175d798c.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dq8mohowbwyw3"
 path.s3tc="res://.godot/imported/tuer_blatt_glas_tex_grau.png-e93f8519a9731bfb05840df6972c56b5.s3tc.ctex"
+path.etc2="res://.godot/imported/tuer_blatt_glas_tex_grau.png-e93f8519a9731bfb05840df6972c56b5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tuer_blatt_glas_tex_grau.png"
-dest_files=["res://.godot/imported/tuer_blatt_glas_tex_grau.png-e93f8519a9731bfb05840df6972c56b5.s3tc.ctex"]
+dest_files=["res://.godot/imported/tuer_blatt_glas_tex_grau.png-e93f8519a9731bfb05840df6972c56b5.s3tc.ctex", "res://.godot/imported/tuer_blatt_glas_tex_grau.png-e93f8519a9731bfb05840df6972c56b5.etc2.ctex"]
 
 [params]
 

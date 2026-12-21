@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://yrvg2p2u4cth"
 path.s3tc="res://.godot/imported/figur_azubi_tex_holz.png-680f730407fbf641ffef52b574608597.s3tc.ctex"
+path.etc2="res://.godot/imported/figur_azubi_tex_holz.png-680f730407fbf641ffef52b574608597.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/figur_azubi_tex_holz.png"
-dest_files=["res://.godot/imported/figur_azubi_tex_holz.png-680f730407fbf641ffef52b574608597.s3tc.ctex"]
+dest_files=["res://.godot/imported/figur_azubi_tex_holz.png-680f730407fbf641ffef52b574608597.s3tc.ctex", "res://.godot/imported/figur_azubi_tex_holz.png-680f730407fbf641ffef52b574608597.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3wfs1j1m5807"
 path.s3tc="res://.godot/imported/deko_tuer_klassenzimmer_schild_tex_blau.png-d7c3ec87631109bd5cd76a4b4c1950f7.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_tuer_klassenzimmer_schild_tex_blau.png-d7c3ec87631109bd5cd76a4b4c1950f7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_tuer_klassenzimmer_schild_tex_blau.png"
-dest_files=["res://.godot/imported/deko_tuer_klassenzimmer_schild_tex_blau.png-d7c3ec87631109bd5cd76a4b4c1950f7.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_tuer_klassenzimmer_schild_tex_blau.png-d7c3ec87631109bd5cd76a4b4c1950f7.s3tc.ctex", "res://.godot/imported/deko_tuer_klassenzimmer_schild_tex_blau.png-d7c3ec87631109bd5cd76a4b4c1950f7.etc2.ctex"]
 
 [params]
 

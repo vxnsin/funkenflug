@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgi25te2qlb0x"
 path.s3tc="res://.godot/imported/moebel_alarmsirene_tex_weiss.png-f3b73b7df89480a85b043723649d0570.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_alarmsirene_tex_weiss.png-f3b73b7df89480a85b043723649d0570.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_alarmsirene_tex_weiss.png"
-dest_files=["res://.godot/imported/moebel_alarmsirene_tex_weiss.png-f3b73b7df89480a85b043723649d0570.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_alarmsirene_tex_weiss.png-f3b73b7df89480a85b043723649d0570.s3tc.ctex", "res://.godot/imported/moebel_alarmsirene_tex_weiss.png-f3b73b7df89480a85b043723649d0570.etc2.ctex"]
 
 [params]
 

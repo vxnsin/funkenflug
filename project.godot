@@ -19,6 +19,7 @@ config/icon="res://assets/ui/icon.png"
 
 Game="*res://scripts/autoload/game.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
+Touch="*res://scripts/ui/touch_controls.gd"
 
 [display]
 
@@ -27,6 +28,7 @@ window/size/viewport_height=540
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
+window/handheld/orientation=4
 
 [filesystem]
 
@@ -48,6 +50,10 @@ joypads/ignore_joypad_on_unfocused_application=true
 3d/physics_engine="Jolt Physics"
 
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
+renderer/rendering_method.web="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"

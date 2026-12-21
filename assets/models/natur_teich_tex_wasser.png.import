@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://lrntwlxo1jyq"
 path.s3tc="res://.godot/imported/natur_teich_tex_wasser.png-a2e15e34c02eb42481803adc42ed8fe8.s3tc.ctex"
+path.etc2="res://.godot/imported/natur_teich_tex_wasser.png-a2e15e34c02eb42481803adc42ed8fe8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/natur_teich_tex_wasser.png"
-dest_files=["res://.godot/imported/natur_teich_tex_wasser.png-a2e15e34c02eb42481803adc42ed8fe8.s3tc.ctex"]
+dest_files=["res://.godot/imported/natur_teich_tex_wasser.png-a2e15e34c02eb42481803adc42ed8fe8.s3tc.ctex", "res://.godot/imported/natur_teich_tex_wasser.png-a2e15e34c02eb42481803adc42ed8fe8.etc2.ctex"]
 
 [params]
 

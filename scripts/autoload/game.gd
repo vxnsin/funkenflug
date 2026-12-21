@@ -45,6 +45,18 @@ var outside_done: Dictionary = {}
 var badges: Dictionary = {}
 ## Wie oft eine Mission nicht geschafft wurde (id -> Anzahl), für den leichten Modus
 var fails: Dictionary = {}
+
+# ---------------------------------------------------------------- Maus oder Touch
+## Wird automatisch umgeschaltet: Fingertipp -> Touch-Steuerung, echte Maus oder Tastatur -> Maus-Steuerung.
+signal touch_mode_changed(on: bool)
+## Browser hat den Mauszeiger freigegeben (Esc im Browser), das Spiel wollte ihn aber gefangen haben.
+signal pointer_lost
+const TOUCH_DEVICE := 77   # Geräte-Nummer für Tasten, die die Touch-Steuerung schickt
+var touch_mode: bool = false
+var touch_spray: bool = false      # Sprühknopf gedrückt (Touch)
+var spray_tool_msec: int = -100000 # zuletzt einen Löscher in der Hand gehabt
+var _look: bool = false
+var _lock_seen: bool = false
 ## Nebenaufträge draußen (id -> true)
 var side_done: Dictionary = {}
 var tutorial_done: bool = false   # Grundlagen-Übung mit Löschi gemacht
@@ -135,6 +147,8 @@ const RANKS: Array = [
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	touch_mode = DisplayServer.is_touchscreen_available() or OS.get_environment("LNA_TOUCH") != ""
 	_register_inputs()
 	load_game()
 	apply_settings()
@@ -142,6 +156,92 @@ func _ready() -> void:
 	# mit 540 Zeilen und Nearest-Hochskalierung, damit der Pixel-Look erhalten bleibt.
 	get_tree().root.size_changed.connect(_update_3d_scale)
 	_update_3d_scale()
+
+
+## Umschauen mit gefangenem Mauszeiger an oder aus. Bei Touch bleibt der Zeiger frei.
+func set_look(on: bool) -> void:
+	_look = on
+	_lock_seen = false
+	if touch_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+func is_look() -> bool:
+	return _look
+
+
+## Sprühen: linke Maustaste, bei Touch der Sprühknopf.
+func spray_pressed() -> bool:
+	if touch_mode:
+		return touch_spray
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+var drag_active: bool = false   # gerade wird etwas mit Maus oder Finger gezogen
+
+## Bedienhinweise für Touch umschreiben (Maus und Tasten -> Finger und Knöpfe).
+const TOUCH_TEXT: Array = [
+	["WASD laufen · Maus umschauen · E benutzen · Tab Tablet · Shift rennen · Esc Pause",
+		"Links laufen · rechts wischen zum Umschauen · Benutzen-Knopf · Stick ganz nach vorn: rennen"],
+	["Linke Maustaste halten und Maus ", "Mit dem Finger "],
+	[" ziehen · Esc: loslassen", " wischen · Loslassen-Knopf: aufhören"],
+	["halte die linke Maustaste und zieh die Maus nach links", "wisch mit dem Finger nach links"],
+	["Linke Maustaste gedrückt halten", "Sprühen-Knopf gedrückt halten"],
+	["linke Maustaste gedrückt halten", "Sprühen-Knopf gedrückt halten"],
+	["Halte die linke Maustaste gedrückt", "Halte den Sprühen-Knopf gedrückt"],
+	["halte die linke Maustaste gedrückt", "halte den Sprühen-Knopf gedrückt"],
+	["Halte die linke Maustaste", "Halte den Sprühen-Knopf"],
+	["Linke Maustaste halten: sprühen", "Sprühen-Knopf halten"],
+	["linke Maustaste halten", "Sprühen-Knopf halten"],
+	["Maus gedrückt halten: drehen · Mausrad: zoomen", "Wischen: drehen"],
+	["Lupen anklicken", "Lupen antippen"],
+	["E am Brand: benutzen", "Benutzen am Brand"],
+	["Q: ablegen", "Ablegen-Knopf"],
+	["H: Tipp von Löschi", "Tipp-Knopf: Hilfe von Löschi"],
+	["E oder Klick: weiter", "Tippen: weiter"],
+	["E oder Klick: schließen", "Tippen: schließen"],
+	["Drück E", "Tipp auf Benutzen"],
+	["drück E", "tipp auf Benutzen"],
+	["drücke E", "tippe auf Benutzen"],
+	["mit E ", "mit Benutzen "],
+	["Mit E ", "Mit Benutzen "],
+	["Taste H", "Tipp-Knopf"],
+	["mit der Maus", "mit dem Finger"],
+	["Mit der Maus", "Mit dem Finger"],
+]
+
+
+func t(s: String) -> String:
+	if not touch_mode:
+		return s
+	for r: Array in TOUCH_TEXT:
+		s = s.replace(str(r[0]), str(r[1]))
+	return s
+
+
+func set_touch_mode(on: bool) -> void:
+	if on == touch_mode or OS.get_environment("LNA_TOUCH") != "":
+		return
+	touch_mode = on
+	touch_spray = false
+	set_look(_look)
+	touch_mode_changed.emit(on)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		set_touch_mode(true)
+	elif not touch_mode:
+		return
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION \
+			and (event as InputEventMouseMotion).relative.length() > 3.0:
+		set_touch_mode(false)
+	elif event is InputEventKey and (event as InputEventKey).pressed and event.device != TOUCH_DEVICE:
+		# Bildschirmtastatur beim Namen-Eingeben zählt nicht als echte Tastatur
+		if not (get_viewport().gui_get_focus_owner() is LineEdit):
+			set_touch_mode(false)
 
 
 func _update_3d_scale() -> void:
@@ -154,7 +254,7 @@ func _register_inputs() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "interact": [KEY_E, KEY_F],
+		"sprint": [KEY_SHIFT], "crouch": [KEY_C] if OS.has_feature("web") else [KEY_CTRL, KEY_C], "interact": [KEY_E, KEY_F],
 		"pause": [KEY_ESCAPE], "drop": [KEY_Q, KEY_G], "tablet": [KEY_TAB],
 	}
 	for action: String in keys:
@@ -167,6 +267,13 @@ func _register_inputs() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Im Browser gibt Esc den Mauszeiger frei, ohne dass das Spiel davon erfährt: dann Pause anbieten.
+	if OS.has_feature("web") and _look and not touch_mode:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_lock_seen = true
+		elif _lock_seen:
+			_lock_seen = false
+			pointer_lost.emit()
 	if _fps_label and _fps_layer.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcil1mictl1wr"
 path.s3tc="res://.godot/imported/haus_flachdach_modern_tex_dunkelgrau.png-d295826a9ae8a3658fe6520977df29aa.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_flachdach_modern_tex_dunkelgrau.png-d295826a9ae8a3658fe6520977df29aa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_flachdach_modern_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/haus_flachdach_modern_tex_dunkelgrau.png-d295826a9ae8a3658fe6520977df29aa.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_flachdach_modern_tex_dunkelgrau.png-d295826a9ae8a3658fe6520977df29aa.s3tc.ctex", "res://.godot/imported/haus_flachdach_modern_tex_dunkelgrau.png-d295826a9ae8a3658fe6520977df29aa.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://1atu7kpm5gln"
 path.s3tc="res://.godot/imported/item_feuerloescher_fett_tex_schwarz.png-5ff1d123aeba2b99e7a1d679f5cafd2d.s3tc.ctex"
+path.etc2="res://.godot/imported/item_feuerloescher_fett_tex_schwarz.png-5ff1d123aeba2b99e7a1d679f5cafd2d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_feuerloescher_fett_tex_schwarz.png"
-dest_files=["res://.godot/imported/item_feuerloescher_fett_tex_schwarz.png-5ff1d123aeba2b99e7a1d679f5cafd2d.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_feuerloescher_fett_tex_schwarz.png-5ff1d123aeba2b99e7a1d679f5cafd2d.s3tc.ctex", "res://.godot/imported/item_feuerloescher_fett_tex_schwarz.png-5ff1d123aeba2b99e7a1d679f5cafd2d.etc2.ctex"]
 
 [params]
 

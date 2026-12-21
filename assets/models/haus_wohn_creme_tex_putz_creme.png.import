@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvc3n8xurs7nt"
 path.s3tc="res://.godot/imported/haus_wohn_creme_tex_putz_creme.png-953e591acf2d5dbeaf0844e78dc7d3c9.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_wohn_creme_tex_putz_creme.png-953e591acf2d5dbeaf0844e78dc7d3c9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_wohn_creme_tex_putz_creme.png"
-dest_files=["res://.godot/imported/haus_wohn_creme_tex_putz_creme.png-953e591acf2d5dbeaf0844e78dc7d3c9.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_wohn_creme_tex_putz_creme.png-953e591acf2d5dbeaf0844e78dc7d3c9.s3tc.ctex", "res://.godot/imported/haus_wohn_creme_tex_putz_creme.png-953e591acf2d5dbeaf0844e78dc7d3c9.etc2.ctex"]
 
 [params]
 

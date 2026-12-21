@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chmwkh8y1aicv"
 path.s3tc="res://.godot/imported/haus_buero_hq_tex_metall.png-5ca0f8d9a061e402b33e3d1a1a3a3622.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_buero_hq_tex_metall.png-5ca0f8d9a061e402b33e3d1a1a3a3622.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_buero_hq_tex_metall.png"
-dest_files=["res://.godot/imported/haus_buero_hq_tex_metall.png-5ca0f8d9a061e402b33e3d1a1a3a3622.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_buero_hq_tex_metall.png-5ca0f8d9a061e402b33e3d1a1a3a3622.s3tc.ctex", "res://.godot/imported/haus_buero_hq_tex_metall.png-5ca0f8d9a061e402b33e3d1a1a3a3622.etc2.ctex"]
 
 [params]
 

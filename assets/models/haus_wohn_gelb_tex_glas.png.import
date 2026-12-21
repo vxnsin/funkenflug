@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r0fqqesg8vbk"
 path.s3tc="res://.godot/imported/haus_wohn_gelb_tex_glas.png-886c15dafdd46aa73199f4ece86437ef.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_wohn_gelb_tex_glas.png-886c15dafdd46aa73199f4ece86437ef.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_wohn_gelb_tex_glas.png"
-dest_files=["res://.godot/imported/haus_wohn_gelb_tex_glas.png-886c15dafdd46aa73199f4ece86437ef.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_wohn_gelb_tex_glas.png-886c15dafdd46aa73199f4ece86437ef.s3tc.ctex", "res://.godot/imported/haus_wohn_gelb_tex_glas.png-886c15dafdd46aa73199f4ece86437ef.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bysxei1pgc17s"
 path.s3tc="res://.godot/imported/haus_wohn_gelb_tex_ziegel.png-18b78b13292b11d6f28e21a9c73a6100.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_wohn_gelb_tex_ziegel.png-18b78b13292b11d6f28e21a9c73a6100.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_wohn_gelb_tex_ziegel.png"
-dest_files=["res://.godot/imported/haus_wohn_gelb_tex_ziegel.png-18b78b13292b11d6f28e21a9c73a6100.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_wohn_gelb_tex_ziegel.png-18b78b13292b11d6f28e21a9c73a6100.s3tc.ctex", "res://.godot/imported/haus_wohn_gelb_tex_ziegel.png-18b78b13292b11d6f28e21a9c73a6100.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfmkb42nqp4ui"
 path.s3tc="res://.godot/imported/boden_pflaster_tex_pflaster.png-8707c8587f4fbbec59ab558339fb392b.s3tc.ctex"
+path.etc2="res://.godot/imported/boden_pflaster_tex_pflaster.png-8707c8587f4fbbec59ab558339fb392b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/boden_pflaster_tex_pflaster.png"
-dest_files=["res://.godot/imported/boden_pflaster_tex_pflaster.png-8707c8587f4fbbec59ab558339fb392b.s3tc.ctex"]
+dest_files=["res://.godot/imported/boden_pflaster_tex_pflaster.png-8707c8587f4fbbec59ab558339fb392b.s3tc.ctex", "res://.godot/imported/boden_pflaster_tex_pflaster.png-8707c8587f4fbbec59ab558339fb392b.etc2.ctex"]
 
 [params]
 

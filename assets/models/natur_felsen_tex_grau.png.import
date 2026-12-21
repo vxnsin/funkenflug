@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6x26r2ipf65"
 path.s3tc="res://.godot/imported/natur_felsen_tex_grau.png-578abcc29e7db69c8072fd814fef268e.s3tc.ctex"
+path.etc2="res://.godot/imported/natur_felsen_tex_grau.png-578abcc29e7db69c8072fd814fef268e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/natur_felsen_tex_grau.png"
-dest_files=["res://.godot/imported/natur_felsen_tex_grau.png-578abcc29e7db69c8072fd814fef268e.s3tc.ctex"]
+dest_files=["res://.godot/imported/natur_felsen_tex_grau.png-578abcc29e7db69c8072fd814fef268e.s3tc.ctex", "res://.godot/imported/natur_felsen_tex_grau.png-578abcc29e7db69c8072fd814fef268e.etc2.ctex"]
 
 [params]
 

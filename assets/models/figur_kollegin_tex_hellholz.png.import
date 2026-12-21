@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://k4eaw7kw60ci"
 path.s3tc="res://.godot/imported/figur_kollegin_tex_hellholz.png-11afea1de41a1337c0aa59204ccbb506.s3tc.ctex"
+path.etc2="res://.godot/imported/figur_kollegin_tex_hellholz.png-11afea1de41a1337c0aa59204ccbb506.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/figur_kollegin_tex_hellholz.png"
-dest_files=["res://.godot/imported/figur_kollegin_tex_hellholz.png-11afea1de41a1337c0aa59204ccbb506.s3tc.ctex"]
+dest_files=["res://.godot/imported/figur_kollegin_tex_hellholz.png-11afea1de41a1337c0aa59204ccbb506.s3tc.ctex", "res://.godot/imported/figur_kollegin_tex_hellholz.png-11afea1de41a1337c0aa59204ccbb506.etc2.ctex"]
 
 [params]
 

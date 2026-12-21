@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://br0fyjy07tes0"
 path.s3tc="res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.s3tc.ctex"
+path.etc2="res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/figur_frau_funke_tex_weiss.png"
-dest_files=["res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.s3tc.ctex"]
+dest_files=["res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.s3tc.ctex", "res://.godot/imported/figur_frau_funke_tex_weiss.png-1f026f7a2da188ae240dcc82bb1236a9.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6xnb68gc8iq4"
 path.s3tc="res://.godot/imported/moebel_pc_tower_tex_gruen.png-4775aab2f92a623fbc6d7de822b03c23.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_pc_tower_tex_gruen.png-4775aab2f92a623fbc6d7de822b03c23.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_pc_tower_tex_gruen.png"
-dest_files=["res://.godot/imported/moebel_pc_tower_tex_gruen.png-4775aab2f92a623fbc6d7de822b03c23.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_pc_tower_tex_gruen.png-4775aab2f92a623fbc6d7de822b03c23.s3tc.ctex", "res://.godot/imported/moebel_pc_tower_tex_gruen.png-4775aab2f92a623fbc6d7de822b03c23.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://db5n2dwjowjgl"
 path.s3tc="res://.godot/imported/haus_gartenhaus_tex_holz.png-675e02a052acee80ccd64e961776cc98.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_gartenhaus_tex_holz.png-675e02a052acee80ccd64e961776cc98.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_gartenhaus_tex_holz.png"
-dest_files=["res://.godot/imported/haus_gartenhaus_tex_holz.png-675e02a052acee80ccd64e961776cc98.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_gartenhaus_tex_holz.png-675e02a052acee80ccd64e961776cc98.s3tc.ctex", "res://.godot/imported/haus_gartenhaus_tex_holz.png-675e02a052acee80ccd64e961776cc98.etc2.ctex"]
 
 [params]
 

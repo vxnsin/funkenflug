@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://csfmhr0ycc6h5"
 path.s3tc="res://.godot/imported/haus_wohn_blau_tex_beton.png-6b06cb5511cf13bb996841f5c9ab2011.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_wohn_blau_tex_beton.png-6b06cb5511cf13bb996841f5c9ab2011.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_wohn_blau_tex_beton.png"
-dest_files=["res://.godot/imported/haus_wohn_blau_tex_beton.png-6b06cb5511cf13bb996841f5c9ab2011.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_wohn_blau_tex_beton.png-6b06cb5511cf13bb996841f5c9ab2011.s3tc.ctex", "res://.godot/imported/haus_wohn_blau_tex_beton.png-6b06cb5511cf13bb996841f5c9ab2011.etc2.ctex"]
 
 [params]
 

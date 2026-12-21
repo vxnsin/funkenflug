@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcb0uvg3tsoup"
 path.s3tc="res://.godot/imported/moebel_wandhydrant_tex_grau.png-013412a2ab7223171bec3185f800d216.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_wandhydrant_tex_grau.png-013412a2ab7223171bec3185f800d216.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_wandhydrant_tex_grau.png"
-dest_files=["res://.godot/imported/moebel_wandhydrant_tex_grau.png-013412a2ab7223171bec3185f800d216.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_wandhydrant_tex_grau.png-013412a2ab7223171bec3185f800d216.s3tc.ctex", "res://.godot/imported/moebel_wandhydrant_tex_grau.png-013412a2ab7223171bec3185f800d216.etc2.ctex"]
 
 [params]
 

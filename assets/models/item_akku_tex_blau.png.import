@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgs255yrqb8px"
 path.s3tc="res://.godot/imported/item_akku_tex_blau.png-20a9eb3131698d4966d31af705249b5e.s3tc.ctex"
+path.etc2="res://.godot/imported/item_akku_tex_blau.png-20a9eb3131698d4966d31af705249b5e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_akku_tex_blau.png"
-dest_files=["res://.godot/imported/item_akku_tex_blau.png-20a9eb3131698d4966d31af705249b5e.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_akku_tex_blau.png-20a9eb3131698d4966d31af705249b5e.s3tc.ctex", "res://.godot/imported/item_akku_tex_blau.png-20a9eb3131698d4966d31af705249b5e.etc2.ctex"]
 
 [params]
 

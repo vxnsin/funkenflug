@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgq42ndla77t5"
 path.s3tc="res://.godot/imported/prop_litfasssaeule_tex_gelb.png-31c57dcd2a89db4b11ac35b767ce32ff.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_litfasssaeule_tex_gelb.png-31c57dcd2a89db4b11ac35b767ce32ff.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_litfasssaeule_tex_gelb.png"
-dest_files=["res://.godot/imported/prop_litfasssaeule_tex_gelb.png-31c57dcd2a89db4b11ac35b767ce32ff.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_litfasssaeule_tex_gelb.png-31c57dcd2a89db4b11ac35b767ce32ff.s3tc.ctex", "res://.godot/imported/prop_litfasssaeule_tex_gelb.png-31c57dcd2a89db4b11ac35b767ce32ff.etc2.ctex"]
 
 [params]
 

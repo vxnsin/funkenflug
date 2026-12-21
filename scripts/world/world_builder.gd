@@ -473,12 +473,18 @@ func set_outdoor_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color("cfe6f5")
 	env.fog_density = 0.004
+	# Der Browser-Renderer (Compatibility) macht direktes Sonnenlicht viel heller: dort etwas dämpfen
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if compat:
+		env.ambient_light_energy = 0.6
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.light_energy = 1.15
+	if compat:
+		sun.light_energy = 0.4
 	sun.light_color = Color("fff4dc")
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0

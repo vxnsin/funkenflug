@@ -15,7 +15,7 @@ var _fx: Control
 func _ready() -> void:
 	theme = UiTheme.get_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	Sfx.play_music("theme_menu", 1.2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -105,7 +105,8 @@ func _main_buttons() -> void:
 		_menu.add_child(b)
 	var quit := UiTheme.big_button("Beenden", Vector2(230, 40), Color("4a4f5c"), 19)
 	quit.pressed.connect(func() -> void: get_tree().quit())
-	_menu.add_child(quit)
+	if not OS.has_feature("web"):   # im Browser schließt man einfach den Tab
+		_menu.add_child(quit)
 
 
 func _clear_panel() -> VBoxContainer:

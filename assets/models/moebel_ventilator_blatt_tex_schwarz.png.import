@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5wpehh8b77st"
 path.s3tc="res://.godot/imported/moebel_ventilator_blatt_tex_schwarz.png-89f0faf5cd5373dd383ef7b7db0f6f1d.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_ventilator_blatt_tex_schwarz.png-89f0faf5cd5373dd383ef7b7db0f6f1d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_ventilator_blatt_tex_schwarz.png"
-dest_files=["res://.godot/imported/moebel_ventilator_blatt_tex_schwarz.png-89f0faf5cd5373dd383ef7b7db0f6f1d.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_ventilator_blatt_tex_schwarz.png-89f0faf5cd5373dd383ef7b7db0f6f1d.s3tc.ctex", "res://.godot/imported/moebel_ventilator_blatt_tex_schwarz.png-89f0faf5cd5373dd383ef7b7db0f6f1d.etc2.ctex"]
 
 [params]
 

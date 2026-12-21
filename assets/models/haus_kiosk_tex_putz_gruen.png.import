@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xmhd0tml8svg"
 path.s3tc="res://.godot/imported/haus_kiosk_tex_putz_gruen.png-3d7832df9398accb667998da45035856.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_kiosk_tex_putz_gruen.png-3d7832df9398accb667998da45035856.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_kiosk_tex_putz_gruen.png"
-dest_files=["res://.godot/imported/haus_kiosk_tex_putz_gruen.png-3d7832df9398accb667998da45035856.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_kiosk_tex_putz_gruen.png-3d7832df9398accb667998da45035856.s3tc.ctex", "res://.godot/imported/haus_kiosk_tex_putz_gruen.png-3d7832df9398accb667998da45035856.etc2.ctex"]
 
 [params]
 

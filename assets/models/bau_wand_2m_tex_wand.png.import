@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2pjldd40cf7d"
 path.s3tc="res://.godot/imported/bau_wand_2m_tex_wand.png-23675d0730afa83a3b687888729e537c.s3tc.ctex"
+path.etc2="res://.godot/imported/bau_wand_2m_tex_wand.png-23675d0730afa83a3b687888729e537c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bau_wand_2m_tex_wand.png"
-dest_files=["res://.godot/imported/bau_wand_2m_tex_wand.png-23675d0730afa83a3b687888729e537c.s3tc.ctex"]
+dest_files=["res://.godot/imported/bau_wand_2m_tex_wand.png-23675d0730afa83a3b687888729e537c.s3tc.ctex", "res://.godot/imported/bau_wand_2m_tex_wand.png-23675d0730afa83a3b687888729e537c.etc2.ctex"]
 
 [params]
 

@@ -496,7 +496,7 @@ func _build_ui() -> void:
 	_tasks_box = VBoxContainer.new()
 	_tasks_box.add_theme_constant_override("separation", 3)
 	v.add_child(_tasks_box)
-	_hint_label = UiTheme.label("H: Tipp von Löschi", 12, UiTheme.C_GREY)
+	_hint_label = UiTheme.label(Game.t("H: Tipp von Löschi"), 12, UiTheme.C_GREY)
 	v.add_child(_hint_label)
 	_lbl_tasks = UiTheme.label("", 13, UiTheme.C_WHITE)   # alt, unsichtbar (für Kompatibilität)
 	_lbl_tasks.visible = false
@@ -587,7 +587,7 @@ func _process(delta: float) -> void:
 		_held_bar.value = r
 		var fill := _held_bar.get_theme_stylebox("fill") as StyleBoxFlat
 		fill.bg_color = UiTheme.C_GREEN if r > 0.5 else (UiTheme.C_YELLOW if r > 0.2 else UiTheme.C_RED)
-		_held_hint.text = "Leer!" if r <= 0.0 else ("Sprüht ..." if _tool.spraying else "Linke Maustaste halten: sprühen")
+		_held_hint.text = "Leer!" if r <= 0.0 else ("Sprüht ..." if _tool.spraying else Game.t("Linke Maustaste halten: sprühen"))
 	for f: Dictionary in fires:
 		if f["out"]:
 			continue
@@ -666,7 +666,7 @@ func set_held(key: String) -> void:
 		_lbl_held.text = HELD_NAMES.get(key, key)
 		_held_icon.texture = PixelIcons.tex(HELD_ICONS.get(key, "loescher"))
 		_held_bar.visible = HeldTool.is_spray(key)
-		_held_hint.text = ("Linke Maustaste halten: sprühen" if HeldTool.is_spray(key) else "E am Brand: benutzen") + "  ·  Q: ablegen"
+		_held_hint.text = Game.t(("Linke Maustaste halten: sprühen" if HeldTool.is_spray(key) else "E am Brand: benutzen") + "  ·  Q: ablegen")
 	Sfx.play("pickup")
 
 
@@ -799,7 +799,7 @@ func inspect(model: Variant, heading: String, body: String, hotspots: Array, opt
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(390, 0)
 		v.add_child(b)
-	var how := UiTheme.label("Maus gedrückt halten: drehen · Mausrad: zoomen" + (" · Lupen anklicken" if not hotspots.is_empty() else ""), 12, UiTheme.C_GREY)
+	var how := UiTheme.label(Game.t("Maus gedrückt halten: drehen · Mausrad: zoomen" + (" · Lupen anklicken" if not hotspots.is_empty() else "")), 12, UiTheme.C_GREY)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size = Vector2(390, 0)
 	v.add_child(how)
@@ -867,9 +867,10 @@ func drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_p
 	if _drag_apply.is_valid():
 		return
 	_drag_cancel = cancel
+	Game.drag_active = true
 	_busy += 1
 	player.controls_enabled = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Game.set_look(true)
 	_drag_apply = apply
 	_drag_done = done
 	_drag_axis = axis.normalized()
@@ -889,7 +890,7 @@ func drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_p
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(440, 0)
 	v.add_child(l)
-	v.add_child(UiTheme.label("Linke Maustaste halten und Maus %s ziehen · Esc: loslassen" % {Vector2.RIGHT: "nach rechts", Vector2.LEFT: "nach links", Vector2.UP: "nach oben", Vector2.DOWN: "nach unten"}.get(Vector2(roundf(_drag_axis.x), roundf(_drag_axis.y)), "im Kreis"), 12, UiTheme.C_GREY))
+	v.add_child(UiTheme.label(Game.t("Linke Maustaste halten und Maus %s ziehen · Esc: loslassen") % {Vector2.RIGHT: "nach rechts", Vector2.LEFT: "nach links", Vector2.UP: "nach oben", Vector2.DOWN: "nach unten"}.get(Vector2(roundf(_drag_axis.x), roundf(_drag_axis.y)), "im Kreis"), 12, UiTheme.C_GREY))
 	_drag_bar = ProgressBar.new()
 	_drag_bar.max_value = 1.0
 	_drag_bar.step = 0.0
@@ -918,6 +919,7 @@ func _drag_step(dt: float) -> void:
 
 
 func _drag_end() -> void:
+	Game.drag_active = false
 	_drag_apply = Callable()
 	_drag_cancel = Callable()
 	_drag_done = Callable()
@@ -1788,7 +1790,7 @@ func _result_panel(success: bool, heading: String, lines: Array, first_time: boo
 		layer.queue_free()
 		_go_lobby())
 	row.add_child(back)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 
 
 func _exit_tree() -> void:

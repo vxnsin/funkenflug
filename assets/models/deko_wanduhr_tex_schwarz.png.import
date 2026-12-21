@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xxc5rxqshcur"
 path.s3tc="res://.godot/imported/deko_wanduhr_tex_schwarz.png-ea4616870e33041c9c4a06a927d6ac0b.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_wanduhr_tex_schwarz.png-ea4616870e33041c9c4a06a927d6ac0b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_wanduhr_tex_schwarz.png"
-dest_files=["res://.godot/imported/deko_wanduhr_tex_schwarz.png-ea4616870e33041c9c4a06a927d6ac0b.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_wanduhr_tex_schwarz.png-ea4616870e33041c9c4a06a927d6ac0b.s3tc.ctex", "res://.godot/imported/deko_wanduhr_tex_schwarz.png-ea4616870e33041c9c4a06a927d6ac0b.etc2.ctex"]
 
 [params]
 

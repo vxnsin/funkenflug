@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://14nttx6u1bki"
 path.s3tc="res://.godot/imported/bau_saeule_tex_hellgrau.png-ca810fb24cda659996da21b68aaeab15.s3tc.ctex"
+path.etc2="res://.godot/imported/bau_saeule_tex_hellgrau.png-ca810fb24cda659996da21b68aaeab15.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bau_saeule_tex_hellgrau.png"
-dest_files=["res://.godot/imported/bau_saeule_tex_hellgrau.png-ca810fb24cda659996da21b68aaeab15.s3tc.ctex"]
+dest_files=["res://.godot/imported/bau_saeule_tex_hellgrau.png-ca810fb24cda659996da21b68aaeab15.s3tc.ctex", "res://.godot/imported/bau_saeule_tex_hellgrau.png-ca810fb24cda659996da21b68aaeab15.etc2.ctex"]
 
 [params]
 

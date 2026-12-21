@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3p0o0vn452dt"
 path.s3tc="res://.godot/imported/prop_eroller_tex_schwarz.png-b01d0497a40ec6f3f1e072daa7b9d481.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_eroller_tex_schwarz.png-b01d0497a40ec6f3f1e072daa7b9d481.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_eroller_tex_schwarz.png"
-dest_files=["res://.godot/imported/prop_eroller_tex_schwarz.png-b01d0497a40ec6f3f1e072daa7b9d481.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_eroller_tex_schwarz.png-b01d0497a40ec6f3f1e072daa7b9d481.s3tc.ctex", "res://.godot/imported/prop_eroller_tex_schwarz.png-b01d0497a40ec6f3f1e072daa7b9d481.etc2.ctex"]
 
 [params]
 

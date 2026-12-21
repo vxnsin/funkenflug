@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck0dqjqss66ay"
 path.s3tc="res://.godot/imported/tuer_rahmen_buero_tex_hellholz.png-082761f6362619686935ddd66a0a6ed2.s3tc.ctex"
+path.etc2="res://.godot/imported/tuer_rahmen_buero_tex_hellholz.png-082761f6362619686935ddd66a0a6ed2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tuer_rahmen_buero_tex_hellholz.png"
-dest_files=["res://.godot/imported/tuer_rahmen_buero_tex_hellholz.png-082761f6362619686935ddd66a0a6ed2.s3tc.ctex"]
+dest_files=["res://.godot/imported/tuer_rahmen_buero_tex_hellholz.png-082761f6362619686935ddd66a0a6ed2.s3tc.ctex", "res://.godot/imported/tuer_rahmen_buero_tex_hellholz.png-082761f6362619686935ddd66a0a6ed2.etc2.ctex"]
 
 [params]
 

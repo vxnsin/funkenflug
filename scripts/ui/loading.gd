@@ -33,7 +33,7 @@ var _bar: Control
 func _ready() -> void:
 	theme = UiTheme.get_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	Sfx.play_music("theme_menu", 0.5)
 	_path = Game.next_scene_path
 	if _path == "" or not ResourceLoader.exists(_path):

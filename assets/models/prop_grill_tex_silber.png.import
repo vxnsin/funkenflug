@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://q1pot2v72q5o"
 path.s3tc="res://.godot/imported/prop_grill_tex_silber.png-4e04c2e55a343f9c17bb931ec6c9ebf0.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_grill_tex_silber.png-4e04c2e55a343f9c17bb931ec6c9ebf0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_grill_tex_silber.png"
-dest_files=["res://.godot/imported/prop_grill_tex_silber.png-4e04c2e55a343f9c17bb931ec6c9ebf0.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_grill_tex_silber.png-4e04c2e55a343f9c17bb931ec6c9ebf0.s3tc.ctex", "res://.godot/imported/prop_grill_tex_silber.png-4e04c2e55a343f9c17bb931ec6c9ebf0.etc2.ctex"]
 
 [params]
 

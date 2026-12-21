@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://beg7s6xn0h8g5"
 path.s3tc="res://.godot/imported/prop_verkehrsschild_feuerwehr_tex_rot.png-ad37c6568d7d96d5cda2f90b754e705c.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_verkehrsschild_feuerwehr_tex_rot.png-ad37c6568d7d96d5cda2f90b754e705c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_verkehrsschild_feuerwehr_tex_rot.png"
-dest_files=["res://.godot/imported/prop_verkehrsschild_feuerwehr_tex_rot.png-ad37c6568d7d96d5cda2f90b754e705c.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_verkehrsschild_feuerwehr_tex_rot.png-ad37c6568d7d96d5cda2f90b754e705c.s3tc.ctex", "res://.godot/imported/prop_verkehrsschild_feuerwehr_tex_rot.png-ad37c6568d7d96d5cda2f90b754e705c.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckrn2m4tlfmpr"
 path.s3tc="res://.godot/imported/moebel_labortisch_tex_hellgrau.png-8530bcf3bb1b48204608bcc80a4d435c.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_labortisch_tex_hellgrau.png-8530bcf3bb1b48204608bcc80a4d435c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_labortisch_tex_hellgrau.png"
-dest_files=["res://.godot/imported/moebel_labortisch_tex_hellgrau.png-8530bcf3bb1b48204608bcc80a4d435c.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_labortisch_tex_hellgrau.png-8530bcf3bb1b48204608bcc80a4d435c.s3tc.ctex", "res://.godot/imported/moebel_labortisch_tex_hellgrau.png-8530bcf3bb1b48204608bcc80a4d435c.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://wdivm2qskhw"
 path.s3tc="res://.godot/imported/item_powerbank_tex_schwarz.png-014c028fa2236cf030bbb78f49fa8707.s3tc.ctex"
+path.etc2="res://.godot/imported/item_powerbank_tex_schwarz.png-014c028fa2236cf030bbb78f49fa8707.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_powerbank_tex_schwarz.png"
-dest_files=["res://.godot/imported/item_powerbank_tex_schwarz.png-014c028fa2236cf030bbb78f49fa8707.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_powerbank_tex_schwarz.png-014c028fa2236cf030bbb78f49fa8707.s3tc.ctex", "res://.godot/imported/item_powerbank_tex_schwarz.png-014c028fa2236cf030bbb78f49fa8707.etc2.ctex"]
 
 [params]
 

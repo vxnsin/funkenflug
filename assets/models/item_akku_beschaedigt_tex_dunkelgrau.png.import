@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bonpky365sp3i"
 path.s3tc="res://.godot/imported/item_akku_beschaedigt_tex_dunkelgrau.png-81cd396d425f16c4e7a49eb5b7ef2b87.s3tc.ctex"
+path.etc2="res://.godot/imported/item_akku_beschaedigt_tex_dunkelgrau.png-81cd396d425f16c4e7a49eb5b7ef2b87.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_akku_beschaedigt_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/item_akku_beschaedigt_tex_dunkelgrau.png-81cd396d425f16c4e7a49eb5b7ef2b87.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_akku_beschaedigt_tex_dunkelgrau.png-81cd396d425f16c4e7a49eb5b7ef2b87.s3tc.ctex", "res://.godot/imported/item_akku_beschaedigt_tex_dunkelgrau.png-81cd396d425f16c4e7a49eb5b7ef2b87.etc2.ctex"]
 
 [params]
 

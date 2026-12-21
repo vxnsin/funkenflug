@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5nubqysb7pf2"
 path.s3tc="res://.godot/imported/boden_kies_tex_kies.png-ed5734e339b7a211c5322c1fc49446a9.s3tc.ctex"
+path.etc2="res://.godot/imported/boden_kies_tex_kies.png-ed5734e339b7a211c5322c1fc49446a9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/boden_kies_tex_kies.png"
-dest_files=["res://.godot/imported/boden_kies_tex_kies.png-ed5734e339b7a211c5322c1fc49446a9.s3tc.ctex"]
+dest_files=["res://.godot/imported/boden_kies_tex_kies.png-ed5734e339b7a211c5322c1fc49446a9.s3tc.ctex", "res://.godot/imported/boden_kies_tex_kies.png-ed5734e339b7a211c5322c1fc49446a9.etc2.ctex"]
 
 [params]
 

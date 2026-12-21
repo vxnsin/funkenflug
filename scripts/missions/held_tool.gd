@@ -205,16 +205,18 @@ func _exit_tree() -> void:
 
 func can_act() -> bool:
 	return mission.running and not mission.finished and mission.player.controls_enabled \
-		and not mission.hud.is_dialog_open() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		and not mission.hud.is_dialog_open() and Game.is_look()
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	var want := is_spray(key) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and can_act()
+	if is_spray(key):
+		Game.spray_tool_msec = Time.get_ticks_msec()
+	var want := is_spray(key) and Game.spray_pressed() and can_act()
 	if OS.get_environment("LNA_SPRAY") != "":
 		want = true
 		_blocked = false
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and OS.get_environment("LNA_SPRAY") == "":
+	if not Game.spray_pressed() and OS.get_environment("LNA_SPRAY") == "":
 		_blocked = false
 	if want and _blocked and OS.get_environment("LNA_SPRAY") == "":
 		want = false

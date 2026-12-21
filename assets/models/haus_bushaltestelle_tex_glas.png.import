@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://uifp8356dxoh"
 path.s3tc="res://.godot/imported/haus_bushaltestelle_tex_glas.png-164fcb40ad9d4c0be1a1f63da2b362d7.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_bushaltestelle_tex_glas.png-164fcb40ad9d4c0be1a1f63da2b362d7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_bushaltestelle_tex_glas.png"
-dest_files=["res://.godot/imported/haus_bushaltestelle_tex_glas.png-164fcb40ad9d4c0be1a1f63da2b362d7.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_bushaltestelle_tex_glas.png-164fcb40ad9d4c0be1a1f63da2b362d7.s3tc.ctex", "res://.godot/imported/haus_bushaltestelle_tex_glas.png-164fcb40ad9d4c0be1a1f63da2b362d7.etc2.ctex"]
 
 [params]
 

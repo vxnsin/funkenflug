@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl2kep7vshoiq"
 path.s3tc="res://.godot/imported/haus_lagerhalle_tex_gruen.png-edcb7ec48b7c2efd9079ab21f289ada5.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_lagerhalle_tex_gruen.png-edcb7ec48b7c2efd9079ab21f289ada5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_lagerhalle_tex_gruen.png"
-dest_files=["res://.godot/imported/haus_lagerhalle_tex_gruen.png-edcb7ec48b7c2efd9079ab21f289ada5.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_lagerhalle_tex_gruen.png-edcb7ec48b7c2efd9079ab21f289ada5.s3tc.ctex", "res://.godot/imported/haus_lagerhalle_tex_gruen.png-edcb7ec48b7c2efd9079ab21f289ada5.etc2.ctex"]
 
 [params]
 

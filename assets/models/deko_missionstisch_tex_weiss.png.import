@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://blc608ukfenbu"
 path.s3tc="res://.godot/imported/deko_missionstisch_tex_weiss.png-9c36b9eb37739a228d5fe5ec67de147b.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_missionstisch_tex_weiss.png-9c36b9eb37739a228d5fe5ec67de147b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_missionstisch_tex_weiss.png"
-dest_files=["res://.godot/imported/deko_missionstisch_tex_weiss.png-9c36b9eb37739a228d5fe5ec67de147b.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_missionstisch_tex_weiss.png-9c36b9eb37739a228d5fe5ec67de147b.s3tc.ctex", "res://.godot/imported/deko_missionstisch_tex_weiss.png-9c36b9eb37739a228d5fe5ec67de147b.etc2.ctex"]
 
 [params]
 

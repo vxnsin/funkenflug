@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://yqgew3hfou1e"
 path.s3tc="res://.godot/imported/moebel_tastatur_tex_dunkelgrau.png-7680d1e6d1b844afeb71856ba0810e28.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_tastatur_tex_dunkelgrau.png-7680d1e6d1b844afeb71856ba0810e28.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_tastatur_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/moebel_tastatur_tex_dunkelgrau.png-7680d1e6d1b844afeb71856ba0810e28.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_tastatur_tex_dunkelgrau.png-7680d1e6d1b844afeb71856ba0810e28.s3tc.ctex", "res://.godot/imported/moebel_tastatur_tex_dunkelgrau.png-7680d1e6d1b844afeb71856ba0810e28.etc2.ctex"]
 
 [params]
 

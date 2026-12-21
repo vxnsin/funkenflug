@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl0o2qy5mugn5"
 path.s3tc="res://.godot/imported/deko_loeschi_maskottchen_tex_schwarz.png-5dd7ceab12aa144060ef3ae784f1890a.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_loeschi_maskottchen_tex_schwarz.png-5dd7ceab12aa144060ef3ae784f1890a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_loeschi_maskottchen_tex_schwarz.png"
-dest_files=["res://.godot/imported/deko_loeschi_maskottchen_tex_schwarz.png-5dd7ceab12aa144060ef3ae784f1890a.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_loeschi_maskottchen_tex_schwarz.png-5dd7ceab12aa144060ef3ae784f1890a.s3tc.ctex", "res://.godot/imported/deko_loeschi_maskottchen_tex_schwarz.png-5dd7ceab12aa144060ef3ae784f1890a.etc2.ctex"]
 
 [params]
 

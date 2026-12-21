@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b17u1shmrrn1g"
 path.s3tc="res://.godot/imported/strasse_gerade_tex_linie.png-66cfa6e7085e5c69e1c17fc222c02824.s3tc.ctex"
+path.etc2="res://.godot/imported/strasse_gerade_tex_linie.png-66cfa6e7085e5c69e1c17fc222c02824.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/strasse_gerade_tex_linie.png"
-dest_files=["res://.godot/imported/strasse_gerade_tex_linie.png-66cfa6e7085e5c69e1c17fc222c02824.s3tc.ctex"]
+dest_files=["res://.godot/imported/strasse_gerade_tex_linie.png-66cfa6e7085e5c69e1c17fc222c02824.s3tc.ctex", "res://.godot/imported/strasse_gerade_tex_linie.png-66cfa6e7085e5c69e1c17fc222c02824.etc2.ctex"]
 
 [params]
 

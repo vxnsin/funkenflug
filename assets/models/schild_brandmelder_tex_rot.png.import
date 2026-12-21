@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6o3c5gtbwv5u"
 path.s3tc="res://.godot/imported/schild_brandmelder_tex_rot.png-025a09e3a04674ec6c87300109f7cdda.s3tc.ctex"
+path.etc2="res://.godot/imported/schild_brandmelder_tex_rot.png-025a09e3a04674ec6c87300109f7cdda.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/schild_brandmelder_tex_rot.png"
-dest_files=["res://.godot/imported/schild_brandmelder_tex_rot.png-025a09e3a04674ec6c87300109f7cdda.s3tc.ctex"]
+dest_files=["res://.godot/imported/schild_brandmelder_tex_rot.png-025a09e3a04674ec6c87300109f7cdda.s3tc.ctex", "res://.godot/imported/schild_brandmelder_tex_rot.png-025a09e3a04674ec6c87300109f7cdda.etc2.ctex"]
 
 [params]
 

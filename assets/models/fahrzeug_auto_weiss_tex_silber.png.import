@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://l34uh3t4ip8v"
 path.s3tc="res://.godot/imported/fahrzeug_auto_weiss_tex_silber.png-136e7a380fbc42017f0fccb727b5b8cb.s3tc.ctex"
+path.etc2="res://.godot/imported/fahrzeug_auto_weiss_tex_silber.png-136e7a380fbc42017f0fccb727b5b8cb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/fahrzeug_auto_weiss_tex_silber.png"
-dest_files=["res://.godot/imported/fahrzeug_auto_weiss_tex_silber.png-136e7a380fbc42017f0fccb727b5b8cb.s3tc.ctex"]
+dest_files=["res://.godot/imported/fahrzeug_auto_weiss_tex_silber.png-136e7a380fbc42017f0fccb727b5b8cb.s3tc.ctex", "res://.godot/imported/fahrzeug_auto_weiss_tex_silber.png-136e7a380fbc42017f0fccb727b5b8cb.etc2.ctex"]
 
 [params]
 

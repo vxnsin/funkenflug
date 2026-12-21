@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bujwh37b5t1s2"
 path.s3tc="res://.godot/imported/deko_gabelstapler_tex_metall.png-b276362019d02ef63a8d0a11d5accf80.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_gabelstapler_tex_metall.png-b276362019d02ef63a8d0a11d5accf80.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_gabelstapler_tex_metall.png"
-dest_files=["res://.godot/imported/deko_gabelstapler_tex_metall.png-b276362019d02ef63a8d0a11d5accf80.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_gabelstapler_tex_metall.png-b276362019d02ef63a8d0a11d5accf80.s3tc.ctex", "res://.godot/imported/deko_gabelstapler_tex_metall.png-b276362019d02ef63a8d0a11d5accf80.etc2.ctex"]
 
 [params]
 

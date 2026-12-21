@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctm6to10u2cch"
 path.s3tc="res://.godot/imported/haus_feuerwache_tex_ziegel.png-0ab8adedc4f07b5ff493a8089feb514f.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_feuerwache_tex_ziegel.png-0ab8adedc4f07b5ff493a8089feb514f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_feuerwache_tex_ziegel.png"
-dest_files=["res://.godot/imported/haus_feuerwache_tex_ziegel.png-0ab8adedc4f07b5ff493a8089feb514f.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_feuerwache_tex_ziegel.png-0ab8adedc4f07b5ff493a8089feb514f.s3tc.ctex", "res://.godot/imported/haus_feuerwache_tex_ziegel.png-0ab8adedc4f07b5ff493a8089feb514f.etc2.ctex"]
 
 [params]
 

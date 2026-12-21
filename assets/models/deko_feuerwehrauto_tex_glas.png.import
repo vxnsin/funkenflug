@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch8uy8k6baon0"
 path.s3tc="res://.godot/imported/deko_feuerwehrauto_tex_glas.png-f9094dfa557a12a4f3cd164e19273d3d.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_feuerwehrauto_tex_glas.png-f9094dfa557a12a4f3cd164e19273d3d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_feuerwehrauto_tex_glas.png"
-dest_files=["res://.godot/imported/deko_feuerwehrauto_tex_glas.png-f9094dfa557a12a4f3cd164e19273d3d.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_feuerwehrauto_tex_glas.png-f9094dfa557a12a4f3cd164e19273d3d.s3tc.ctex", "res://.godot/imported/deko_feuerwehrauto_tex_glas.png-f9094dfa557a12a4f3cd164e19273d3d.etc2.ctex"]
 
 [params]
 

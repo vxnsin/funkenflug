@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://diymuh72f1qua"
 path.s3tc="res://.godot/imported/natur_baum_laub_tex_blatt.png-f6c829b53f5b79e8a9d38dffde9e1b9c.s3tc.ctex"
+path.etc2="res://.godot/imported/natur_baum_laub_tex_blatt.png-f6c829b53f5b79e8a9d38dffde9e1b9c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/natur_baum_laub_tex_blatt.png"
-dest_files=["res://.godot/imported/natur_baum_laub_tex_blatt.png-f6c829b53f5b79e8a9d38dffde9e1b9c.s3tc.ctex"]
+dest_files=["res://.godot/imported/natur_baum_laub_tex_blatt.png-f6c829b53f5b79e8a9d38dffde9e1b9c.s3tc.ctex", "res://.godot/imported/natur_baum_laub_tex_blatt.png-f6c829b53f5b79e8a9d38dffde9e1b9c.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgsv3tn2uix02"
 path.s3tc="res://.godot/imported/moebel_whiteboard_tex_dunkelgrau.png-9a0fc47442403530457d0e369333ca85.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_whiteboard_tex_dunkelgrau.png-9a0fc47442403530457d0e369333ca85.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_whiteboard_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/moebel_whiteboard_tex_dunkelgrau.png-9a0fc47442403530457d0e369333ca85.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_whiteboard_tex_dunkelgrau.png-9a0fc47442403530457d0e369333ca85.s3tc.ctex", "res://.godot/imported/moebel_whiteboard_tex_dunkelgrau.png-9a0fc47442403530457d0e369333ca85.etc2.ctex"]
 
 [params]
 

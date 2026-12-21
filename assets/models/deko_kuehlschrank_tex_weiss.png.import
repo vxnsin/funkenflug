@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddgwfvlmcoh5h"
 path.s3tc="res://.godot/imported/deko_kuehlschrank_tex_weiss.png-b0535cafce2d749c3795133b54e9c008.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_kuehlschrank_tex_weiss.png-b0535cafce2d749c3795133b54e9c008.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_kuehlschrank_tex_weiss.png"
-dest_files=["res://.godot/imported/deko_kuehlschrank_tex_weiss.png-b0535cafce2d749c3795133b54e9c008.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_kuehlschrank_tex_weiss.png-b0535cafce2d749c3795133b54e9c008.s3tc.ctex", "res://.godot/imported/deko_kuehlschrank_tex_weiss.png-b0535cafce2d749c3795133b54e9c008.etc2.ctex"]
 
 [params]
 

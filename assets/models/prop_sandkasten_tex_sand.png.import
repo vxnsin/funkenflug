@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm1mkobulwp4f"
 path.s3tc="res://.godot/imported/prop_sandkasten_tex_sand.png-c33d613ae4f1357b350d9fdc6e003012.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_sandkasten_tex_sand.png-c33d613ae4f1357b350d9fdc6e003012.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_sandkasten_tex_sand.png"
-dest_files=["res://.godot/imported/prop_sandkasten_tex_sand.png-c33d613ae4f1357b350d9fdc6e003012.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_sandkasten_tex_sand.png-c33d613ae4f1357b350d9fdc6e003012.s3tc.ctex", "res://.godot/imported/prop_sandkasten_tex_sand.png-c33d613ae4f1357b350d9fdc6e003012.etc2.ctex"]
 
 [params]
 

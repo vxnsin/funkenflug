@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1pvs7sl5u7bk"
 path.s3tc="res://.godot/imported/moebel_kartons_stapel_tex_karton.png-92a4ae8bf0de3b3ad6bc502e95dd43a4.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_kartons_stapel_tex_karton.png-92a4ae8bf0de3b3ad6bc502e95dd43a4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_kartons_stapel_tex_karton.png"
-dest_files=["res://.godot/imported/moebel_kartons_stapel_tex_karton.png-92a4ae8bf0de3b3ad6bc502e95dd43a4.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_kartons_stapel_tex_karton.png-92a4ae8bf0de3b3ad6bc502e95dd43a4.s3tc.ctex", "res://.godot/imported/moebel_kartons_stapel_tex_karton.png-92a4ae8bf0de3b3ad6bc502e95dd43a4.etc2.ctex"]
 
 [params]
 

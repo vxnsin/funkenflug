@@ -24,6 +24,7 @@ var _safe_pos: Vector3 = Vector3.INF   # letzte sichere Stelle auf festem Boden
 
 
 func _ready() -> void:
+	add_to_group("player")
 	var caps := CapsuleShape3D.new()
 	caps.radius = 0.3
 	caps.height = 1.7
@@ -44,15 +45,24 @@ func _ready() -> void:
 	ray.collide_with_areas = false
 	head.add_child(ray)
 	camera.make_current()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Game.set_look(true)
 
 
 func set_controls(on: bool) -> void:
 	controls_enabled = on
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+	Game.set_look(on)
 	if not on:
 		velocity = Vector3(0, velocity.y, 0)
 		_set_target(null)
+
+
+## Umschauen per Finger (Touch-Steuerung), rel schon mit Empfindlichkeit verrechnet.
+func touch_look(rel: Vector2) -> void:
+	if not controls_enabled:
+		return
+	rotate_y(-rel.x)
+	_pitch = clampf(_pitch - rel.y, -1.45, 1.45)
+	head.rotation.x = _pitch
 
 
 func look_at_point(p: Vector3) -> void:
@@ -74,8 +84,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Sfx.play("interact")
 		target.interact(self)
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and not Game.touch_mode \
+			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Game.set_look(true)
 
 
 func _physics_process(delta: float) -> void:

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c48mvny4hxjxw"
 path.s3tc="res://.godot/imported/moebel_regal_tex_dunkelholz.png-96202ca441f4c43255cb8ac98e711ba5.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_regal_tex_dunkelholz.png-96202ca441f4c43255cb8ac98e711ba5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_regal_tex_dunkelholz.png"
-dest_files=["res://.godot/imported/moebel_regal_tex_dunkelholz.png-96202ca441f4c43255cb8ac98e711ba5.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_regal_tex_dunkelholz.png-96202ca441f4c43255cb8ac98e711ba5.s3tc.ctex", "res://.godot/imported/moebel_regal_tex_dunkelholz.png-96202ca441f4c43255cb8ac98e711ba5.etc2.ctex"]
 
 [params]
 

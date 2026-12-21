@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clnuoiqtcdgo"
 path.s3tc="res://.godot/imported/haus_feuerwache_tex_glas.png-31f04dd61906ddd778c7c359f27f1546.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_feuerwache_tex_glas.png-31f04dd61906ddd778c7c359f27f1546.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_feuerwache_tex_glas.png"
-dest_files=["res://.godot/imported/haus_feuerwache_tex_glas.png-31f04dd61906ddd778c7c359f27f1546.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_feuerwache_tex_glas.png-31f04dd61906ddd778c7c359f27f1546.s3tc.ctex", "res://.godot/imported/haus_feuerwache_tex_glas.png-31f04dd61906ddd778c7c359f27f1546.etc2.ctex"]
 
 [params]
 

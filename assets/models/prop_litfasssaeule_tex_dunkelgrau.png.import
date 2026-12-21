@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1ys1p508ivrf"
 path.s3tc="res://.godot/imported/prop_litfasssaeule_tex_dunkelgrau.png-4530bd99df0c524b2d46c44cd2c9de4d.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_litfasssaeule_tex_dunkelgrau.png-4530bd99df0c524b2d46c44cd2c9de4d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_litfasssaeule_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/prop_litfasssaeule_tex_dunkelgrau.png-4530bd99df0c524b2d46c44cd2c9de4d.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_litfasssaeule_tex_dunkelgrau.png-4530bd99df0c524b2d46c44cd2c9de4d.s3tc.ctex", "res://.godot/imported/prop_litfasssaeule_tex_dunkelgrau.png-4530bd99df0c524b2d46c44cd2c9de4d.etc2.ctex"]
 
 [params]
 

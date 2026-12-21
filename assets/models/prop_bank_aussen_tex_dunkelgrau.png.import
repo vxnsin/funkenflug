@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d23f8sb2o8xic"
 path.s3tc="res://.godot/imported/prop_bank_aussen_tex_dunkelgrau.png-b81cb5279e4bb60f6ba35c775dc3b815.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_bank_aussen_tex_dunkelgrau.png-b81cb5279e4bb60f6ba35c775dc3b815.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_bank_aussen_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/prop_bank_aussen_tex_dunkelgrau.png-b81cb5279e4bb60f6ba35c775dc3b815.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_bank_aussen_tex_dunkelgrau.png-b81cb5279e4bb60f6ba35c775dc3b815.s3tc.ctex", "res://.godot/imported/prop_bank_aussen_tex_dunkelgrau.png-b81cb5279e4bb60f6ba35c775dc3b815.etc2.ctex"]
 
 [params]
 

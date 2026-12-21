@@ -30,6 +30,9 @@ var blocked: bool = false   # z. B. während FireOS offen ist, dann kein Pausenm
 func _ready() -> void:
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Game.pointer_lost.connect(func() -> void:
+		if not blocked and not _active and not get_tree().paused:
+			set_paused(true))
 	_root = Control.new()
 	_root.theme = UiTheme.get_theme()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -89,7 +92,10 @@ func _draw_cross() -> void:
 
 
 func set_prompt(text: String) -> void:
-	_prompt.text = "[E]  " + text if text != "" else ""
+	if text == "":
+		_prompt.text = ""
+	else:
+		_prompt.text = ("Benutzen:  " if Game.touch_mode else "[E]  ") + Game.t(text)
 
 
 ## Benachrichtigungs-Karte, die oben rechts hereinrutscht (z. B. neue Mail).
@@ -123,7 +129,7 @@ func notify(icon: String, title: String, text: String, seconds: float = 6.0) -> 
 
 
 func toast(text: String, seconds: float = 3.0) -> void:
-	_toast.text = text
+	_toast.text = Game.t(text)
 	_toast_t = seconds
 
 
@@ -143,7 +149,7 @@ func show_dialog(speaker: String, lines: Array, blip: String = "dialog_blip") ->
 
 func ask_name(default_name: String = "") -> void:
 	## Kleines Eingabefenster für den Spielernamen. Ergebnis kommt über das Signal name_entered.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	var layer := Control.new()
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(layer)
@@ -187,7 +193,7 @@ func ask_name(default_name: String = "") -> void:
 
 func choose_box(heading: String, options: Array, cb: Callable) -> void:
 	## Kleines Auswahlfenster (Antwortknöpfe), cb bekommt die Nummer der Antwort.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	var layer := Control.new()
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(layer)
@@ -220,11 +226,11 @@ func is_dialog_open() -> bool:
 
 
 func _show_line() -> void:
-	_text.text = _lines[_line_i]
+	_text.text = Game.t(_lines[_line_i])
 	_text.visible_characters = 0
 	_shown = 0.0
 	_last_blip = -1
-	_hint.text = "E oder Klick: weiter" if _line_i < _lines.size() - 1 else "E oder Klick: schließen"
+	_hint.text = Game.t("E oder Klick: weiter" if _line_i < _lines.size() - 1 else "E oder Klick: schließen")
 
 
 func _advance() -> void:
@@ -329,8 +335,9 @@ func _pause_main() -> void:
 		["Zum Hauptmenü", func() -> void:
 			set_paused(false)
 			Sfx.stop_music()
-			Sfx.stop_loops(); get_tree().change_scene_to_file(Game.MENU_SCENE)],
-		["Spiel beenden", func() -> void: get_tree().quit()]]
+			Sfx.stop_loops(); get_tree().change_scene_to_file(Game.MENU_SCENE)]]
+	if not OS.has_feature("web"):   # im Browser schließt man einfach den Tab
+		items.append(["Spiel beenden", func() -> void: get_tree().quit()])
 	for it: Array in items:
 		var b := UiTheme.button(it[0], Vector2(300, 36))
 		b.pressed.connect(it[1])
@@ -375,7 +382,7 @@ func _pause_controls() -> void:
 func set_paused(on: bool) -> void:
 	get_tree().paused = on
 	_pause.visible = on
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+	Game.set_look(not on)
 	if on:
 		_pause_main()
 		Sfx.play("window_open")

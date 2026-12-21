@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0ftvpauu4wom"
 path.s3tc="res://.godot/imported/haus_reihenhaus_tex_putz_blau.png-954fdf3c710cc6355d4ffe0d7df48577.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_reihenhaus_tex_putz_blau.png-954fdf3c710cc6355d4ffe0d7df48577.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_reihenhaus_tex_putz_blau.png"
-dest_files=["res://.godot/imported/haus_reihenhaus_tex_putz_blau.png-954fdf3c710cc6355d4ffe0d7df48577.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_reihenhaus_tex_putz_blau.png-954fdf3c710cc6355d4ffe0d7df48577.s3tc.ctex", "res://.godot/imported/haus_reihenhaus_tex_putz_blau.png-954fdf3c710cc6355d4ffe0d7df48577.etc2.ctex"]
 
 [params]
 

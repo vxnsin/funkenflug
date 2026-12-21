@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://drflc3rg2ns8f"
 path.s3tc="res://.godot/imported/moebel_werkbank_tex_dunkelgrau.png-348bb2d85bde2743741b7da5ee166610.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_werkbank_tex_dunkelgrau.png-348bb2d85bde2743741b7da5ee166610.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_werkbank_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/moebel_werkbank_tex_dunkelgrau.png-348bb2d85bde2743741b7da5ee166610.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_werkbank_tex_dunkelgrau.png-348bb2d85bde2743741b7da5ee166610.s3tc.ctex", "res://.godot/imported/moebel_werkbank_tex_dunkelgrau.png-348bb2d85bde2743741b7da5ee166610.etc2.ctex"]
 
 [params]
 

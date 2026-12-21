@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://53s6d814ulve"
 path.s3tc="res://.godot/imported/figur_feuerwehr_tex_dunkelgrau.png-1359d00f96c6671f84c8cc415a353a03.s3tc.ctex"
+path.etc2="res://.godot/imported/figur_feuerwehr_tex_dunkelgrau.png-1359d00f96c6671f84c8cc415a353a03.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/figur_feuerwehr_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/figur_feuerwehr_tex_dunkelgrau.png-1359d00f96c6671f84c8cc415a353a03.s3tc.ctex"]
+dest_files=["res://.godot/imported/figur_feuerwehr_tex_dunkelgrau.png-1359d00f96c6671f84c8cc415a353a03.s3tc.ctex", "res://.godot/imported/figur_feuerwehr_tex_dunkelgrau.png-1359d00f96c6671f84c8cc415a353a03.etc2.ctex"]
 
 [params]
 

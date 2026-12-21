@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://darivvu2q8825"
 path.s3tc="res://.godot/imported/prop_altglas_container_tex_dunkelgruen.png-9dfbed76e02c9f2feba83df2893b2a00.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_altglas_container_tex_dunkelgruen.png-9dfbed76e02c9f2feba83df2893b2a00.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/prop_altglas_container_tex_dunkelgruen.png"
-dest_files=["res://.godot/imported/prop_altglas_container_tex_dunkelgruen.png-9dfbed76e02c9f2feba83df2893b2a00.s3tc.ctex"]
+dest_files=["res://.godot/imported/prop_altglas_container_tex_dunkelgruen.png-9dfbed76e02c9f2feba83df2893b2a00.s3tc.ctex", "res://.godot/imported/prop_altglas_container_tex_dunkelgruen.png-9dfbed76e02c9f2feba83df2893b2a00.etc2.ctex"]
 
 [params]
 

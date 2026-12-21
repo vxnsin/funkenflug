@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3v0j3hym0lyu"
 path.s3tc="res://.godot/imported/moebel_papierkorb_tex_schwarz.png-701e0248a78d1c97e27fa288f3c2dd7b.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_papierkorb_tex_schwarz.png-701e0248a78d1c97e27fa288f3c2dd7b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_papierkorb_tex_schwarz.png"
-dest_files=["res://.godot/imported/moebel_papierkorb_tex_schwarz.png-701e0248a78d1c97e27fa288f3c2dd7b.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_papierkorb_tex_schwarz.png-701e0248a78d1c97e27fa288f3c2dd7b.s3tc.ctex", "res://.godot/imported/moebel_papierkorb_tex_schwarz.png-701e0248a78d1c97e27fa288f3c2dd7b.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1b8bfqhpap0a"
 path.s3tc="res://.godot/imported/moebel_akku_quarantaenebox_tex_orange.png-ec04ca970575e4ee3ef94db9e300a169.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_akku_quarantaenebox_tex_orange.png-ec04ca970575e4ee3ef94db9e300a169.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_akku_quarantaenebox_tex_orange.png"
-dest_files=["res://.godot/imported/moebel_akku_quarantaenebox_tex_orange.png-ec04ca970575e4ee3ef94db9e300a169.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_akku_quarantaenebox_tex_orange.png-ec04ca970575e4ee3ef94db9e300a169.s3tc.ctex", "res://.godot/imported/moebel_akku_quarantaenebox_tex_orange.png-ec04ca970575e4ee3ef94db9e300a169.etc2.ctex"]
 
 [params]
 

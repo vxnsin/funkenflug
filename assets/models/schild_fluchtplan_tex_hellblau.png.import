@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcvj6wmh5uea7"
 path.s3tc="res://.godot/imported/schild_fluchtplan_tex_hellblau.png-d619908fc0bd5b45f94a83c60a7afd32.s3tc.ctex"
+path.etc2="res://.godot/imported/schild_fluchtplan_tex_hellblau.png-d619908fc0bd5b45f94a83c60a7afd32.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/schild_fluchtplan_tex_hellblau.png"
-dest_files=["res://.godot/imported/schild_fluchtplan_tex_hellblau.png-d619908fc0bd5b45f94a83c60a7afd32.s3tc.ctex"]
+dest_files=["res://.godot/imported/schild_fluchtplan_tex_hellblau.png-d619908fc0bd5b45f94a83c60a7afd32.s3tc.ctex", "res://.godot/imported/schild_fluchtplan_tex_hellblau.png-d619908fc0bd5b45f94a83c60a7afd32.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciybnms0o0ky"
 path.s3tc="res://.godot/imported/haus_berufsschule_tex_dach_grau.png-b222c40dc9f08b512fc9c06b81100bf2.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_berufsschule_tex_dach_grau.png-b222c40dc9f08b512fc9c06b81100bf2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_berufsschule_tex_dach_grau.png"
-dest_files=["res://.godot/imported/haus_berufsschule_tex_dach_grau.png-b222c40dc9f08b512fc9c06b81100bf2.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_berufsschule_tex_dach_grau.png-b222c40dc9f08b512fc9c06b81100bf2.s3tc.ctex", "res://.godot/imported/haus_berufsschule_tex_dach_grau.png-b222c40dc9f08b512fc9c06b81100bf2.etc2.ctex"]
 
 [params]
 

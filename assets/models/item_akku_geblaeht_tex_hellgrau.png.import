@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b23qm8eev506v"
 path.s3tc="res://.godot/imported/item_akku_geblaeht_tex_hellgrau.png-383fcdc99be743c68a73cade2ead7f9d.s3tc.ctex"
+path.etc2="res://.godot/imported/item_akku_geblaeht_tex_hellgrau.png-383fcdc99be743c68a73cade2ead7f9d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_akku_geblaeht_tex_hellgrau.png"
-dest_files=["res://.godot/imported/item_akku_geblaeht_tex_hellgrau.png-383fcdc99be743c68a73cade2ead7f9d.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_akku_geblaeht_tex_hellgrau.png-383fcdc99be743c68a73cade2ead7f9d.s3tc.ctex", "res://.godot/imported/item_akku_geblaeht_tex_hellgrau.png-383fcdc99be743c68a73cade2ead7f9d.etc2.ctex"]
 
 [params]
 

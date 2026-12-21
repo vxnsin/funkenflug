@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d10ancv18jdnw"
 path.s3tc="res://.godot/imported/haus_wohn_gruen_tex_dach_grau.png-a2d47e37f396d5d3e9b5bf79899cd875.s3tc.ctex"
+path.etc2="res://.godot/imported/haus_wohn_gruen_tex_dach_grau.png-a2d47e37f396d5d3e9b5bf79899cd875.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/haus_wohn_gruen_tex_dach_grau.png"
-dest_files=["res://.godot/imported/haus_wohn_gruen_tex_dach_grau.png-a2d47e37f396d5d3e9b5bf79899cd875.s3tc.ctex"]
+dest_files=["res://.godot/imported/haus_wohn_gruen_tex_dach_grau.png-a2d47e37f396d5d3e9b5bf79899cd875.s3tc.ctex", "res://.godot/imported/haus_wohn_gruen_tex_dach_grau.png-a2d47e37f396d5d3e9b5bf79899cd875.etc2.ctex"]
 
 [params]
 

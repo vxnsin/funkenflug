@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddfch6fa75nwo"
 path.s3tc="res://.godot/imported/fahrzeug_feuerwehr_tex_dunkelrot.png-962c41e85bdc55b70bd8c0c3ef7e8d9a.s3tc.ctex"
+path.etc2="res://.godot/imported/fahrzeug_feuerwehr_tex_dunkelrot.png-962c41e85bdc55b70bd8c0c3ef7e8d9a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/fahrzeug_feuerwehr_tex_dunkelrot.png"
-dest_files=["res://.godot/imported/fahrzeug_feuerwehr_tex_dunkelrot.png-962c41e85bdc55b70bd8c0c3ef7e8d9a.s3tc.ctex"]
+dest_files=["res://.godot/imported/fahrzeug_feuerwehr_tex_dunkelrot.png-962c41e85bdc55b70bd8c0c3ef7e8d9a.s3tc.ctex", "res://.godot/imported/fahrzeug_feuerwehr_tex_dunkelrot.png-962c41e85bdc55b70bd8c0c3ef7e8d9a.etc2.ctex"]
 
 [params]
 

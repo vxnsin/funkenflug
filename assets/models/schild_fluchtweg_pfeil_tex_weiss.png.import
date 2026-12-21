@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnhiti7w88p7w"
 path.s3tc="res://.godot/imported/schild_fluchtweg_pfeil_tex_weiss.png-f2677dbb91f9b5fee09fd0b4baaf8bc5.s3tc.ctex"
+path.etc2="res://.godot/imported/schild_fluchtweg_pfeil_tex_weiss.png-f2677dbb91f9b5fee09fd0b4baaf8bc5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/schild_fluchtweg_pfeil_tex_weiss.png"
-dest_files=["res://.godot/imported/schild_fluchtweg_pfeil_tex_weiss.png-f2677dbb91f9b5fee09fd0b4baaf8bc5.s3tc.ctex"]
+dest_files=["res://.godot/imported/schild_fluchtweg_pfeil_tex_weiss.png-f2677dbb91f9b5fee09fd0b4baaf8bc5.s3tc.ctex", "res://.godot/imported/schild_fluchtweg_pfeil_tex_weiss.png-f2677dbb91f9b5fee09fd0b4baaf8bc5.etc2.ctex"]
 
 [params]
 

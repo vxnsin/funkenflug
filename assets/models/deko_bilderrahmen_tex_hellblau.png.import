@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://jw3d8fln4818"
 path.s3tc="res://.godot/imported/deko_bilderrahmen_tex_hellblau.png-2e9922a5b9e5722954646af6a96a8bbc.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_bilderrahmen_tex_hellblau.png-2e9922a5b9e5722954646af6a96a8bbc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_bilderrahmen_tex_hellblau.png"
-dest_files=["res://.godot/imported/deko_bilderrahmen_tex_hellblau.png-2e9922a5b9e5722954646af6a96a8bbc.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_bilderrahmen_tex_hellblau.png-2e9922a5b9e5722954646af6a96a8bbc.s3tc.ctex", "res://.godot/imported/deko_bilderrahmen_tex_hellblau.png-2e9922a5b9e5722954646af6a96a8bbc.etc2.ctex"]
 
 [params]
 

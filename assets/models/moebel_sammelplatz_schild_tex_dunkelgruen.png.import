@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://8ooqepj5rfyu"
 path.s3tc="res://.godot/imported/moebel_sammelplatz_schild_tex_dunkelgruen.png-a96a110b2993edd62256811478b4ad58.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_sammelplatz_schild_tex_dunkelgruen.png-a96a110b2993edd62256811478b4ad58.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_sammelplatz_schild_tex_dunkelgruen.png"
-dest_files=["res://.godot/imported/moebel_sammelplatz_schild_tex_dunkelgruen.png-a96a110b2993edd62256811478b4ad58.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_sammelplatz_schild_tex_dunkelgruen.png-a96a110b2993edd62256811478b4ad58.s3tc.ctex", "res://.godot/imported/moebel_sammelplatz_schild_tex_dunkelgruen.png-a96a110b2993edd62256811478b4ad58.etc2.ctex"]
 
 [params]
 

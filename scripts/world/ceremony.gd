@@ -185,7 +185,7 @@ var _auto := OS.get_environment("LNA_DEBUG") == "ceremony_auto"
 
 
 func _video_call() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	_call_root = Control.new()
 	_call_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_call_root)
@@ -394,7 +394,7 @@ func _hang_up() -> void:
 	tw.tween_property(root, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(func() -> void:
 		root.queue_free()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Game.set_look(true)
 		_finale())
 
 
@@ -422,7 +422,7 @@ func _finale() -> void:
 
 # ---------------------------------------------------------------- Urkunde
 func _certificate(then: Callable) -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.set_look(false)
 	var layer := Control.new()
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(layer)
@@ -510,7 +510,7 @@ func _certificate(then: Callable) -> void:
 	Sfx.play("success")
 	btn.pressed.connect(func() -> void:
 		layer.queue_free()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Game.set_look(true)
 		then.call())
 	if OS.get_environment("LNA_DEBUG") == "ceremony_auto":
 		get_tree().create_timer(1.0).timeout.connect(func() -> void: btn.pressed.emit())

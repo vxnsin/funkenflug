@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyash2fsghnqr"
 path.s3tc="res://.godot/imported/item_feuerloescher_metall_tex_dunkelgrau.png-6469dc345b73b17ef46f011acc7bc15d.s3tc.ctex"
+path.etc2="res://.godot/imported/item_feuerloescher_metall_tex_dunkelgrau.png-6469dc345b73b17ef46f011acc7bc15d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/item_feuerloescher_metall_tex_dunkelgrau.png"
-dest_files=["res://.godot/imported/item_feuerloescher_metall_tex_dunkelgrau.png-6469dc345b73b17ef46f011acc7bc15d.s3tc.ctex"]
+dest_files=["res://.godot/imported/item_feuerloescher_metall_tex_dunkelgrau.png-6469dc345b73b17ef46f011acc7bc15d.s3tc.ctex", "res://.godot/imported/item_feuerloescher_metall_tex_dunkelgrau.png-6469dc345b73b17ef46f011acc7bc15d.etc2.ctex"]
 
 [params]
 

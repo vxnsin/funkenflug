@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbsi8op2ppp6j"
 path.s3tc="res://.godot/imported/schild_warnung_feuergefahr_tex_gelb.png-2ae298a063e429d7aac25afa1fa76a41.s3tc.ctex"
+path.etc2="res://.godot/imported/schild_warnung_feuergefahr_tex_gelb.png-2ae298a063e429d7aac25afa1fa76a41.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/schild_warnung_feuergefahr_tex_gelb.png"
-dest_files=["res://.godot/imported/schild_warnung_feuergefahr_tex_gelb.png-2ae298a063e429d7aac25afa1fa76a41.s3tc.ctex"]
+dest_files=["res://.godot/imported/schild_warnung_feuergefahr_tex_gelb.png-2ae298a063e429d7aac25afa1fa76a41.s3tc.ctex", "res://.godot/imported/schild_warnung_feuergefahr_tex_gelb.png-2ae298a063e429d7aac25afa1fa76a41.etc2.ctex"]
 
 [params]
 

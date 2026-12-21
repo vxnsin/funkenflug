@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0l2748eqwxny"
 path.s3tc="res://.godot/imported/deko_feuerwehrauto_tex_blau.png-7a879a32cd46d68f6b6d5c4e8c68ee1b.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_feuerwehrauto_tex_blau.png-7a879a32cd46d68f6b6d5c4e8c68ee1b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_feuerwehrauto_tex_blau.png"
-dest_files=["res://.godot/imported/deko_feuerwehrauto_tex_blau.png-7a879a32cd46d68f6b6d5c4e8c68ee1b.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_feuerwehrauto_tex_blau.png-7a879a32cd46d68f6b6d5c4e8c68ee1b.s3tc.ctex", "res://.godot/imported/deko_feuerwehrauto_tex_blau.png-7a879a32cd46d68f6b6d5c4e8c68ee1b.etc2.ctex"]
 
 [params]
 

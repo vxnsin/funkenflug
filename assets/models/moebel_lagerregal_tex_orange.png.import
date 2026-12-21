@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://de8ql6lfodo7s"
 path.s3tc="res://.godot/imported/moebel_lagerregal_tex_orange.png-1b603fa67f091b0c46555a50e4582a8c.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_lagerregal_tex_orange.png-1b603fa67f091b0c46555a50e4582a8c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_lagerregal_tex_orange.png"
-dest_files=["res://.godot/imported/moebel_lagerregal_tex_orange.png-1b603fa67f091b0c46555a50e4582a8c.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_lagerregal_tex_orange.png-1b603fa67f091b0c46555a50e4582a8c.s3tc.ctex", "res://.godot/imported/moebel_lagerregal_tex_orange.png-1b603fa67f091b0c46555a50e4582a8c.etc2.ctex"]
 
 [params]
 

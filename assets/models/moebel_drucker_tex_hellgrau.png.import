@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://v22lalraq4h8"
 path.s3tc="res://.godot/imported/moebel_drucker_tex_hellgrau.png-0cd85ca4fe4fc8ef4a557f5efff20517.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_drucker_tex_hellgrau.png-0cd85ca4fe4fc8ef4a557f5efff20517.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_drucker_tex_hellgrau.png"
-dest_files=["res://.godot/imported/moebel_drucker_tex_hellgrau.png-0cd85ca4fe4fc8ef4a557f5efff20517.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_drucker_tex_hellgrau.png-0cd85ca4fe4fc8ef4a557f5efff20517.s3tc.ctex", "res://.godot/imported/moebel_drucker_tex_hellgrau.png-0cd85ca4fe4fc8ef4a557f5efff20517.etc2.ctex"]
 
 [params]
 

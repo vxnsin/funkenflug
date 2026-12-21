@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnqnt5ms10sro"
 path.s3tc="res://.godot/imported/deko_hubwagen_tex_schwarz.png-38762735d8b0e7125a5e55e25b3c8b42.s3tc.ctex"
+path.etc2="res://.godot/imported/deko_hubwagen_tex_schwarz.png-38762735d8b0e7125a5e55e25b3c8b42.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/deko_hubwagen_tex_schwarz.png"
-dest_files=["res://.godot/imported/deko_hubwagen_tex_schwarz.png-38762735d8b0e7125a5e55e25b3c8b42.s3tc.ctex"]
+dest_files=["res://.godot/imported/deko_hubwagen_tex_schwarz.png-38762735d8b0e7125a5e55e25b3c8b42.s3tc.ctex", "res://.godot/imported/deko_hubwagen_tex_schwarz.png-38762735d8b0e7125a5e55e25b3c8b42.etc2.ctex"]
 
 [params]
 

@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dufk7n7gr6flj"
 path.s3tc="res://.godot/imported/moebel_maus_tex_schwarz.png-ab8fa82a7e127d4c4299e3b13721ed28.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_maus_tex_schwarz.png-ab8fa82a7e127d4c4299e3b13721ed28.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_maus_tex_schwarz.png"
-dest_files=["res://.godot/imported/moebel_maus_tex_schwarz.png-ab8fa82a7e127d4c4299e3b13721ed28.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_maus_tex_schwarz.png-ab8fa82a7e127d4c4299e3b13721ed28.s3tc.ctex", "res://.godot/imported/moebel_maus_tex_schwarz.png-ab8fa82a7e127d4c4299e3b13721ed28.etc2.ctex"]
 
 [params]
 

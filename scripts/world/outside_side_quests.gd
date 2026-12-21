@@ -231,7 +231,7 @@ func _inspect(model: String, heading: String, body: String, hotspots: Array, opt
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size = Vector2(380, 0)
 	v.add_child(b)
-	var how := UiTheme.label("Maus gedrückt halten: drehen · Mausrad: zoomen · Lupen anklicken", 12, UiTheme.C_GREY)
+	var how := UiTheme.label(Game.t("Maus gedrückt halten: drehen · Mausrad: zoomen · Lupen anklicken"), 12, UiTheme.C_GREY)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size = Vector2(380, 0)
 	v.add_child(how)
@@ -277,9 +277,10 @@ func _drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_
 		return
 	player.set_controls(false)
 	player.controls_enabled = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Game.set_look(true)
 	hud.blocked = true
 	_drag_apply = apply
+	Game.drag_active = true
 	_drag_done = done
 	_drag_axis = axis.normalized()
 	_drag_t = 0.0
@@ -299,7 +300,7 @@ func _drag(text: String, axis: Vector2, apply: Callable, done: Callable, length_
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(440, 0)
 	vb.add_child(l)
-	vb.add_child(UiTheme.label("Linke Maustaste halten und Maus %s ziehen · Esc: loslassen" % word, 12, UiTheme.C_GREY))
+	vb.add_child(UiTheme.label(Game.t("Linke Maustaste halten und Maus %s ziehen · Esc: loslassen") % word, 12, UiTheme.C_GREY))
 	_drag_bar = ProgressBar.new()
 	_drag_bar.max_value = 1.0
 	_drag_bar.step = 0.0
@@ -328,6 +329,7 @@ func _drag_step(dt: float) -> void:
 
 
 func _drag_end() -> void:
+	Game.drag_active = false
 	_drag_apply = Callable()
 	_drag_done = Callable()
 	if is_instance_valid(_drag_ui):

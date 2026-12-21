@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://76u6nwndnrda"
 path.s3tc="res://.godot/imported/moebel_buerostuhl_tex_blau.png-7f344cf4d83a8435f179713cec11a92e.s3tc.ctex"
+path.etc2="res://.godot/imported/moebel_buerostuhl_tex_blau.png-7f344cf4d83a8435f179713cec11a92e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/moebel_buerostuhl_tex_blau.png"
-dest_files=["res://.godot/imported/moebel_buerostuhl_tex_blau.png-7f344cf4d83a8435f179713cec11a92e.s3tc.ctex"]
+dest_files=["res://.godot/imported/moebel_buerostuhl_tex_blau.png-7f344cf4d83a8435f179713cec11a92e.s3tc.ctex", "res://.godot/imported/moebel_buerostuhl_tex_blau.png-7f344cf4d83a8435f179713cec11a92e.etc2.ctex"]
 
 [params]
 

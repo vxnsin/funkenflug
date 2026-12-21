@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xc51tghmm03t"
 path.s3tc="res://.godot/imported/boden_rasen_tex_gras.png-4cb435df04f0bd24f26b6643b2d66043.s3tc.ctex"
+path.etc2="res://.godot/imported/boden_rasen_tex_gras.png-4cb435df04f0bd24f26b6643b2d66043.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/boden_rasen_tex_gras.png"
-dest_files=["res://.godot/imported/boden_rasen_tex_gras.png-4cb435df04f0bd24f26b6643b2d66043.s3tc.ctex"]
+dest_files=["res://.godot/imported/boden_rasen_tex_gras.png-4cb435df04f0bd24f26b6643b2d66043.s3tc.ctex", "res://.godot/imported/boden_rasen_tex_gras.png-4cb435df04f0bd24f26b6643b2d66043.etc2.ctex"]
 
 [params]
 
