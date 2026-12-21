@@ -98,6 +98,7 @@ var _roller_smoke: Node3D
 var _parker: Node3D
 var _lbl_rallye: Label
 var _lbl_badges: Label
+var _free_rects: Array[Rect2] = []   # dort wachsen keine Bäume (Wege, Gebäude)
 
 
 func _ready() -> void:
@@ -107,6 +108,7 @@ func _ready() -> void:
 	_build_street()
 	_build_neighbourhood()
 	_build_rallye()
+	_build_paths()
 	_build_nature()
 	_spawn_player()
 	_build_ui()
@@ -133,6 +135,12 @@ func _ready() -> void:
 		cam.make_current()
 	if dbg == "rallye":
 		_debug_rallye()
+	if dbg == "foot":
+		for n in get_children():
+			if n is Interactable and n.has_meta("model"):
+				var a := combined_aabb(n, self)
+				print("FOOT %s x %.1f..%.1f z %.1f..%.1f h %.1f" % [n.get_meta("model"), a.position.x, a.end.x, a.position.z, a.end.z, a.end.y])
+		get_tree().quit()
 	if Game.outside_done.size() < STATIONS.size():
 		hud.notify("flame", "Brandschutz-Rallye", "Folge den Ausrufezeichen! %d von %d Stationen geschafft." % [Game.outside_done.size(), STATIONS.size()], 7.0)
 	hud.toast("Zurück in die Lobby kommst du durch die Eingangstür der Firma.", 6.0)
@@ -141,7 +149,8 @@ func _ready() -> void:
 
 func _build_ground() -> void:
 	solid_box(Vector3(220, 0.4, 220), Vector3(0, -0.2, 0), pixel_material("gras", 1.0))
-	solid_box(Vector3(80, 0.04, 14), Vector3(0, 0.02, 9), pixel_material("pflaster", 1.0), false)     # Vorplatz
+	solid_box(Vector3(88, 0.04, 14), Vector3(4, 0.02, 9), pixel_material("pflaster", 1.0), false)     # Vorplatz
+	solid_box(Vector3(30, 0.04, 4.5), Vector3(31, 0.02, 0.0), pixel_material("beton", 1.0), false)   # Ladehof vor der Halle
 	solid_box(Vector3(220, 0.06, 9), Vector3(0, 0.03, 26), pixel_material("asphalt", 0.5), false)      # Straße
 	solid_box(Vector3(220, 0.08, 0.3), Vector3(0, 0.05, 26), _flat_col(Color("fcbf49")), false)
 	solid_box(Vector3(220, 0.1, 2.5), Vector3(0, 0.05, 31.4), pixel_material("pflaster", 1.0), false)    # Gehweg
@@ -167,8 +176,10 @@ func _flat_col(c: Color) -> StandardMaterial3D:
 
 func _build_company() -> void:
 	prop("haus_buero_hq", Vector3(0, 0, -6), S, true)
-	prop("prop_firmenschild_standfuss", Vector3(-7, 0, 5), S, true)
-	label3d("BrandNeu Versand GmbH", Vector3(-7, 2.3, 5.2), S, 0.01, 52, UiTheme.C_CREAM)
+	var fs := prop("prop_firmenschild_standfuss", Vector3(-7, 0, 5), S, true)
+	var fa := combined_aabb(fs, self)
+	var fl := label3d("BrandNeu\nVersand GmbH", Vector3(-7, fa.end.y * 0.66, fa.end.z + 0.02), S, 0.0062, 52, UiTheme.C_CREAM)
+	fl.set_meta("audit_skip", true)
 	# Eingang: unsichtbarer Auslöser vor der Tür
 	var door := Interactable.new()
 	door.position = Vector3(0, 1.0, 1.4)
@@ -192,9 +203,9 @@ func _build_company() -> void:
 	_targets["sammelplatz"] = prop("prop_sammelplatz_schild", Vector3(-22, 0, 9), E, true, "Sammelplatz ansehen")
 	solid_box(Vector3(8, 0.03, 8), Vector3(-24, 0.04, 9), pixel_material("kies", 1.0), false)
 	# Lager und Tor
-	prop("haus_lagerhalle", Vector3(30, 0, -10), W, true)
+	prop("haus_lagerhalle", Vector3(31, 0, -12.6), S, true)
 	prop("haus_garage", Vector3(12.5, 0, -5), S, true)
-	prop("prop_tor_firma", Vector3(40, 0, 15), S, true)
+	_build_yard_fence()
 	# Parkplatz mit Markierungen
 	var colors := ["fahrzeug_auto_rot", "fahrzeug_auto_blau", "fahrzeug_auto_weiss", "fahrzeug_auto_gruen", "fahrzeug_transporter"]
 	for i in 6:
@@ -202,6 +213,62 @@ func _build_company() -> void:
 	for i in 5:
 		prop(colors[i], Vector3(14 + i * 4.2, 0, 11), S if i % 2 == 0 else N, true)
 	prop("fahrzeug_lkw", Vector3(37, 0, 8.6), W, true)
+
+
+## Zaun ums Firmengelände mit Tor zur Einfahrt, Einfahrt über den Gehweg bis zur Straße.
+func _build_yard_fence() -> void:
+	prop("prop_tor_firma", Vector3(40, 0, 17.4), S, true)
+	solid_box(Vector3(6.2, 0.12, 5.0), Vector3(40, 0.06, 19.6), pixel_material("asphalt", 0.5), false)
+	solid_box(Vector3(6.2, 0.05, 1.6), Vector3(40, 0.03, 16.4), pixel_material("asphalt", 0.5), false)
+	_fence_line("prop_zaun_metall", Vector3(15.5, 0, 17.4), Vector3(36.8, 0, 17.4))
+	_fence_line("prop_zaun_metall", Vector3(43.2, 0, 17.4), Vector3(48.2, 0, 17.4))
+	_fence_line("prop_zaun_metall", Vector3(48.2, 0, 17.25), Vector3(48.2, 0, -24.0))
+	for x: float in [36.4, 43.6]:
+		prop("prop_poller", Vector3(x, 0, 21.0), S, true)
+
+
+func _fence_line(model: String, a: Vector3, b: Vector3) -> void:
+	var probe := load_model(model)
+	add_child(probe)
+	var w := maxf(0.5, combined_aabb(probe, self).size.x)
+	probe.queue_free()
+	var d := b - a
+	var n := maxi(1, int(round(d.length() / w)))
+	var dir := d.normalized()
+	var facing := Vector3(-dir.z, 0, dir.x)
+	for i in n:
+		var p := a + dir * (w * (i + 0.5)) * (d.length() / (w * n))
+		var f := prop(model, p, facing, true)
+		f.scale.x = d.length() / (w * n)
+
+
+## Gepflasterter Weg zwischen zwei Punkten (nur gerade in x- oder z-Richtung).
+func _path(a: Vector2, b: Vector2, width: float = 1.8) -> void:
+	var c := (a + b) / 2.0
+	var sz := Vector2(absf(b.x - a.x) + width, absf(b.y - a.y) + width)
+	solid_box(Vector3(sz.x, 0.05, sz.y), Vector3(c.x, 0.025, c.y), pixel_material("pflaster", 1.0), false)
+	_free_rects.append(Rect2(c - sz / 2.0, sz).grow(1.2))
+
+
+func _build_paths() -> void:
+	# Wege vom Gehweg zu den Haustüren
+	for x: float in [-45.0, -31.0, -17.0, -3.0, 11.0, 25.0, 36.0, 44.0]:
+		_path(Vector2(x, 32.6), Vector2(x, 41.4), 1.5)
+	# Schulweg: vom Vorplatz an der Firma vorbei zur Berufsschule und zum Hochhaus
+	_path(Vector2(-14.5, 2.0), Vector2(-14.5, -24.0), 2.2)
+	_path(Vector2(-38.0, -24.0), Vector2(-8.0, -24.0), 2.2)
+	_path(Vector2(-8.0, -24.0), Vector2(-8.0, -26.6), 2.6)
+	_path(Vector2(-38.0, -24.0), Vector2(-38.0, -26.8), 2.6)
+	for p: Vector3 in [Vector3(-16.2, 0, -6.0), Vector3(-16.2, 0, -18.0), Vector3(-26.0, 0, -22.4), Vector3(-2.0, 0, -22.4)]:
+		prop("prop_laterne", p, E if p.x < -15.0 and p.z > -20.0 else S, true)
+	prop("prop_bank_aussen", Vector3(-22.0, 0, -22.6), S, true)
+	prop("prop_bank_aussen", Vector3(-30.0, 0, -22.6), S, true)
+	prop("prop_fahrradstaender", Vector3(-3.0, 0, -25.6), S, true)
+	place("prop_fahrrad", Vector3(-3.45, 0, -25.45), S, "floor", "", 1.0, null, false)
+	# Spielplatz hinter dem Hochhaus und Glascontainer am Kiosk
+	prop("prop_sandkasten", Vector3(-26.0, 0, -46.0), S, true)
+	prop("prop_bank_aussen", Vector3(-26.0, 0, -42.0), N, true)
+	prop("prop_altglas_container", Vector3(-36.5, 0, 34.0), N, true)
 
 
 func _build_street() -> void:
@@ -325,7 +392,14 @@ func _build_nature() -> void:
 	var kinds := ["natur_baum_laub", "natur_baum_birke", "natur_baum_tanne"]
 	var keep_free: Array = [Vector3(-41, 0, 54), Vector3(50, 0, 37), Vector3(-30.7, 0, 14)]
 	keep_free.append_array(BADGES)
-	for i in 46:
+	_free_rects.append(Rect2(-41, 1, 90, 16))       # Vorplatz und Parkplatz
+	_free_rects.append(Rect2(14, -26, 36, 44))      # Firmenhof hinter dem Zaun
+	_free_rects.append(Rect2(-56, -4, 26, 26))      # Feuerwache mit Hof
+	for n in get_children():
+		if n is Interactable and n.has_meta("model"):
+			var a := combined_aabb(n, self)
+			_free_rects.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(2.2))
+	for i in 70:
 		var p := Vector3(rng.randf_range(-56, 56), 0, rng.randf_range(-56, 56))
 		if absf(p.z - 26.0) < 8.0 or (absf(p.x) < 18.0 and p.z > -20.0 and p.z < 18.0) or (p.x < -30 and p.x > -56 and absf(p.z - 10.0) < 12.0):
 			continue
@@ -333,13 +407,16 @@ func _build_nature() -> void:
 		for k: Vector3 in keep_free:
 			if Vector2(p.x - k.x, p.z - k.z).length() < 4.5:
 				blocked = true
+		for r: Rect2 in _free_rects:
+			if r.has_point(Vector2(p.x, p.z)):
+				blocked = true
 		if blocked:
 			continue
 		var t := prop(kinds[rng.randi() % 3], p, S, false, "", rng.randf_range(0.9, 1.35))
 		t.rotation.y = rng.randf() * TAU
 		_trees.append(t)
 	for x in range(-24, 25, 6):
-		if absf(x) < 8:
+		if absf(x) < 8 or x > 14 or x == -12:
 			continue
 		prop("natur_busch", Vector3(x, 0, -0.5), S, false)
 	for i in 6:
